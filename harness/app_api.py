@@ -88,6 +88,19 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         run.domain.get("default_instruction") or f"Run the {run.domain['title']} review for this case."
     )
 
+    @server.custom_route("/api/health", methods=["GET"])
+    async def health(_: Request):
+        return JSONResponse({
+            "ok": True,
+            "domain": run.domain["name"],
+            "case": run.active_case,
+            "stage": run.stage,
+            "busy": run.busy(),
+            "flagged_count": len(run.flagged()) if run.drafts else 0,
+            "recorded_count": len(run.recorded),
+            "timings": run.timings,
+        })
+
     @server.custom_route("/api/cases", methods=["GET"])
     async def cases(_: Request):
         return JSONResponse([_describe(root, d, run.domain) for d in _case_dirs(root, cfg_file)])
@@ -149,7 +162,7 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
     @server.custom_route("/api/run", methods=["GET"])
     async def progress(_: Request):
         out = {"case": run.active_case, "stage": run.stage, "flagged": run.flagged() if run.drafts else [],
-               "recorded": sorted(run.recorded), "trace": [], "result": None}
+               "recorded": sorted(run.recorded), "timings": run.timings, "trace": [], "result": None}
         if run.run_dir:
             trace = run.run_dir / "trace.jsonl"
             if trace.exists():
