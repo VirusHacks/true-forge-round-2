@@ -14,6 +14,7 @@ import io
 import json
 import os
 import shutil
+import time
 import urllib.request
 import uuid
 import zipfile
@@ -76,6 +77,21 @@ def _describe(cases_root: Path, case_dir: Path, domain: dict | None = None) -> d
     return {"case": rel, "case_id": config.get("case_id"), "kind": kind,
             "company": (config.get("company") or {}).get("name"), **counts_map,
             "documents": count("documents"), "emails": count("correspondence"), "edit": edit}
+
+
+def session_usage(session: dict | None, ended: float | None = None) -> dict | None:
+    """Time, tokens and cost of the review started from the app, read from TrueForge's own turn metrics."""
+    if not session:
+        return None
+    try:
+        with urllib.request.urlopen(f"{TRUEFORGE}/api/v1/sessions/{session['id']}/turns", timeout=5) as r:
+            turns = json.loads(r.read()).get("data", [])
+    except Exception:  # noqa: BLE001 - metrics are a nicety; never break the progress view
+        return None
+    m = [((t.get("state") or {}).get("metrics") or {}) for t in turns]
+    return {"session_id": session["id"], "seconds": round((ended or time.time()) - session["started"]),
+            "input_tokens": sum(x.get("total_input_tokens") or 0 for x in m),
+            "cost_usd": round(sum(x.get("total_cost_in_usd") or 0 for x in m), 4)}
 
 
 def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer and harness Run
@@ -155,6 +171,7 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
                 return JSONResponse({"error": f"A review of {run.active_case} is in progress (stage {run.stage}). "
                                               "Finish it, or load again with reset.", "busy": True}, status_code=409)
             run.reset()
+            run.session = None                    # the next Start review opens a new session
             run.active_case = case
         return JSONResponse({"case": run.active_case, "stage": run.stage, "busy": run.busy(),
                              "run_dir": str(run.run_dir) if run.run_dir else None})
@@ -175,6 +192,8 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
                 out["result"] = plugin_ui_result(
                     run.plugin, res, changed, run.batch or {"items": [], "total": 0}, run.hash,
                 )
+        out["usage"] = session_usage(getattr(run, "session", None),
+                                     run.last_activity if run.stage == "released" else None)
         return JSONResponse(out)
 
     @server.custom_route("/api/start-review", methods=["POST"])
@@ -201,6 +220,7 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         except Exception as e:  # noqa: BLE001 - report TrueForge being down to the user, plainly
             return JSONResponse({"error": f"TrueForge did not start the session ({e.__class__.__name__}: {e})"},
                                 status_code=502)
+        run.session = {"id": sid, "started": time.time()}
         return JSONResponse({"session_id": sid})
 
     @server.custom_route("/api/trace", methods=["GET"])

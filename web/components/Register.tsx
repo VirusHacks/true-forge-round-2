@@ -137,6 +137,12 @@ export default function Register({ caseKey }: { caseKey: string }) {
               </div>
             </>
           )}
+          {run.usage && (
+            <p className="usage">
+              This review: {run.usage.seconds} s · {Math.round(run.usage.input_tokens / 1000)}K input tokens ·
+              ${run.usage.cost_usd.toFixed(4)} (TrueForge metrics)
+            </p>
+          )}
           <ol className="steps">
             {STAGES.map(([s, label], i) => (
               <li key={s} style={{ color: i <= reached ? "var(--ink)" : undefined }}>{label}</li>

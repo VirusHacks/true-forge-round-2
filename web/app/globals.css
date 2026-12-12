@@ -132,3 +132,4 @@ button { font: inherit; cursor: pointer; }
 .sheet li { align-items: center; }
 .linkish { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline;
   text-decoration-color: var(--rule); font-weight: 600; min-width: 5.5em; text-align: left; }
+.usage { font-size: 0.8rem; color: var(--ink-soft); margin: 6px 0 0; }

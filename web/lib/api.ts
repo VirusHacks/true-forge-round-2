@@ -50,6 +50,7 @@ export type RunState = {
   trace: { tool: string; args: Record<string, unknown>; chars_out: number; ms: number }[];
   result: { card: EvidenceCard | null; invoices: InvoiceRow[]; findings_hash: string } | null;
   filed?: { filed: boolean; form: string; at: string } | null;
+  usage?: { session_id: string; seconds: number; input_tokens: number; cost_usd: number } | null;
 };
 
 async function json<T>(res: Response): Promise<T> {
