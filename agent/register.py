@@ -26,7 +26,7 @@ def api(method: str, path: str, body: dict | None = None) -> dict:
 
 
 def spec(model: str, skill_url: str | None = None) -> dict:
-    """With --skill-url (a public GitHub repo holding skills/msme-rulebook), the sandbox and the skill are switched on."""
+    """--skill-url (a public GitHub repo holding skills/msme-rulebook) switches on the sandbox and the skill."""
     sandbox = {"enabled": True, "environment_name": "trueforge-sandbox-env"} if skill_url else {"enabled": False}
     return {
         "model": {"type": "fixed", "name": model, "params": {"temperature": 0.1}},
