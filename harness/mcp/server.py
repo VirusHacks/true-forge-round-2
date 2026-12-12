@@ -22,8 +22,7 @@ from mcp.types import ToolAnnotations
 from harness.actions.ledger import ActionLedger
 from harness.context.pack import build_pack
 from harness.graph.store import EvidenceGraph
-from harness.ingest.reader import load_case
-from harness.ingest.validate import validate_case
+from harness.ingest.validate import ingest_case
 from harness.plugin_api import (
     plugin_batch_extras,
     plugin_changed_view,
@@ -63,6 +62,7 @@ class Run:
         self.run_dir: Path | None = None
         self.anomalies: dict | None = None
         self.pack_cache: dict[str, str] = {}
+        self.timings: dict[str, int] = {}
         self.last_activity = 0.0
 
     active_case: str = ""
@@ -129,19 +129,29 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         case_dir = (cases_root / case).resolve()
         if cases_root.resolve() not in case_dir.parents and case_dir != cases_root.resolve():
             return "Refused: the case must be inside the cases folder."
-        problems = validate_case(case_dir, run.domain_path)
+        case_data, problems, ingest_metrics = ingest_case(case_dir, run.domain)
         fatal = [p for p in problems if p.fatal]
-        if fatal:
+        if fatal or case_data is None:
             return "The case cannot be read; nothing was reviewed.\n" + "\n".join(f"- {p}" for p in fatal[:30])
-        run.case = load_case(case_dir, run.domain)
+        run.case = case_data
         row_problems = [p for p in problems if not p.fatal]
         run.anomalies = (run.plugin.anomalies(run.case, row_problems) if hasattr(run.plugin, "anomalies")
                          else {"holds": {}, "skip_entries": set(), "warnings": [str(p) for p in row_problems]})
+        t_graph = time.perf_counter()
         run.graph = EvidenceGraph(run.case, run.domain)
+        graph_ms = round((time.perf_counter() - t_graph) * 1000)
+        t_fp = time.perf_counter()
         ent = run.domain["graph"]
         for row in run.case.table(ent["entity_table"]):
             run.drafts[row[ent["entity_key"]]] = run.plugin.draft(run.graph, row[ent["entity_key"]])
         summary, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
+        first_pass_ms = round((time.perf_counter() - t_fp) * 1000)
+        run.timings = {
+            **ingest_metrics,
+            "graph_ms": graph_ms,
+            "first_pass_ms": first_pass_ms,
+            "total_ms": round((time.time() - t) * 1000),
+        }
         run.provisional = run.plugin.statuses(result)
         run.stage = "started"
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")

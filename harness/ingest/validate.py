@@ -1,10 +1,15 @@
-"""Validate a case folder against a domain's input spec before any work starts.
+"""Validate and ingest a case folder against a domain's input spec in a single pass.
 
 Every problem names the file, the row and what is wrong, so a judge's bad edit gets a clear message.
+Reading CSVs, PDFs and emails once (instead of once for validation and once for loading) cuts I/O
+and PDF parsing work in half on large cases.
 """
+
+from __future__ import annotations
 
 import re
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,6 +17,7 @@ import yaml
 
 from harness.fintools.dates import parse_date
 from harness.ingest.normalize import read_table
+from harness.ingest.reader import CaseData, Document, load_pdfs, read_email
 
 _ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -41,15 +47,27 @@ def _is_date(value: str | None) -> bool:
         return False
 
 
-def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem]:
+def ingest_case(
+    case_dir: str | Path,
+    domain: dict | str | Path,
+) -> tuple[CaseData | None, list[Problem], dict[str, int]]:
+    """Validate and load a case folder in one pass.
+
+    Returns ``(case_data_or_None, problems, metrics)``. When any problem is ``fatal``, ``case_data``
+    is ``None`` so callers never proceed on an unreadable case.
+    """
+    t0 = time.perf_counter()
     case = Path(case_dir)
-    spec = yaml.safe_load(Path(domain_yaml).read_text())["input"]
+    domain_dict = domain if isinstance(domain, dict) else yaml.safe_load(Path(domain).read_text())
+    spec = domain_dict["input"]
     problems: list[Problem] = []
+
     def add(file: str, row: str | None, message: str) -> None:
         # A problem without a row, outside the document folders, means the case can't be read at all.
         fatal = row is None and not file.startswith(("documents/", "correspondence/"))
         problems.append(Problem(file, row, message, fatal))
 
+    cfg: dict = {}
     cfg_path = case / spec["config_file"]
     if not cfg_path.exists():
         add(spec["config_file"], None, "missing")
@@ -84,6 +102,8 @@ def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem
         if missing:
             add(name, None, f"missing columns {missing}")
             continue
+        for row in rows:
+            row["_row"] = row.get(t["key"], "")
         tables[name] = rows
         seen = set()
         for n, row in enumerate(rows, 2):
@@ -139,30 +159,59 @@ def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem
         if count > limit:
             add(name, None, f"{count} items exceeds the limit of {limit}")
 
-    docs = spec.get("documents", {})
-    for f in sorted((case / "documents").glob("*")) if (case / "documents").is_dir() else []:
-        if f.suffix.lower() not in docs.get("extensions", [f.suffix]):
-            add(f"documents/{f.name}", None, f"unsupported file type (expected {docs['extensions']})")
-        elif docs.get("require_text") and f.suffix.lower() == ".pdf":
-            from pypdf import PdfReader
-            try:
-                if not "".join(p.extract_text() or "" for p in PdfReader(f).pages).strip():
-                    add(f"documents/{f.name}", None, "no selectable text (scanned PDFs are out of scope)")
-            except Exception as e:  # noqa: BLE001 - any unreadable PDF is a problem to report
-                add(f"documents/{f.name}", None, f"unreadable PDF ({e.__class__.__name__})")
+    docs_spec = spec.get("documents", {})
+    documents: dict[str, Document] = {}
+    pdf_files: list[Path] = []
+    if (case / "documents").is_dir():
+        for f in sorted((case / "documents").glob("*")):
+            if f.suffix.lower() not in docs_spec.get("extensions", [f.suffix]):
+                add(f"documents/{f.name}", None, f"unsupported file type (expected {docs_spec['extensions']})")
+            elif f.suffix.lower() == ".pdf":
+                pdf_files.append(f)
 
-    mail = spec.get("correspondence", {})
-    for f in sorted((case / "correspondence").glob("*")) if (case / "correspondence").is_dir() else []:
-        if f.suffix.lower() not in mail.get("extensions", [f.suffix]):
-            add(f"correspondence/{f.name}", None, f"unsupported file type (expected {mail['extensions']})")
-            continue
-        head = f.read_text(errors="replace").split("\n\n", 1)[0]
-        fields = dict(line.split(":", 1) for line in head.splitlines() if ":" in line)
-        for h in mail.get("headers", []):
-            if h not in fields:
-                add(f"correspondence/{f.name}", None, f"missing header '{h}:'")
-        if "Date" in fields and not _is_date(fields["Date"]):
-            add(f"correspondence/{f.name}", None, f"Date must look like 2027-03-05, got {fields['Date'].strip()!r}")
+    pdf_results, used_parallel = load_pdfs(pdf_files)
+    for f, pages, err in pdf_results:
+        rel = f"documents/{f.name}"
+        if err is not None:
+            if docs_spec.get("require_text"):
+                add(rel, None, f"unreadable PDF ({err})")
+        elif docs_spec.get("require_text") and not "".join(pages).strip():
+            add(rel, None, "no selectable text (scanned PDFs are out of scope)")
+        documents[rel] = Document(rel, "pdf", pages)
+
+    mail_spec = spec.get("correspondence", {})
+    email_count = 0
+    if (case / "correspondence").is_dir():
+        for f in sorted((case / "correspondence").glob("*")):
+            if f.suffix.lower() not in mail_spec.get("extensions", [f.suffix]):
+                add(f"correspondence/{f.name}", None, f"unsupported file type (expected {mail_spec['extensions']})")
+                continue
+            rel = f"correspondence/{f.name}"
+            doc = read_email(f, rel)
+            documents[rel] = doc
+            email_count += 1
+            for h in mail_spec.get("headers", []):
+                if h not in doc.headers:
+                    add(rel, None, f"missing header '{h}:'")
+            if "Date" in doc.headers and not _is_date(doc.headers["Date"]):
+                add(rel, None, f"Date must look like 2027-03-05, got {doc.headers['Date'].strip()!r}")
+
+    metrics = {
+        "tables": len(tables),
+        "rows": sum(len(r) for r in tables.values()),
+        "pdfs": len(pdf_files),
+        "emails": email_count,
+        "parallel_pdfs": int(used_parallel),
+        "ingest_ms": round((time.perf_counter() - t0) * 1000),
+    }
+    if any(p.fatal for p in problems):
+        return None, problems, metrics
+    return CaseData(case, cfg, tables, documents), problems, metrics
+
+
+def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem]:
+    """Validate a case folder against a domain YAML spec and return all problems."""
+    _, problems, _ = ingest_case(case_dir, domain_yaml)
     return problems
 
 
