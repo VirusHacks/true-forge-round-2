@@ -1,0 +1,36 @@
+# Domain pack: MSME 45-day payment review. The harness reads this; it never hard-codes the domain.
+name: msme_43bh
+title: MSME 45-day payment review (MSMED Act s.15; Income-tax Act 2025 s.37(2)(g))
+entity: vendor
+
+input:
+  config_file: case.yaml
+  config_required: [case_id, company, tax_year, mode, as_of, tax_rate]
+  config_enums: {mode: [year_end_review, pre_close_plan]}
+  required_dirs: [documents, correspondence]
+  tables:
+    vendor_master.csv:
+      key: vendor_id
+      columns: [vendor_id, vendor_name, gstin, udyam_number, msme_flag, msme_category]
+      enums: {msme_flag: ["Y", "N", ""], msme_category: ["Micro", "Small", "Medium", ""]}
+    ledger.csv:
+      key: entry_id
+      columns: [entry_id, date, vendor_id, type, doc_no, amount, reference, po_no, expense_type]
+      dates: [date]
+      positive_ints: [amount]
+      enums: {type: [INVOICE, PAYMENT, CREDIT_NOTE], expense_type: [REVENUE, CAPITAL, ""]}
+    grn.csv:
+      key: grn_no
+      columns: [grn_no, invoice_no, received_on]
+      dates: [received_on]
+  references:
+    - {from: ledger.csv.vendor_id, to: vendor_master.csv.vendor_id}
+    - {from: grn.csv.invoice_no, to: ledger.csv.doc_no, to_where: {type: INVOICE}}
+    - {from: ledger.csv.doc_no, to: grn.csv.invoice_no, from_where: {type: INVOICE},
+       message: "every invoice needs a goods receipt (grn.csv) row"}
+    - {from: ledger.csv.reference, to: ledger.csv.doc_no, from_where: {type: CREDIT_NOTE}, to_where: {type: INVOICE}}
+    - {from: ledger.csv.reference, to: ledger.csv.doc_no, from_where: {type: PAYMENT}, to_where: {type: INVOICE},
+       allow_blank: true}
+  limits: {vendor_master.csv: 100, ledger.csv: 3000, documents: 400, correspondence: 600}
+  documents: {extensions: [".pdf"], require_text: true}
+  correspondence: {extensions: [".txt", ".eml"], headers: [From, To, Date, Subject]}
