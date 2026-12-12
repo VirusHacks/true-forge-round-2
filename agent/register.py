@@ -109,7 +109,8 @@ def main() -> None:
                                  "cron": "0 9 * * 1", "timezone": "Asia/Kolkata", "status": "paused"}}
         current = {x["name"]: x for x in api("GET", "/api/v1/schedules").get("data", [])}
         if "msme-weekly-watch" in current:
-            api("PUT", f"/api/v1/schedules/{current['msme-weekly-watch']['id']}", schedule)
+            api("PUT", f"/api/v1/schedules/{current['msme-weekly-watch']['id']}",
+                {"name": schedule["name"], "manifest": schedule["manifest"]})
         else:
             api("POST", "/api/v1/schedules", schedule)
         print("schedule msme-weekly-watch (paused, Mondays 09:00 IST)")
