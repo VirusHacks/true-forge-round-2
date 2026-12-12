@@ -54,7 +54,8 @@ def build_prompt(case_dir: Path, domain: dict, rules: str) -> str:
 
 def run(case_dir: Path, card: Path, model: str, domain_path: Path) -> dict:
     domain = yaml.safe_load(domain_path.read_text())
-    rules = (domain_path.parent / "skill" / "RULES.md").read_text()
+    root = Path(__file__).resolve().parents[2]
+    rules = (root / domain["rule_order"]).read_text() + "\n\n" + (root / domain["evidence_rules"]).read_text()
     prompt = build_prompt(case_dir, domain, rules)
     client = TrueForge(base_url=os.environ.get("TRUEFORGE_BASE_URL", "http://localhost:8790"), timeout=900)
     spec = {"model": {"type": "fixed", "name": model, "params": {"temperature": 0, "max_tokens": 32000}},

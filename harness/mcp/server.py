@@ -7,8 +7,10 @@ Run:  python -m harness.mcp.server --domain domains/msme_43bh/domain.yaml --port
 """
 
 import argparse
+import functools
 import hmac
 import importlib
+import inspect
 import json
 import os
 import threading
@@ -18,7 +20,7 @@ from pathlib import Path
 
 import yaml
 from mcp.server.mcpserver import MCPServer
-from mcp.types import ToolAnnotations
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
 from harness.actions.ledger import ActionLedger
 from harness.context.pack import build_pack
@@ -49,6 +51,7 @@ class Run:
         self.domain_path = domain_path
         self.domain = yaml.safe_load(domain_path.read_text())
         validate_domain_spec(self.domain)
+        self.evidence_rules = load_rules_text(self.domain.get("evidence_rules"))
         self.plugin = importlib.import_module(self.domain["plugin"])
         validate_plugin(self.plugin, self.domain["name"])
         self.lock = threading.RLock()
@@ -141,6 +144,40 @@ class Run:
                                         "ms": round((time.time() - started) * 1000)}) + "\n")
 
 
+# Tool replies that mean "this did not happen": returned with isError so TrueForge and the model both see a failure.
+ERROR_PREFIXES = ("Rejected", "Refused", "Not yet", "Unknown", "No document", "Verification failed",
+                  "The case cannot", "No case is loaded")
+
+
+def flag_errors(fn, arg_types: dict | None = None):  # noqa: ANN001, ANN201
+    """Wrap a tool so a refusal comes back as an MCP error result (isError: true), not as ordinary text."""
+    sig = inspect.signature(fn)
+    if arg_types:
+        sig = sig.replace(parameters=[p.replace(annotation=arg_types.get(n, p.annotation))
+                                      for n, p in sig.parameters.items()])
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
+        out = fn(*args, **kwargs)
+        if isinstance(out, CallToolResult):
+            return out
+        return CallToolResult(content=[TextContent(type="text", text=out)], is_error=out.startswith(ERROR_PREFIXES))
+
+    wrapper.__signature__ = sig.replace(return_annotation=CallToolResult)
+    wrapper.__annotations__ = {**{n: p.annotation for n, p in sig.parameters.items()}, "return": CallToolResult}
+    return wrapper
+
+
+def load_rules_text(rel: str | None) -> str:
+    """The domain's judgement rules (a SKILL.md-style file), without its YAML front matter."""
+    if not rel:
+        return ""
+    text = (ROOT / rel).read_text()
+    if text.startswith("---"):
+        text = text.split("---", 2)[2]
+    return text.strip()
+
+
 def _dump(obj) -> str:
     return json.dumps(obj, indent=1, default=str)
 
@@ -150,6 +187,15 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
     entity = run.domain["entity"]
     server = MCPServer(name=f"{run.domain['name']}-harness",
                        instructions=f"Tools for: {run.domain['title']}. Call start_case first.")
+
+    def tool(arg_types: dict | None = None, **kwargs):  # noqa: ANN003, ANN202
+        """Register the error-flagging wrapper with MCP; keep the plain function for in-process callers."""
+        def register(fn):  # noqa: ANN001, ANN202
+            server.tool(**kwargs)(flag_errors(fn, arg_types))
+            return fn
+        return register
+
+    facts_type = getattr(run.plugin, "FactsModel", None)
 
     def need(stage: str) -> str | None:
         order = ["new", "started", "computed", "verified", "released"]
@@ -164,7 +210,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         run.active_case = case
         return start_case()
 
-    @server.tool(annotations=READ_ONLY)
+    @tool(annotations=READ_ONLY)
     def start_case() -> str:
         """Load and validate the case the user loaded, build the evidence graph, and run the deterministic
         first pass. Returns the case summary, provisional results, and the entities flagged for investigation."""
@@ -227,7 +273,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         run.log("start_case", {"case": case}, out, t)
         return out
 
-    @server.tool(annotations=READ_ONLY)
+    @tool(annotations=READ_ONLY)
     def get_context_pack(entity_id: str, refresh: bool = False) -> str:
         """The budgeted evidence pack for one entity, its draft facts from the first pass, its flags,
         and a receipt saying what was included and why. Read this before recording facts."""
@@ -250,12 +296,13 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                                          | {"included": [i["doc_id"] for i in pack["receipt"]["included"]]})
                + "\n\n## Documents linked to this entity (the complete list; everything else belongs to others)\n"
                + "\n".join(f"- {doc}" for doc in run.graph.docs_for_entity(entity_id))
-               + "\n\n## Fact schema for record_facts\n" + run.plugin.FACT_SCHEMA)
+               + "\n\n## Fact schema for record_facts\n" + run.plugin.FACT_SCHEMA
+               + (f"\n\n## Evidence rules (follow these)\n{run.evidence_rules}" if run.evidence_rules else ""))
         run.pack_cache[entity_id] = out
         run.log("get_context_pack", {"entity_id": entity_id}, out, t)
         return out
 
-    @server.tool(annotations=READ_ONLY)
+    @tool(annotations=READ_ONLY)
     def expand(doc_id: str, page: int = 0) -> str:
         """Full text of one document (or one page of it). Use only when the pack's excerpt is not enough."""
         t = time.time()
@@ -271,12 +318,13 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         run.log("expand", {"doc_id": doc_id, "page": page}, text, t)
         return text[:12000]
 
-    @server.tool()
-    def record_facts(entity_id: str, facts_json: str) -> str:
-        """Record the verified facts for one entity (JSON in the fact schema from get_context_pack).
+    @tool(arg_types={"facts": (facts_type | None) if facts_type else (dict | None)})
+    def record_facts(entity_id: str, facts: dict | None = None, facts_json: str = "") -> str:
+        """Record the verified facts for one entity: pass them as `facts` (an object in the schema below; it is
+        also in the context pack). `facts_json`, the same object as a JSON string, is still accepted.
 
-        Every fact must cite a quote that appears on the cited page; ungrounded facts are rejected.
-        Returns how this entity's results changed from the provisional first pass.
+        Every fact must cite a quote that appears on the cited page; ungrounded facts are rejected with the list
+        of problems to fix. Returns how this entity's results changed from the provisional first pass.
         """
         t = time.time()
         with run.lock:
@@ -286,10 +334,17 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                 return f"Unknown {entity}: {entity_id!r}."
             if run.stage == "released":
                 return "Refused: this review is closed (the action was released). Load the case again for a new review."
-            try:
-                facts = json.loads(facts_json)
-            except json.JSONDecodeError as e:
-                return f"Rejected: facts_json is not valid JSON ({e})."
+            if facts is None:
+                if not facts_json:
+                    return "Rejected: pass the facts as `facts` (an object in the fact schema)."
+                try:
+                    facts = json.loads(facts_json)
+                except json.JSONDecodeError as e:
+                    return f"Rejected: facts_json is not valid JSON ({e})."
+            elif hasattr(facts, "model_dump"):
+                facts = facts.model_dump(exclude_none=True)
+            if not isinstance(facts, dict):
+                return "Rejected: facts must be an object in the fact schema."
             entity_key = run.domain["graph"]["entity_key"]
             facts[entity_key] = entity_id
             facts["source"] = "agent"
@@ -321,7 +376,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             run.log("record_facts", {"entity_id": entity_id, "ok": True}, out, t)
             return out
 
-    @server.tool(annotations=READ_ONLY)
+    @tool(annotations=READ_ONLY)
     def compute_review() -> str:
         """Apply the domain's rules (deterministic code, never the model) to all entities. Lists any
         flagged entity whose facts were not recorded yet."""
@@ -339,7 +394,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             run.log("compute_review", {}, out, t)
             return out
 
-    @server.tool(annotations=READ_ONLY)
+    @tool(annotations=READ_ONLY)
     def verify_findings() -> str:
         """Independent checks before any action: every flagged entity reviewed, every citation grounded.
         Writes result.json and returns the findings hash plus the proposed action for approval."""
@@ -389,7 +444,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             run.log("verify_findings", {"ok": True}, out, t)
             return out
 
-    @server.tool(annotations=ToolAnnotations(destructiveHint=True))
+    @tool(annotations=ToolAnnotations(destructiveHint=True))
     def release_payment_batch(findings_hash: str) -> str:
         """Release the proposed payment batch (mock). Requires the hash from verify_findings and a
         human's approval in TrueForge. Refuses if the findings changed since verification."""

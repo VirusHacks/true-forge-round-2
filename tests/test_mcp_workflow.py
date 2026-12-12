@@ -183,3 +183,25 @@ def test_a_conflicting_po_cannot_be_recast_as_an_amendment():
                             "signed": True, "cite": po_a["cite"]}]
     errors = plugin.validate_facts(case, "V47", facts)
     assert any("is a purchase order, not an amendment" in e for e in errors)
+
+
+def test_every_pack_carries_the_evidence_rules(server):
+    # TrueForge subagents get no instructions of their own (live session: instructions=0 tokens), only the pack.
+    server.open_case("samples/G2/case")
+    pack = call(server, "get_context_pack", entity_id="V04")
+    rules = " ".join(pack.split("## Evidence rules (follow these)\n")[1].split())
+    assert "supplier confirmed" in rules or "supplier's written confirmation" in rules
+    assert "never record a purchase order as an amendment" in rules and not rules.startswith("---")
+
+
+def test_record_facts_is_typed_and_refusals_are_errors(server):
+    server.open_case("samples/G2/case")
+    schema = next(t for t in asyncio.run(server.list_tools()) if t.name == "record_facts").input_schema
+    assert "facts" in schema["properties"] and "$defs" in json.dumps(schema)        # a real schema, not a string
+    facts = _draft(server, "V04")
+    ok = asyncio.run(server.call_tool("record_facts", {"entity_id": "V04", "facts": facts}))
+    assert not ok.is_error
+    bad = asyncio.run(server.call_tool("record_facts", {"entity_id": "V04", "facts": {"certificate": {"present": False}}}))
+    assert bad.is_error and "Rejected" in bad.content[0].text
+    early = asyncio.run(server.call_tool("release_payment_batch", {"findings_hash": "x"}))
+    assert early.is_error

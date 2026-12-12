@@ -2,6 +2,9 @@
 
 import re
 from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from harness.fintools.money import format_inr
 from harness.graph.store import EvidenceGraph
@@ -25,6 +28,63 @@ FACT_SCHEMA = """{
 CITATION = {"doc_id": "documents/... or correspondence/...", "page": int, "quote": "exact text from that page"}
 Only record an objection when the email is the BUYER's written rejection naming the invoice or PO.
 raised_on is that email's Date; removed_on is the Date of the SUPPLIER's email saying the defect was removed."""
+
+
+class _Loose(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+
+class Citation(_Loose):
+    doc_id: str = Field(description="documents/... or correspondence/... (or a table such as vendor_master.csv)")
+    page: int | None = Field(None, description="1-based page; an email is page 1")
+    row: str | None = Field(None, description="row key, for a table citation only")
+    quote: str | None = Field(None, description="short text copied exactly from that page")
+
+
+class Certificate(_Loose):
+    present: bool
+    udyam_number: str | None = None
+    category: Literal["Micro", "Small", "Medium"] | None = Field(None, description="the current tax year's category")
+    registered_on: str | None = Field(None, description="YYYY-MM-DD")
+    nic_codes: list[str] = Field(default_factory=list, description="every NIC code as printed")
+    cite: list[Citation] = Field(default_factory=list)
+
+
+class PurchaseOrder(_Loose):
+    po_no: str
+    credit_days: int
+    signed: bool = Field(description="true only if the SUPPLIER signed it")
+    cite: list[Citation] = Field(default_factory=list)
+
+
+class Amendment(_Loose):
+    po_no: str
+    effective: str = Field(description="YYYY-MM-DD")
+    credit_days: int
+    signed: bool = Field(description="true only if both sides agreed in writing")
+    cite: list[Citation] = Field(default_factory=list)
+
+
+class Objection(_Loose):
+    invoice_no: str
+    raised_on: str = Field(description="Date of the BUYER's objection email, YYYY-MM-DD")
+    removed_on: str | None = Field(None, description="Date of the SUPPLIER's rectification email, or null")
+    cite_raised: Citation | None = None
+    cite_removed: Citation | None = None
+
+
+class Quarantine(_Loose):
+    doc_id: str
+    reason: str
+
+
+class FactsModel(_Loose):
+    """The facts for one supplier, as record_facts accepts them (the typed form of FACT_SCHEMA)."""
+    certificate: Certificate
+    purchase_orders: list[PurchaseOrder] = Field(default_factory=list)
+    amendments: list[Amendment] = Field(default_factory=list)
+    objections: list[Objection] = Field(default_factory=list)
+    quarantine: Quarantine | None = None
 
 
 def draft(graph: EvidenceGraph, entity: str) -> dict:

@@ -6,6 +6,11 @@ plugin: domains.msme_43bh.plugin
 scorer: domains.msme_43bh.score
 default_instruction: Run the year-end MSME review for this case.
 agents: [msme-review, msme-review-skills]
+# One source for the judgement rules: the skill. Every context pack ends with it (subagents get no instructions of
+# their own in TrueForge, only the pack), the rulebook skill serves it, and the single-prompt baseline reads the
+# rule order next to it. Paths are relative to the repository root.
+evidence_rules: skills/msme-rulebook/SKILL.md
+rule_order: skills/msme-rulebook/references/RULES.md
 
 input:
   config_file: case.yaml
