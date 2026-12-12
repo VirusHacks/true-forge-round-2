@@ -1,0 +1,40 @@
+"""Configure a fresh TrueForge for this project: the TrueFoundry gateway as a model provider (key from the
+environment, never from the repo), then the MCP server and the agent (agent/register.py). Idempotent.
+
+  TFY_API_KEY=... python -m agent.setup_trueforge [--mcp-url http://harness:8765/mcp]
+"""
+
+import argparse
+import os
+import sys
+
+from agent.register import api
+from agent.register import main as register
+
+MODELS = {  # name in TrueForge -> gateway model id
+    "deepseek-v4-1-flash": "tfy-managed/deepseek-v4.1-flash",
+    "claude-haiku-5-5": "tfy-managed/claude-haiku-5-5",
+    "gpt-oss-120b": "tfy-managed/gpt-oss-120b",
+}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mcp-url", default=os.environ.get("MCP_URL", "http://127.0.0.1:8765/mcp"))
+    args, rest = ap.parse_known_args()
+    key = os.environ.get("TFY_API_KEY")
+    if not key:
+        sys.exit("Set TFY_API_KEY (a TrueFoundry key) in .env first.")
+    api("PUT", "/api/v1/settings/model-providers", {"manifest": {
+        "type": "custom", "name": "truefoundry",
+        "base_url": os.environ.get("TFY_GATEWAY_BASE_URL", "https://gateway.truefoundry.ai"),
+        "auth": {"api_key": key},
+        "models": [{"model_id": mid, "name": name, "properties": {"context_length": 128000, "max_output_tokens": 16384}}
+                   for name, mid in MODELS.items()]}})
+    print("model provider truefoundry:", ", ".join(MODELS))
+    sys.argv = [sys.argv[0], "--mcp-url", args.mcp_url, *rest]
+    register()
+
+
+if __name__ == "__main__":
+    main()

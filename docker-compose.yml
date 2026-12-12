@@ -1,0 +1,37 @@
+# Local or EC2: docker compose up -d --build, then: docker compose run --rm setup
+# Open http://localhost:3000 (on EC2 set PUBLIC_HOST to the instance's address before building).
+services:
+  trueforge:
+    build: { context: ., dockerfile: deploy/trueforge.Dockerfile }
+    ports: ["8790:8790"]
+    environment:
+      OUTBOUND_URL_ALLOWED_HOSTS: '["harness","localhost","127.0.0.1"]'
+      MODEL_HTTP_MAX_RETRIES: "6"
+      MODEL_HTTP_BODY_TIMEOUT_MS: "900000"
+      MODEL_HTTP_HEADERS_TIMEOUT_MS: "900000"
+    volumes: [trueforge-data:/data]
+
+  harness:
+    build: { context: ., dockerfile: deploy/harness.Dockerfile }
+    ports: ["8765:8765"]
+    volumes: [uploads:/app/cases/uploads, runs:/app/runs]
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+      args: { NEXT_PUBLIC_TRUEFORGE_URL: "http://${PUBLIC_HOST:-localhost}:8790" }
+    ports: ["3000:3000"]
+    depends_on: [harness, trueforge]
+
+  setup:  # one-off: model provider (TFY_API_KEY from .env), MCP server and agent
+    build: { context: ., dockerfile: deploy/harness.Dockerfile }
+    profiles: ["setup"]
+    env_file: .env
+    environment:
+      TRUEFORGE_BASE_URL: http://trueforge:8790
+      MCP_URL: http://harness:8765/mcp
+    command: ["python", "-m", "agent.setup_trueforge"]
+    depends_on: [trueforge, harness]
+
+volumes: { trueforge-data: {}, uploads: {}, runs: {} }

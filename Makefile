@@ -1,4 +1,4 @@
-.PHONY: setup test lint samples base case score mcp register run
+.PHONY: setup test lint samples base case score mcp register run trueforge web up
 
 setup:   ## install dependencies into .venv
 	uv sync --all-extras
@@ -31,3 +31,13 @@ register: ## register the MCP server and the msme-review agent in TrueForge (MOD
 
 run:      ## run the agent headlessly on a case, e.g. make run CASE=samples/G2/case REPEAT=5
 	uv run python -m harness.eval.runner --case $(CASE) --approve --repeat $(or $(REPEAT),1)
+
+trueforge: ## start TrueForge 0.189.0 locally on :8790
+	OUTBOUND_URL_ALLOWED_HOSTS='["localhost","127.0.0.1"]' MODEL_HTTP_MAX_RETRIES=6 MODEL_HTTP_BODY_TIMEOUT_MS=900000 \
+	MODEL_HTTP_HEADERS_TIMEOUT_MS=900000 npx -y @truefoundry/trueforge@0.189.0
+
+web:      ## start MSME Close Desk on :3000
+	cd web && npm install && npm run dev
+
+up:       ## everything in docker, then configure TrueForge
+	docker compose up -d --build && docker compose run --rm setup

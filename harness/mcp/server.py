@@ -321,10 +321,11 @@ def main() -> None:
     ap.add_argument("--domain", default=str(ROOT / "domains/msme_43bh/domain.yaml"))
     ap.add_argument("--cases", default=str(ROOT / "cases"))
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 inside docker compose")
     args = ap.parse_args()
     import asyncio
     server = build_server(Path(args.domain), Path(args.cases))
-    asyncio.run(server.run_streamable_http_async(host="127.0.0.1", port=args.port))
+    asyncio.run(server.run_streamable_http_async(host=args.host, port=args.port))
 
 
 if __name__ == "__main__":
