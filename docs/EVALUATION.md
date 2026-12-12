@@ -96,3 +96,15 @@ gateway instead of the free Gemini tier.
 
 Earlier v2 base runs: 100% but no approval step (fixed); 99% (V47 dropped PO, fixed with the guard).
 Credits: $0.71 in total so far (all v2 runs and model trials: about $0.25).
+
+## v3: judge set live (12 Dec 2026)
+
+After the break-it guardrails, the bearer token and the s.16 memo. DeepSeek V4.1 Flash, approvals by policy.
+Raw records: `runs/bench-v3-judge.jsonl`.
+
+| Cases | Runs | Correct (every invoice and exact totals) | Approval step used | Median time (max) | Median input tokens |
+|---|---|---|---|---|---|
+| G1, G3 and the 12 judge-style cases J01–J12 | 14 (one each) | **14 of 14** | 14 of 14 | 16 s (44 s, G3) | 38K |
+
+One run each: this shows breadth, not repeatability. Next: n = 3 on the cases we expect judges to build.
+Credits to date: $0.83.
