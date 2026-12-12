@@ -63,6 +63,12 @@ def validate_facts(case: CaseData, entity: str, facts: dict) -> list[str]:
         if not o.get("cite_raised"):
             errors.append(f"objection on {o.get('invoice_no')} needs cite_raised (the buyer's email)")
         cites += [c for c in (o.get("cite_raised"), o.get("cite_removed")) if c]
+    if not cert.get("present"):
+        mine = [d for d in case.documents if d.split("/")[-1].startswith(f"UDYAM_{entity}")]
+        if mine:
+            errors.append(f"{mine[0]} is this vendor's Udyam certificate, so it is not missing. Read it (it may be "
+                          "written as prose or as a classification table) and record its fields, using the "
+                          "classification for the current year.")
     q = facts.get("quarantine")
     if q:
         doc = case.documents.get(q.get("doc_id", ""))
@@ -77,16 +83,71 @@ def validate_facts(case: CaseData, entity: str, facts: dict) -> list[str]:
     return errors
 
 
-def compute(case: CaseData, facts: dict[str, dict]) -> tuple[dict, dict]:
-    rv, result = result_json(case, facts)
+def anomalies(case: CaseData, problems: list) -> dict:
+    """Turn row-level validation problems into holds on exactly the invoices they affect.
+
+    The rest of the case is still reviewed: a judge's missing field or duplicate row should hold one invoice,
+    not stop the whole review.
+    """
+    holds: dict[str, str] = {}
+    skip: set[str] = set()
+    warnings: list[str] = []
+    ledger = {r["_row"]: r for r in case.table("ledger.csv")}
+    grn = {r["_row"]: r for r in case.table("grn.csv")}
+    known_vendors = {r["vendor_id"] for r in case.table("vendor_master.csv")}
+    invoices_of: dict[str, list[str]] = {}
+    for r in ledger.values():
+        if r["type"] == "INVOICE":
+            invoices_of.setdefault(r["vendor_id"], []).append(r["doc_no"])
+
+    def hold_vendor(vendor: str, reason: str) -> None:
+        for inv in invoices_of.get(vendor, []):
+            holds.setdefault(inv, reason)
+
+    for p in problems:
+        msg = f"{p.file}{' row ' + p.row if p.row else ''}: {p.message}"
+        if p.file == "ledger.csv" and p.row in ledger:
+            r = ledger[p.row]
+            if r["type"] == "INVOICE":
+                if "duplicate doc_no" in p.message:
+                    holds[r["doc_no"]] = "DUPLICATE_INVOICE"
+                elif "vendor_id" in p.message:
+                    holds[r["doc_no"]] = "UNKNOWN_VENDOR"
+                elif "goods receipt" in p.message:
+                    holds.setdefault(r["doc_no"], "MISSING_ACCEPTANCE_DATE")
+                else:
+                    holds.setdefault(r["doc_no"], "INVALID_ROW")
+            else:
+                skip.add(p.row)
+                if r.get("reference") and "'reference'" not in p.message:
+                    holds.setdefault(r["reference"], "PAYMENT_ROW_INVALID")
+                else:              # a payment we can't place could belong to any open invoice of the vendor
+                    hold_vendor(r["vendor_id"], "PAYMENT_UNPLACEABLE")
+        elif p.file == "grn.csv" and p.row in grn:
+            inv = grn[p.row]["invoice_no"]
+            holds.setdefault(inv, "DUPLICATE_RECEIPT" if "duplicate" in p.message else "MISSING_ACCEPTANCE_DATE")
+        elif p.file == "vendor_master.csv":
+            hold_vendor(p.row or "", "INVALID_VENDOR_RECORD")
+        warnings.append(msg)
+    for r in ledger.values():
+        if r["type"] == "INVOICE" and r["vendor_id"] not in known_vendors:
+            holds[r["doc_no"]] = "UNKNOWN_VENDOR"
+    return {"holds": holds, "skip_entries": skip, "warnings": warnings}
+
+
+def compute(case: CaseData, facts: dict[str, dict], anomalies: dict | None = None) -> tuple[dict, dict]:
+    rv, result = result_json(case, facts, anomalies)
     counts: dict[str, int] = {}
-    for r in rv.invoices:
-        counts[r.status] = counts.get(r.status, 0) + 1
+    for r in result["invoices"]:
+        counts[r["status"]] = counts.get(r["status"], 0) + 1
+    disallowed = [f"{r['invoice_no']} {r['disallowed_amount']} (due {r['due_date']})"
+                  for r in result["invoices"] if r["disallowed_amount"]]
+    held = [f"{r['invoice_no']}: {r['reason']}" for r in result["invoices"] if r["status"] == "HELD"]
     summary = {
-        "disallowed_total": rv.disallowed_total, "tax_effect": rv.tax_effect, "status_counts": counts,
-        "disallowed": [f"{r.invoice_no} {r.disallowed_amount} (due {r.due_date})" for r in rv.invoices
-                       if r.disallowed_amount],
-        "held": [f"{r.invoice_no}: {r.reason}" for r in rv.invoices if r.status == "HELD"],
+        "disallowed_total": result["disallowed_total"], "tax_effect": result["tax_effect"], "status_counts": counts,
+        "disallowed": disallowed[:25] + ([f"… and {len(disallowed) - 25} more"] if len(disallowed) > 25 else []),
+        "held": held[:25] + ([f"… and {len(held) - 25} more"] if len(held) > 25 else []),
+        "warnings": result.get("warnings", [])[:10],
     }
     return summary, result
 

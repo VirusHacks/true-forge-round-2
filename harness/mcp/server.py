@@ -47,6 +47,8 @@ class Run:
         self.hash: str | None = None
         self.batch: dict | None = None
         self.run_dir: Path | None = None
+        self.anomalies: dict | None = None
+        self.packs_sent: dict[str, int] = {}
 
     active_case: str = ""
 
@@ -108,14 +110,18 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         if cases_root.resolve() not in case_dir.parents and case_dir != cases_root.resolve():
             return "Refused: the case must be inside the cases folder."
         problems = validate_case(case_dir, run.domain_path)
-        if problems:
-            return "The case is invalid; nothing was reviewed.\n" + "\n".join(f"- {p}" for p in problems[:30])
+        fatal = [p for p in problems if p.fatal]
+        if fatal:
+            return "The case cannot be read; nothing was reviewed.\n" + "\n".join(f"- {p}" for p in fatal[:30])
         run.case = load_case(case_dir, run.domain)
+        row_problems = [p for p in problems if not p.fatal]
+        run.anomalies = (run.plugin.anomalies(run.case, row_problems) if hasattr(run.plugin, "anomalies")
+                         else {"holds": {}, "skip_entries": set(), "warnings": [str(p) for p in row_problems]})
         run.graph = EvidenceGraph(run.case, run.domain)
         ent = run.domain["graph"]
         for row in run.case.table(ent["entity_table"]):
             run.drafts[row[ent["entity_key"]]] = run.plugin.draft(run.graph, row[ent["entity_key"]])
-        summary, result = run.plugin.compute(run.case, run.facts())
+        summary, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
         run.provisional = run.plugin.statuses(result)
         run.stage = "started"
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -127,6 +133,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             "entities": len(run.drafts), "flagged_for_investigation": flagged,
             "resolved_deterministically": len(run.drafts) - len(flagged),
             "provisional_result": summary,
+            "data_problems_held": {k: v for k, v in list(run.anomalies["holds"].items())[:25]},
             "next": (f"For each flagged {entity}, read get_context_pack and record_facts "
                      "(use one subagent per flagged entity). Then compute_review."),
         })
@@ -134,7 +141,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         return out
 
     @server.tool(annotations=READ_ONLY)
-    def get_context_pack(entity_id: str) -> str:
+    def get_context_pack(entity_id: str, refresh: bool = False) -> str:
         """The budgeted evidence pack for one entity, its draft facts from the first pass, its flags,
         and a receipt saying what was included and why. Read this before recording facts."""
         t = time.time()
@@ -142,6 +149,11 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             return err
         if entity_id not in run.drafts:
             return f"Unknown {entity}: {entity_id!r}."
+        if entity_id in run.packs_sent and not refresh:
+            out = (f"The pack for {entity_id} was already delivered in this run ({run.packs_sent[entity_id]} chars). "
+                   "Use the copy you have; call again with refresh=true only if you lost it.")
+            run.log("get_context_pack", {"entity_id": entity_id, "repeat": True}, out, t)
+            return out
         pack = build_pack(run.graph, run.domain, entity_id)
         d = run.drafts[entity_id]
         out = (pack["text"] + "\n\n## Draft facts from the first pass (check and correct)\n" + _dump(d["facts"])
@@ -149,6 +161,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                + "\n\n## Receipt\n" + _dump({k: v for k, v in pack["receipt"].items() if k != "included"}
                                          | {"included": [i["doc_id"] for i in pack["receipt"]["included"]]})
                + "\n\n## Fact schema for record_facts\n" + run.plugin.FACT_SCHEMA)
+        run.packs_sent[entity_id] = len(out)
         run.log("get_context_pack", {"entity_id": entity_id}, out, t)
         return out
 
@@ -191,7 +204,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         run.recorded[entity_id] = facts
         if run.stage in ("computed", "verified"):
             run.stage, run.hash = "started", None          # new facts invalidate earlier results
-        _, result = run.plugin.compute(run.case, run.facts())
+        _, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
         now = run.plugin.statuses(result)
         own = [r["invoice_no"] for r in result["invoices"] if r["vendor_id"] == entity_id]
         changes = [f"{k}: {run.provisional.get(k)} → {now[k]}" for k in own if run.provisional.get(k) != now[k]]
@@ -206,7 +219,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         t = time.time()
         if err := need("started"):
             return err
-        summary, result = run.plugin.compute(run.case, run.facts())
+        summary, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
         pending = [e for e in run.flagged() if e not in run.recorded]
         run.stage = "computed"
         out = _dump({"result": summary, "flagged_not_yet_recorded": pending,
@@ -222,7 +235,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         if err := need("computed"):
             return err
         problems = [f"{e}: flagged but no facts recorded" for e in run.flagged() if e not in run.recorded]
-        _, result = run.plugin.compute(run.case, run.facts())
+        _, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
         for inv in result["invoices"]:
             for c in inv["citations"]:
                 if (p := check_citation(run.case, c)) is not None:
@@ -240,10 +253,17 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         run.batch = run.plugin.action_batch(result)
         run.hash = findings_hash({"result": result, "batch": run.batch})
         run.stage = "verified"
+        (run.run_dir / "changed.json").write_text(_dump(changed))
+        (run.run_dir / "batch.json").write_text(_dump(run.batch))
+        batch_view = {"items": len(run.batch["items"]), "total": run.batch["total"],
+                      "first_items": run.batch["items"][:10]}
         out = _dump({"verified": True, "findings_hash": run.hash,
                      "disallowed_total": result["disallowed_total"], "tax_effect": result["tax_effect"],
-                     "changed_after_investigation": changed,
-                     "proposed_action": run.batch, "result_file": str(run.run_dir / "result.json"),
+                     "changed_after_investigation": changed[:20],
+                     "changed_count": len(changed),
+                     "warnings": result.get("warnings", [])[:10],
+                     "proposed_action": batch_view, "result_file": str(run.run_dir / "result.json"),
+                     "full_lists": [str(run.run_dir / "changed.json"), str(run.run_dir / "batch.json")],
                      "note": "Quote dates and amounts exactly as given here; do not recompute or restate them."})
         run.log("verify_findings", {"ok": True}, out, t)
         return out

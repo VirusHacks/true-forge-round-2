@@ -45,6 +45,7 @@ class Review:
     invoices: tuple[InvoiceResult, ...]
     disallowed_total: int
     tax_effect: int
+    warnings: tuple[str, ...] = ()
 
     def by_invoice(self) -> dict[str, InvoiceResult]:
         return {r.invoice_no: r for r in self.invoices}
@@ -54,6 +55,7 @@ class Review:
             "case_id": self.case_id,
             "disallowed_total": self.disallowed_total,
             "tax_effect": self.tax_effect,
+            "warnings": list(self.warnings),
             "invoices": [
                 {k: (v.isoformat() if isinstance(v, date) else v) for k, v in asdict(r).items()}
                 for r in self.invoices
@@ -131,6 +133,7 @@ def review(case: Case) -> Review:
 
     # Step 5: allocate each vendor's payments (only those known by the as-of date).
     paid_on: dict[str, list[tuple[date, int]]] = {i.no: [] for i in invoices}
+    warnings: list[str] = []
     for vendor_id in vendors:
         debts = [Debt(i.no, (i.date, i.no), net[i.no]) for i in invoices if i.vendor_id == vendor_id]
         pays = [p for p in case.payments if p.vendor_id == vendor_id and p.date <= case.as_of]
@@ -139,6 +142,9 @@ def review(case: Case) -> Review:
                                   for p in pays]):
             if a.debt_id is not None:
                 paid_on[a.debt_id].append((when[a.payment_id], a.amount))
+            elif debts:
+                warnings.append(f"{vendor_id}: payment {a.payment_id} has {a.amount} more than the open invoices "
+                                "(overpayment or a payment for an invoice outside the period)")
 
     results = []
     for inv in sorted(invoices, key=lambda i: (i.vendor_id, i.date, i.no)):
@@ -182,4 +188,4 @@ def review(case: Case) -> Review:
                                      disallowed_amount=disallowed, **detail))
 
     total = sum(r.disallowed_amount for r in results)
-    return Review(case.case_id, tuple(results), total, apply_rate(total, case.tax_rate))
+    return Review(case.case_id, tuple(results), total, apply_rate(total, case.tax_rate), tuple(warnings))

@@ -19,6 +19,7 @@ class Problem:
     file: str
     row: str | None
     message: str
+    fatal: bool = False          # True: the case cannot be read at all. False: only this row is affected.
 
     def __str__(self) -> str:
         where = f"{self.file}" + (f" row {self.row}" if self.row else "")
@@ -38,7 +39,10 @@ def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem
     case = Path(case_dir)
     spec = yaml.safe_load(Path(domain_yaml).read_text())["input"]
     problems: list[Problem] = []
-    add = lambda f, r, m: problems.append(Problem(f, r, m))  # noqa: E731
+    def add(file: str, row: str | None, message: str) -> None:
+        # A problem without a row, outside the document folders, means the case can't be read at all.
+        fatal = row is None and not file.startswith(("documents/", "correspondence/"))
+        problems.append(Problem(file, row, message, fatal))
 
     cfg_path = case / spec["config_file"]
     if not cfg_path.exists():
@@ -84,6 +88,20 @@ def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem
             for col, allowed in t.get("enums", {}).items():
                 if row[col] not in allowed:
                     add(name, rid, f"'{col}' must be one of {[a for a in allowed if a]}, got {row[col]!r}")
+            for col in t.get("required", []):
+                if not (row.get(col) or "").strip():
+                    add(name, rid, f"'{col}' is empty")
+        for u in t.get("unique", []):
+            seen_values: dict[str, str] = {}
+            for row in rows:
+                if not all(row.get(k) == v for k, v in (u.get("where") or {}).items()):
+                    continue
+                value = row.get(u["column"]) or ""
+                if value in seen_values:
+                    other = seen_values[value]
+                    add(name, row.get(t["key"]), f"duplicate {u['column']} {value!r} (also in row {other})")
+                else:
+                    seen_values[value] = row.get(t["key"])
 
     for ref in spec.get("references", []):
         src_file, src_col = ref["from"].rsplit(".", 1)
