@@ -124,3 +124,27 @@ below is verified deterministically in CI (**635 / 635 tests passing**, `uv run 
 | Graph exactness & ceiling scale (`tests/test_graph_engineering.py`, `tests/test_scale_and_recovery.py`) | **9 / 9** | Rarest-trigram prefilter matches brute-force graph 100% across G1–G3 and `base` (>95% skip); 100 vendors / 2,000 invoices / 700 docs builds sub-second (>97% skip); oversized 60-invoice + 16K-char PO pack preserves signatures, objection email & Gaps; parallel subagent `record_facts` thread-safe; mid-review server restart restores cleanly from `checkpoint.json` |
 
 **Next (live model runs, user-triggered):** `n = 3` repeatability on `G1–G3`, `J01–J12`, `base`, and `hard` on v5, a 3-model comparison table (DeepSeek V4.1 Flash, Claude Haiku 5.5, GLM 5.3 Flash), and a held-out `hard-2` set.
+
+## v5: live regression of the hardened harness (12 Dec 2026, evening)
+
+The v4/v5 hardening (made in another harness, reviewed here) run live on DeepSeek V4.1 Flash. Raw records:
+`runs/bench-v5.jsonl` (all 17 cases) and `runs/bench-v5b.jsonl` (re-runs after the fixes below). Tables from
+`python -m harness.eval.report`, which re-scores every run from its saved `result.json`.
+
+| Run | Cases | Exact | Unsafe errors | Approval used | Median time | Median input tokens |
+|---|---|---|---|---|---|---|
+| v5, all cases once | 17 | **17 of 17** | 0 | 17 of 17 | small cases 18 s; base 78 s; hard 178 s | 37K small; base 248K; hard 727K |
+| after fixes: J07, J08 | 2 | 2 of 2 | 0 | 2 of 2 | 31–33 s (were 49–52 s) | 54–58K |
+| after fixes: base | 3 | 2 of 3 (the first, before the PO-as-amendment guard, had 15 unsafe errors) | 15 → 0 | 3 of 3 | 43–47 s (was 78 s) | 213–219K |
+
+What the live runs found, and the fixes (commit f9bc458):
+- `expand` crashed on a page past the end (pre-existing). Now answered with the page count.
+- J07/J08 subagents opened other suppliers' emails and guessed file names (24 `expand` calls). Each pack now ends
+  with the complete list of the supplier's documents.
+- **A new model shortcut on base V47:** the second conflicting signed PO was recorded as an "amendment", which
+  resolved the conflict (15 invoices allowed instead of held: unsafe). A PO document cited as an amendment is now
+  refused; two base runs after the fix: 2 of 2 exact.
+- Hard took 178 s against 94 s with fewer model calls (115 vs 122), so the difference is gateway latency, not
+  the harness. To be confirmed with n = 3 in the release tier.
+
+Credits to date: $1.19.
