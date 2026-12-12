@@ -66,6 +66,8 @@ class Run:
             self.stage = "new"
             self.hash: str | None = None
             self.batch: dict | None = None
+            self.filing: dict | None = None       # the domain's statutory return, built at verification
+            self.filed: dict | None = None        # the ledger entry once filed (idempotent)
             self.run_dir: Path | None = None
             self.anomalies: dict | None = None
             self.pack_cache: dict[str, str] = {}
@@ -94,6 +96,8 @@ class Run:
             "recorded": self.recorded,
             "hash": self.hash,
             "batch": self.batch,
+            "filing": self.filing,
+            "filed": self.filed,
             "timings": self.timings,
         })
 
@@ -130,6 +134,8 @@ class Run:
             self.stage = str(cp.get("stage") or "started")
             self.hash = cp.get("hash")
             self.batch = cp.get("batch")
+            self.filing = cp.get("filing")
+            self.filed = cp.get("filed")
             self.run_dir = Path(run_dir)
             self.timings = {**ingest_metrics, **(cp.get("timings") or {})}
             self.last_activity = time.time()
@@ -423,7 +429,9 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                 if run.provisional.get(rid := plugin_record_id(run.plugin, rec, run.domain)) != now.get(rid)
             ]
             run.batch = run.plugin.action_batch(result)
-            run.hash = findings_hash({"result": result, "batch": run.batch})
+            run.filing = (run.plugin.statutory_return(run.case, result)
+                          if hasattr(run.plugin, "statutory_return") else None)
+            run.hash = findings_hash({"result": result, "batch": run.batch, "filing": run.filing})
             run.stage = "verified"
             run.checkpoint()
             (run.run_dir / "changed.json").write_text(_dump(changed))
@@ -433,12 +441,18 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                           "first_items": run.batch["items"][:10], **batch_extras}
             card = (run.plugin.evidence_card(result, changed, run.batch)
                     if hasattr(run.plugin, "evidence_card") else None)
+            filing_view = ({k: v for k, v in run.filing.items() if k != "items"}
+                           | {"items": len(run.filing.get("items", [])), "first_items": run.filing.get("items", [])[:5]}
+                           if run.filing else None)
+            if card is not None and filing_view:
+                card["statutory_return"] = {k: v for k, v in filing_view.items() if k != "first_items"}
             out = _dump({"verified": True, "findings_hash": run.hash, "evidence_card": card,
                          **plugin_verify_extras(run.plugin, result),
                          "changed_after_investigation": changed[:20],
                          "changed_count": len(changed),
                          "warnings": result.get("warnings", [])[:10],
-                         "proposed_action": batch_view, "result_file": str(run.run_dir / "result.json"),
+                         "proposed_action": batch_view, "proposed_filing": filing_view,
+                         "result_file": str(run.run_dir / "result.json"),
                          "full_lists": [str(run.run_dir / "changed.json"), str(run.run_dir / "batch.json")],
                          "note": "Quote dates and amounts exactly as given here; do not recompute or restate them."})
             run.log("verify_findings", {"ok": True}, out, t)
@@ -486,6 +500,31 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                          **plugin_batch_extras(run.batch),
                          "ledger": str(run.run_dir / "actions.jsonl"), "at": entry["at"]})
             run.log("release_payment_batch", {"hash": findings_hash}, out, t)
+            return out
+
+    @tool(annotations=ToolAnnotations(destructiveHint=True))
+    def file_return(findings_hash: str) -> str:
+        """File the statutory return built from the verified findings (mock filing), after the person approves it
+        in TrueForge. Requires the hash from verify_findings; refuses if the findings changed. Filing twice returns
+        the first filing."""
+        t = time.time()
+        with run.lock:
+            if err := need("verified"):
+                return err
+            if not run.filing:
+                return "Unknown: this domain has no statutory return to file."
+            if findings_hash != run.hash:
+                return "Refused: the findings hash does not match the latest verification. Call verify_findings again."
+            if run.filed is None:
+                entry = ActionLedger(run.run_dir).record("file_return", {"hash": run.hash, **run.filing})
+                (run.run_dir / "filing.json").write_text(_dump(run.filing))
+                run.filed = {"filed": True, "form": run.filing.get("form"), "items": len(run.filing.get("items", [])),
+                             "total_due": run.filing.get("total_due"), "period": run.filing.get("period"),
+                             "late_at_review": run.filing.get("late_at_review"),
+                             "ledger": str(run.run_dir / "actions.jsonl"), "at": entry["at"]}
+                run.checkpoint()
+            out = _dump(run.filed)
+            run.log("file_return", {"hash": findings_hash}, out, t)
             return out
 
     def restore_run(run_dir: str | Path) -> dict:

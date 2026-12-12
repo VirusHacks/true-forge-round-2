@@ -31,6 +31,8 @@ export type EvidenceCard = {
   changed: { invoice: string; vendor: string; was: string; now: string; disallowed: string; sources: string }[];
   held: { vendor: string; reason: string; invoices: string; resolve_with: string }[];
   payment_batch: { items: number; total: string };
+  statutory_return?: { form: string; title: string; period: string; due_by: string; late_at_review: boolean;
+    items: number; total_due: number; not_included_held_invoices: number };
 };
 
 export type Trace = {
@@ -47,6 +49,7 @@ export type RunState = {
   recorded: string[];
   trace: { tool: string; args: Record<string, unknown>; chars_out: number; ms: number }[];
   result: { card: EvidenceCard | null; invoices: InvoiceRow[]; findings_hash: string } | null;
+  filed?: { filed: boolean; form: string; at: string } | null;
 };
 
 async function json<T>(res: Response): Promise<T> {

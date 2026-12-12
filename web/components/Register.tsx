@@ -218,6 +218,26 @@ export default function Register({ caseKey }: { caseKey: string }) {
             </li>
           </ul>
 
+          {card.statutory_return && (
+            <>
+              <h3>Statutory return</h3>
+              <ul className="ruled">
+                <li>
+                  <span className="label">
+                    Form {card.statutory_return.form}, {card.statutory_return.period}
+                    <small>
+                      {card.statutory_return.items} invoices unpaid 45+ days after acceptance at the half-year end ·
+                      due by {card.statutory_return.due_by}
+                      {card.statutory_return.late_at_review ? " (already late at the review date)" : ""} ·{" "}
+                      {run.filed ? "Filed after approval (mock)." : "Waiting for approval in the session."}
+                    </small>
+                  </span>
+                  <span className="fig">₹{card.statutory_return.total_due.toLocaleString("en-IN")}</span>
+                </li>
+              </ul>
+            </>
+          )}
+
           {run.result && run.result.invoices.length <= 40 && (
             <>
               <h3>Answer sheet: every invoice</h3>

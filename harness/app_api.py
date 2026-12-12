@@ -162,7 +162,8 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
     @server.custom_route("/api/run", methods=["GET"])
     async def progress(_: Request):
         out = {"case": run.active_case, "stage": run.stage, "flagged": run.flagged() if run.drafts else [],
-               "recorded": sorted(run.recorded), "timings": run.timings, "trace": [], "result": None}
+               "recorded": sorted(run.recorded), "timings": run.timings, "trace": [], "result": None,
+               "filed": run.filed}
         if run.run_dir:
             trace = run.run_dir / "trace.jsonl"
             if trace.exists():

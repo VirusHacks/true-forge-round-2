@@ -32,7 +32,7 @@ def spec(model: str, skill_url: str | None = None, deferred: bool = False) -> di
     """--skill-url (a public GitHub repo holding skills/msme-rulebook) switches on the sandbox and the skill.
     --deferred enables selective deferred tool loading (core tools preloaded, expand & release loaded on demand)."""
     sandbox = {"enabled": True, "environment_name": "trueforge-sandbox-env"} if skill_url else {"enabled": False}
-    mcp_entry = {"name": MCP, "require_approval_for_tools": ["release_payment_batch"],
+    mcp_entry = {"name": MCP, "require_approval_for_tools": ["release_payment_batch", "file_return"],
                  "preload": not deferred, **({"preload_tools": CORE_PRELOAD_TOOLS} if deferred else {})}
     return {
         "model": {"type": "fixed", "name": model, "params": {"temperature": 0.1}},
@@ -53,7 +53,7 @@ def watch_spec(model: str) -> dict:
         "mcp_servers": [{
             "name": MCP,
             "enable_tools": ["@read-only"],
-            "disable_tools": ["release_payment_batch", "record_facts"],
+            "disable_tools": ["release_payment_batch", "file_return", "record_facts"],
             "preload": False,
             "preload_tools": ["start_case", "compute_review"],
         }],

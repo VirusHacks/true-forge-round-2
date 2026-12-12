@@ -564,3 +564,40 @@ def _lineage_out(no: str, nodes: list[dict], edges: list[dict]) -> dict:
     labels = {n["id"]: n["label"] for n in nodes}
     steps = [f"{labels[e['from']]} → {labels[e['to']]}  [{e['rule']}]" for e in edges]
     return {"record": no, "nodes": nodes, "edges": edges, "steps": steps}
+
+
+def statutory_return(case: CaseData, result: dict) -> dict:
+    """Form MSME-1 (MCA order of 22 Jan 2019 under Companies Act s.405): the half-yearly return of amounts owed to
+    micro and small suppliers that were unpaid at the half-year end more than 45 days after acceptance.
+    Built only from the verified result (the engine's acceptance dates and the payments it allocated); a mock filing.
+    """
+    from datetime import date as _date
+    from datetime import timedelta
+
+    end = _date.fromisoformat(str((case.config.get("tax_year") or {}).get("end")))   # Oct-Mar half: ends 31 Mar
+    deadline = _date(end.year, 4, 30) if end.month == 3 else _date(end.year, 10, 31)
+    as_of = str(case.config.get("as_of", ""))
+    master = {r["vendor_id"]: r for r in case.table("vendor_master.csv")}
+    items, held = [], 0
+    for r in result["invoices"]:
+        if r["status"] == "HELD":
+            held += 1
+            continue
+        if r["status"] == "OUT_OF_SCOPE" or not r.get("acceptance_date"):
+            continue
+        accepted = _date.fromisoformat(str(r["acceptance_date"]))
+        paid_by_end = sum(amt for _, day, amt in (r.get("allocations") or []) if _date.fromisoformat(day) <= end)
+        unpaid = (r.get("amount") or 0) - paid_by_end
+        if unpaid > 0 and (end - accepted).days > 45:
+            v = master.get(r["vendor_id"], {})
+            ledger_row = next((x["_row"] for x in case.table("ledger.csv") if x["doc_no"] == r["invoice_no"]), None)
+            items.append({"supplier": v.get("vendor_name", r["vendor_id"]), "vendor_id": r["vendor_id"],
+                          "pan": (v.get("gstin") or "")[2:12] or None, "invoice_no": r["invoice_no"],
+                          "amount_due": unpaid, "due_since": str(accepted + timedelta(days=45)),
+                          "reason_for_delay": "to be confirmed by the company",
+                          "cite": [{"doc_id": "ledger.csv", "row": ledger_row}]})
+    return {"form": "MSME-1", "title": "Half-yearly return of dues to micro and small enterprises (mock filing)",
+            "period": f"{_date(end.year - 1 if end.month == 3 else end.year, 10 if end.month == 3 else 4, 1)} to {end}",
+            "due_by": str(deadline), "late_at_review": bool(as_of and as_of > str(deadline)),
+            "items": items, "total_due": sum(i["amount_due"] for i in items),
+            "not_included_held_invoices": held}

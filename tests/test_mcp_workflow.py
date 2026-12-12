@@ -216,3 +216,32 @@ def test_trace_figure_explains_a_result(server):
     assert "ledger.csv" in json.dumps(out["sources"])
     held = json.loads(call(server, "trace_figure", record_id="F1"))
     assert "HELD" in " ".join(held["steps"])
+
+
+def test_file_return_is_gated_by_the_findings_hash(server):
+    server.open_case("samples/G2/case")
+    assert asyncio.run(server.call_tool("file_return", {"findings_hash": "x"})).is_error          # not verified yet
+    call(server, "record_facts", entity_id="V04", facts_json=json.dumps(_draft(server, "V04")))
+    call(server, "compute_review")
+    verified = json.loads(call(server, "verify_findings"))
+    assert verified["proposed_filing"]["form"] == "MSME-1"
+    assert asyncio.run(server.call_tool("file_return", {"findings_hash": "wrong"})).is_error
+    first = call(server, "file_return", findings_hash=verified["findings_hash"])
+    assert json.loads(first)["filed"] is True
+    assert call(server, "file_return", findings_hash=verified["findings_hash"]) == first            # idempotent
+
+
+def test_msme1_lists_dues_unpaid_45_days_after_acceptance_at_half_year_end():
+    import yaml
+
+    from domains.msme_43bh import plugin
+    from harness.eval.first_pass import first_pass
+    from harness.ingest.reader import load_case
+
+    domain_path = ROOT / "domains/msme_43bh/domain.yaml"
+    _, result, _ = first_pass(ROOT / "cases/base/case", domain_path)
+    case = load_case(ROOT / "cases/base/case", yaml.safe_load(domain_path.read_text()))
+    filing = plugin.statutory_return(case, result)
+    assert filing["period"] == "2026-10-01 to 2027-03-31" and filing["due_by"] == "2027-04-30"
+    assert filing["items"] and all(i["due_since"] <= "2027-03-31" and i["amount_due"] > 0 for i in filing["items"])
+    assert filing["total_due"] == sum(i["amount_due"] for i in filing["items"])
