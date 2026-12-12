@@ -2,6 +2,7 @@
 name: msme_43bh
 title: MSME 45-day payment review (MSMED Act s.15; Income-tax Act 2025 s.37(2)(g))
 entity: vendor
+plugin: domains.msme_43bh.plugin
 
 input:
   config_file: case.yaml
@@ -34,3 +35,38 @@ input:
   limits: {vendor_master.csv: 100, ledger.csv: 3000, documents: 400, correspondence: 600}
   documents: {extensions: [".pdf"], require_text: true}
   correspondence: {extensions: [".txt", ".eml"], headers: [From, To, Date, Subject]}
+
+graph:
+  entity_table: vendor_master.csv
+  entity_key: vendor_id
+  identifiers:                     # a document mentioning one of these is linked to that vendor
+    - {table: vendor_master.csv, column: udyam_number}
+    - {table: vendor_master.csv, column: gstin}
+    - {table: vendor_master.csv, column: vendor_name, ignore_case: true}
+    - {table: ledger.csv, column: po_no, entity_column: vendor_id, where: {type: INVOICE}}
+    - {table: ledger.csv, column: doc_no, entity_column: vendor_id, record_column: doc_no, where: {type: INVOICE}}
+
+pack:
+  budget_chars: 12000
+  header_columns: [vendor_id, vendor_name, gstin, udyam_number, msme_flag, msme_category]
+  records:
+    label: invoices
+    table: ledger.csv
+    where: {type: INVOICE}
+    id_column: doc_no
+    entity_column: vendor_id
+    columns: [date, amount, po_no, expense_type]
+    joins: [{table: grn.csv, key_column: invoice_no, columns: [received_on]}]
+    related: {table: ledger.csv, ref_column: reference, columns: [type, doc_no, date, amount]}
+    unreferenced: {table: ledger.csv, where: {type: PAYMENT, reference: ""}, columns: [doc_no, date, amount]}
+  documents:                       # expected kinds, in reading order
+    - {name: Udyam certificate, prefix: UDYAM_, expected: true}
+    - {name: Purchase order, prefix: PO_, expected: true}
+    - {name: PO amendment, prefix: AMD_}
+    - {name: Invoice, prefix: INV_}
+  communications:
+    keywords: [reject, rejected, rejection, defect, defective, short, shortage, damaged, cracks, crack, quality,
+               return, accepted, hold, replacement, rectified, removed, tolerance, inspected, rust]
+    window_anchor: received_on
+    window_days: 20
+    top_k: 6

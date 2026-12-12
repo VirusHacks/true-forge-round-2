@@ -36,6 +36,7 @@ class InvoiceResult:
     allowed_amount: int = 0
     disallowed_amount: int = 0
     msmed_late: bool | None = None
+    unpaid_amount: int = 0
 
 
 @dataclass(frozen=True)
@@ -169,7 +170,7 @@ def review(case: Case) -> Review:
         unpaid = net[inv.no] - sum(amt for _, amt in payments)
         late = any(d > due for d, _ in payments) or (unpaid > 0 and case.as_of > due)
         detail = {"acceptance_date": accepted, "credit_days": days, "due_date": due,
-                  "msmed_late": late}
+                  "msmed_late": late, "unpaid_amount": unpaid}
 
         if inv.expense_type == "CAPITAL":       # not deducted as an expense, so never disallowed
             results.append(InvoiceResult(**base, status="CAPITAL", **detail))

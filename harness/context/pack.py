@@ -1,0 +1,133 @@
+"""Build a budgeted context pack for one entity, with a receipt that says what is in it and why.
+
+Everything comes from the evidence graph and the domain's pack spec. No model calls.
+"""
+
+from datetime import date, timedelta
+
+from harness.context.bm25 import BM25, tokens
+from harness.graph.store import EvidenceGraph
+
+
+def _iso(s: str | None) -> date | None:
+    try:
+        return date.fromisoformat((s or "").strip()[:10])
+    except ValueError:
+        return None
+
+
+def _row_line(row: dict, cols: list[str]) -> str:
+    return " | ".join(f"{c}={row.get(c, '')}" for c in cols if row.get(c, "") != "")
+
+
+def build_pack(graph: EvidenceGraph, domain: dict, entity: str) -> dict:
+    case, spec = graph.case, domain["pack"]
+    g = domain["graph"]
+    budget = spec.get("budget_chars", 12000)
+    out: list[str] = []
+    receipt = {"entity": entity, "included": [], "excluded": [], "gaps": []}
+
+    master = next((r for r in case.table(g["entity_table"]) if r[g["entity_key"]] == entity), None)
+    if master is None:
+        return {"text": f"Unknown {domain['entity']} {entity!r}.", "receipt": receipt, "chars": 0}
+    out.append(f"# Context pack: {domain['entity']} {entity}")
+    out.append(f"## Master record [{g['entity_table']} row {entity}]")
+    out.append(_row_line(master, spec["header_columns"]))
+    receipt["included"].append({"doc_id": g["entity_table"], "why": "master record"})
+
+    # Records (e.g. invoices) with joined columns and the ledger entries that reference them.
+    rs = spec["records"]
+    year = case.config.get("tax_year", {})
+    lo, hi = _iso(str(year.get("start"))), _iso(str(year.get("end")))
+    records = [r for r in case.table(rs["table"])
+               if r.get(rs["entity_column"]) == entity and all(r.get(k) == v for k, v in rs["where"].items())]
+    joined = {}
+    for j in rs.get("joins", []):
+        idx = {r[j["key_column"]]: r for r in case.table(j["table"])}
+        for r in records:
+            hit = idx.get(r[rs["id_column"]])
+            if hit:
+                joined.setdefault(r[rs["id_column"]], {}).update(
+                    {c: hit[c] for c in j["columns"]} | {f"{j['table']} row": hit["_row"]})
+    rel = rs.get("related", {})
+    refs: dict[str, list[dict]] = {}
+    for r in case.table(rel.get("table", "")):
+        if r.get(rel.get("ref_column")):
+            refs.setdefault(r[rel["ref_column"]], []).append(r)
+    in_period = [r for r in records if lo is None or (lo <= (_iso(r.get("date")) or lo) <= hi)]
+    out.append(f"## {rs['label'].capitalize()} in the period: {len(in_period)} [{rs['table']}]")
+    for r in in_period:
+        rid = r[rs["id_column"]]
+        extra = joined.get(rid, {})
+        line = (f"- {rid} | {_row_line(r, rs['columns'])} | {_row_line(extra, list(extra))}"
+                f" | {rs['table']} row {r['_row']}")
+        for x in refs.get(rid, []):
+            line += (f"\n    · {x['type']} {x['doc_no']} on {x['date']} for {x['amount']}"
+                     f" [{rel['table']} row {x['_row']}]")
+        out.append(line)
+    un = rs.get("unreferenced")
+    if un:
+        loose = [r for r in case.table(un["table"]) if r.get(rs["entity_column"]) == entity
+                 and all(r.get(k, "") == v for k, v in un["where"].items())]
+        if loose:
+            out.append("## Payments with no invoice reference (allocate oldest first)")
+            out += [f"- {_row_line(r, un['columns'])} [{un['table']} row {r['_row']}]" for r in loose]
+    receipt["included"].append({"doc_id": rs["table"], "why": f"{len(in_period)} {rs['label']} in period"})
+
+    # Documents linked to the entity, by expected kind.
+    linked = graph.docs_for_entity(entity)
+    pdfs = [d for d in linked if case.documents[d].kind != "email"]
+    out.append("## Documents")
+    for kind in spec["documents"]:
+        mine = [d for d in pdfs if d.split("/")[-1].startswith(kind["prefix"])]
+        if not mine and kind.get("expected"):
+            receipt["gaps"].append(f"no {kind['name']} found for {entity}")
+        for d in mine:
+            for page_no, text in enumerate(case.documents[d].pages, 1):
+                out.append(f"### [{d} p{page_no}] {kind['name']}\n{text.strip()}")
+            receipt["included"].append({"doc_id": d, "why": kind["name"]})
+    other = [d for d in pdfs if not any(d.split("/")[-1].startswith(k["prefix"]) for k in spec["documents"])]
+    receipt["excluded"] += [{"doc_id": d, "why": "linked, but not a kind this domain reads"} for d in other]
+
+    # Communications: ranked by graph edge, time window and keyword BM25.
+    cs = spec["communications"]
+    mails = [d for d in linked if case.documents[d].kind == "email"]
+    ids = {r[rs["id_column"]] for r in in_period}
+    anchor = {r[rs["id_column"]]: _iso(joined.get(r[rs["id_column"]], {}).get(cs["window_anchor"]) or r.get("date"))
+              for r in in_period}
+    bm = BM25({d: case.documents[d].text for d in mails}) if mails else None
+    query = [t for k in cs["keywords"] for t in tokens(k)]
+    scored = []
+    for d in mails:
+        doc = case.documents[d]
+        mentioned = graph.records_mentioned(d) & ids
+        sent = _iso(doc.headers.get("Date"))
+        in_window = any(sent and anchor.get(m) and anchor[m] <= sent <= anchor[m] + timedelta(days=cs["window_days"])
+                        for m in mentioned)
+        kw = bm.score(d, query) if bm else 0.0
+        reasons = ([f"mentions {', '.join(sorted(mentioned))}"] if mentioned else []) + \
+                  (["inside the objection window"] if in_window else []) + ([f"keywords {kw:.1f}"] if kw else [])
+        scored.append((3.0 * bool(mentioned) + 2.0 * in_window + kw, d, reasons))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    out.append(f"## Correspondence: {len(scored)} linked, top {min(cs['top_k'], len(scored))} in full")
+    for rank, (s, d, reasons) in enumerate(scored):
+        doc = case.documents[d]
+        head = f"[{d}] {doc.headers.get('Date', '')} · {doc.headers.get('Subject', '')}"
+        if rank < cs["top_k"] and s > 0:
+            out.append(f"### {head}  (why: {'; '.join(reasons)})\n{doc.text.strip()}")
+            receipt["included"].append({"doc_id": d, "why": "; ".join(reasons)})
+        else:
+            out.append(f"- stub {head}")
+            receipt["excluded"].append({"doc_id": d, "why": "low relevance; use expand() to read"})
+
+    if receipt["gaps"]:
+        out.append("## Gaps (expected evidence not found)")
+        out += [f"- {gap}" for gap in receipt["gaps"]]
+
+    text = "\n".join(out)
+    if len(text) > budget:
+        text = text[:budget] + "\n… [pack truncated at budget; use expand(doc_id) for more]"
+        receipt["truncated"] = True
+    receipt["chars"] = len(text)
+    receipt["budget"] = budget
+    return {"text": text, "receipt": receipt, "chars": len(text)}

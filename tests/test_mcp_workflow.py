@@ -1,0 +1,63 @@
+"""Drive the MCP tools the way the agent would, with the model's judgement scripted."""
+
+import asyncio
+import json
+from pathlib import Path
+
+import pytest
+
+from domains.msme_43bh.score import score_result
+from harness.mcp.server import build_server
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def call(server, name, **args) -> str:
+    res = asyncio.run(server.call_tool(name, args))
+    return "".join(getattr(c, "text", "") for c in res.content)
+
+
+@pytest.fixture
+def server():
+    return build_server(ROOT / "domains/msme_43bh/domain.yaml", ROOT / "cases")
+
+
+def test_out_of_order_calls_are_refused(server):
+    assert "call start_case first" in call(server, "get_context_pack", entity_id="V04")
+    call(server, "start_case", case="samples/G2/case")
+    assert "call verify_findings first" in call(server, "release_payment_batch", findings_hash="x")
+
+
+def test_g2_end_to_end_with_the_objection_found(server):
+    start = json.loads(call(server, "start_case", case="samples/G2/case"))
+    assert list(start["flagged_for_investigation"]) == ["V04"]
+    assert start["provisional_result"]["disallowed_total"] == 750_000           # before investigation
+
+    pack = call(server, "get_context_pack", entity_id="V04")
+    assert "Quality rejection - invoice D1" in pack and "## Receipt" in pack
+
+    draft = server_draft = json.loads(pack.split("## Draft facts from the first pass (check and correct)\n")[1]
+                                      .split("\n\n## Flags")[0])
+    bad = dict(draft, objections=[{"invoice_no": "D1", "raised_on": "2027-03-05", "removed_on": "2027-03-15",
+                                   "cite_raised": {"doc_id": "correspondence/EM-0010.txt", "page": 1,
+                                                   "quote": "this text is not in the email"}}])
+    assert call(server, "record_facts", entity_id="V04", facts_json=json.dumps(bad)).startswith("Rejected")
+
+    good = dict(server_draft, objections=[{
+        "invoice_no": "D1", "raised_on": "2027-03-05", "removed_on": "2027-03-15",
+        "cite_raised": {"doc_id": "correspondence/EM-0010.txt", "page": 1, "quote": "The consignment is not accepted"},
+        "cite_removed": {"doc_id": "correspondence/EM-0004.txt", "page": 1,
+                         "quote": "the defect has been rectified"}}])
+    changed = json.loads(call(server, "record_facts", entity_id="V04", facts_json=json.dumps(good)))
+    assert "D1: DISALLOWED → ALLOWED" in changed["changes_from_first_pass"]
+
+    computed = json.loads(call(server, "compute_review"))
+    assert computed["result"]["disallowed_total"] == 350_000 and computed["flagged_not_yet_recorded"] == []
+    verified = json.loads(call(server, "verify_findings"))
+    assert "refused" in call(server, "release_payment_batch", findings_hash="wrong").lower()
+    released = json.loads(call(server, "release_payment_batch", findings_hash=verified["findings_hash"]))
+    assert released["released"] is True
+
+    result = json.loads(Path(verified["result_file"]).read_text())
+    s = score_result(result, ROOT / "cases/samples/G2/card.yaml", ROOT / "cases/samples/G2/case")
+    assert s.passed, s.summary()

@@ -1,0 +1,259 @@
+"""The harness as MCP tools. Domain-agnostic: everything specific comes from domain.yaml and its plugin.
+
+Workflow (enforced): start_case → [get_context_pack / expand / record_facts for flagged entities]
+→ compute_review → verify_findings → release_payment_batch (needs the hash, and TrueForge approval).
+
+Run:  python -m harness.mcp.server --domain domains/msme_43bh/domain.yaml --port 8765
+"""
+
+import argparse
+import importlib
+import json
+import os
+import time
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
+
+from harness.actions.ledger import ActionLedger
+from harness.context.pack import build_pack
+from harness.graph.store import EvidenceGraph
+from harness.ingest.reader import load_case
+from harness.ingest.validate import validate_case
+from harness.verify.grounding import check_citation, findings_hash
+
+ROOT = Path(__file__).resolve().parents[2]
+READ_ONLY = ToolAnnotations(readOnlyHint=True)
+
+
+class Run:
+    """Everything known about the case being reviewed. One active case per server."""
+
+    def __init__(self, domain_path: Path):
+        self.domain_path = domain_path
+        self.domain = yaml.safe_load(domain_path.read_text())
+        self.plugin = importlib.import_module(self.domain["plugin"])
+        self.reset()
+
+    def reset(self) -> None:
+        self.case = self.graph = None
+        self.drafts: dict[str, dict] = {}
+        self.recorded: dict[str, dict] = {}
+        self.provisional: dict[str, str] = {}
+        self.stage = "new"
+        self.hash: str | None = None
+        self.batch: dict | None = None
+        self.run_dir: Path | None = None
+
+    def facts(self) -> dict[str, dict]:
+        return {e: self.recorded.get(e, d["facts"]) for e, d in self.drafts.items()}
+
+    def flagged(self) -> list[str]:
+        return [e for e, d in self.drafts.items() if d["flags"]]
+
+    def log(self, tool: str, args: dict, output: str, started: float) -> None:
+        if self.run_dir:
+            with (self.run_dir / "trace.jsonl").open("a") as f:
+                f.write(json.dumps({"tool": tool, "args": args, "chars_out": len(output),
+                                    "ms": round((time.time() - started) * 1000)}) + "\n")
+
+
+def _dump(obj) -> str:
+    return json.dumps(obj, indent=1, default=str)
+
+
+def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
+    run = Run(domain_path)
+    entity = run.domain["entity"]
+    server = MCPServer(name=f"{run.domain['name']}-harness",
+                       instructions=f"Tools for: {run.domain['title']}. Call start_case first.")
+
+    def need(stage: str) -> str | None:
+        order = ["new", "started", "computed", "verified", "released"]
+        if order.index(run.stage) < order.index(stage):
+            nxt = {"started": "start_case", "computed": "compute_review", "verified": "verify_findings"}[stage]
+            return f"Not yet: call {nxt} first (current stage: {run.stage})."
+        return None
+
+    @server.tool(annotations=READ_ONLY)
+    def start_case(case: str = "") -> str:
+        """Load and validate the case, build the evidence graph, and run the deterministic first pass.
+
+        Returns the case summary, provisional results, and the entities flagged for investigation.
+        `case` is a folder under the cases root (e.g. "samples/G2/case"); leave empty for the active case.
+        """
+        t = time.time()
+        run.reset()
+        case_dir = (cases_root / (case or os.environ.get("MSE_CASE", ""))).resolve()
+        if cases_root.resolve() not in case_dir.parents and case_dir != cases_root.resolve():
+            return "Refused: the case must be inside the cases folder."
+        problems = validate_case(case_dir, run.domain_path)
+        if problems:
+            return "The case is invalid; nothing was reviewed.\n" + "\n".join(f"- {p}" for p in problems[:30])
+        run.case = load_case(case_dir, run.domain)
+        run.graph = EvidenceGraph(run.case, run.domain)
+        ent = run.domain["graph"]
+        for row in run.case.table(ent["entity_table"]):
+            run.drafts[row[ent["entity_key"]]] = run.plugin.draft(run.graph, row[ent["entity_key"]])
+        summary, result = run.plugin.compute(run.case, run.facts())
+        run.provisional = run.plugin.statuses(result)
+        run.stage = "started"
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        run.run_dir = ROOT / "runs" / f"{run.case.config['case_id']}-{stamp}"
+        run.run_dir.mkdir(parents=True, exist_ok=True)
+        flagged = {e: run.drafts[e]["flags"] for e in run.flagged()}
+        out = _dump({
+            "case": run.case.config, "graph": run.graph.stats(),
+            "entities": len(run.drafts), "flagged_for_investigation": flagged,
+            "resolved_deterministically": len(run.drafts) - len(flagged),
+            "provisional_result": summary,
+            "next": (f"For each flagged {entity}, read get_context_pack and record_facts "
+                     "(use one subagent per flagged entity). Then compute_review."),
+        })
+        run.log("start_case", {"case": case}, out, t)
+        return out
+
+    @server.tool(annotations=READ_ONLY)
+    def get_context_pack(entity_id: str) -> str:
+        """The budgeted evidence pack for one entity, its draft facts from the first pass, its flags,
+        and a receipt saying what was included and why. Read this before recording facts."""
+        t = time.time()
+        if err := need("started"):
+            return err
+        if entity_id not in run.drafts:
+            return f"Unknown {entity}: {entity_id!r}."
+        pack = build_pack(run.graph, run.domain, entity_id)
+        d = run.drafts[entity_id]
+        out = (pack["text"] + "\n\n## Draft facts from the first pass (check and correct)\n" + _dump(d["facts"])
+               + "\n\n## Flags\n" + "\n".join(f"- {f}" for f in d["flags"] or ["none"])
+               + "\n\n## Receipt\n" + _dump({k: v for k, v in pack["receipt"].items() if k != "included"}
+                                         | {"included": [i["doc_id"] for i in pack["receipt"]["included"]]})
+               + "\n\n## Fact schema for record_facts\n" + run.plugin.FACT_SCHEMA)
+        run.log("get_context_pack", {"entity_id": entity_id}, out, t)
+        return out
+
+    @server.tool(annotations=READ_ONLY)
+    def expand(doc_id: str, page: int = 0) -> str:
+        """Full text of one document (or one page of it). Use only when the pack's excerpt is not enough."""
+        t = time.time()
+        if err := need("started"):
+            return err
+        doc = run.case.documents.get(doc_id)
+        if doc is None:
+            return f"No document {doc_id!r} in this case."
+        text = doc.pages[page - 1] if page else doc.text
+        run.log("expand", {"doc_id": doc_id, "page": page}, text, t)
+        return text[:12000]
+
+    @server.tool()
+    def record_facts(entity_id: str, facts_json: str) -> str:
+        """Record the verified facts for one entity (JSON in the fact schema from get_context_pack).
+
+        Every fact must cite a quote that appears on the cited page; ungrounded facts are rejected.
+        Returns how this entity's results changed from the provisional first pass.
+        """
+        t = time.time()
+        if err := need("started"):
+            return err
+        if entity_id not in run.drafts:
+            return f"Unknown {entity}: {entity_id!r}."
+        try:
+            facts = json.loads(facts_json)
+        except json.JSONDecodeError as e:
+            return f"Rejected: facts_json is not valid JSON ({e})."
+        facts["vendor_id"] = entity_id
+        facts["source"] = "agent"
+        errors = run.plugin.validate_facts(run.case, entity_id, facts)
+        if errors:
+            out = "Rejected; nothing recorded:\n" + "\n".join(f"- {e}" for e in errors)
+            run.log("record_facts", {"entity_id": entity_id, "ok": False}, out, t)
+            return out
+        run.recorded[entity_id] = facts
+        if run.stage in ("computed", "verified"):
+            run.stage, run.hash = "started", None          # new facts invalidate earlier results
+        _, result = run.plugin.compute(run.case, run.facts())
+        now = run.plugin.statuses(result)
+        own = [r["invoice_no"] for r in result["invoices"] if r["vendor_id"] == entity_id]
+        changes = [f"{k}: {run.provisional.get(k)} → {now[k]}" for k in own if run.provisional.get(k) != now[k]]
+        out = _dump({"recorded": entity_id, "changes_from_first_pass": changes or "none"})
+        run.log("record_facts", {"entity_id": entity_id, "ok": True}, out, t)
+        return out
+
+    @server.tool(annotations=READ_ONLY)
+    def compute_review() -> str:
+        """Apply the domain's rules (deterministic code, never the model) to all entities. Lists any
+        flagged entity whose facts were not recorded yet."""
+        t = time.time()
+        if err := need("started"):
+            return err
+        summary, result = run.plugin.compute(run.case, run.facts())
+        pending = [e for e in run.flagged() if e not in run.recorded]
+        run.stage = "computed"
+        out = _dump({"result": summary, "flagged_not_yet_recorded": pending,
+                     "next": "verify_findings" if not pending else "record facts for the pending entities first"})
+        run.log("compute_review", {}, out, t)
+        return out
+
+    @server.tool(annotations=READ_ONLY)
+    def verify_findings() -> str:
+        """Independent checks before any action: every flagged entity reviewed, every citation grounded.
+        Writes result.json and returns the findings hash plus the proposed action for approval."""
+        t = time.time()
+        if err := need("computed"):
+            return err
+        problems = [f"{e}: flagged but no facts recorded" for e in run.flagged() if e not in run.recorded]
+        _, result = run.plugin.compute(run.case, run.facts())
+        for inv in result["invoices"]:
+            for c in inv["citations"]:
+                if (p := check_citation(run.case, c)) is not None:
+                    problems.append(f"{inv['invoice_no']}: {p}")
+        if problems:
+            out = "Verification failed; no action is possible:\n" + "\n".join(f"- {p}" for p in problems[:30])
+            run.log("verify_findings", {"ok": False}, out, t)
+            return out
+        (run.run_dir / "result.json").write_text(_dump(result))
+        (run.run_dir / "facts.json").write_text(_dump(run.facts()))
+        run.batch = run.plugin.action_batch(result)
+        run.hash = findings_hash({"result": result, "batch": run.batch})
+        run.stage = "verified"
+        out = _dump({"verified": True, "findings_hash": run.hash,
+                     "disallowed_total": result["disallowed_total"], "tax_effect": result["tax_effect"],
+                     "proposed_action": run.batch, "result_file": str(run.run_dir / "result.json")})
+        run.log("verify_findings", {"ok": True}, out, t)
+        return out
+
+    @server.tool(annotations=ToolAnnotations(destructiveHint=True))
+    def release_payment_batch(findings_hash: str) -> str:
+        """Release the proposed payment batch (mock). Requires the hash from verify_findings and a
+        human's approval in TrueForge. Refuses if the findings changed since verification."""
+        t = time.time()
+        if err := need("verified"):
+            return err
+        if findings_hash != run.hash:
+            return "Refused: the findings hash does not match the latest verification. Call verify_findings again."
+        entry = ActionLedger(run.run_dir).record("release_payment_batch", {"hash": run.hash, **run.batch})
+        run.stage = "released"
+        out = _dump({"released": True, "items": len(run.batch["items"]), "total": run.batch["total"],
+                     "ledger": str(run.run_dir / "actions.jsonl"), "at": entry["at"]})
+        run.log("release_payment_batch", {"hash": findings_hash}, out, t)
+        return out
+
+    return server
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--domain", default=str(ROOT / "domains/msme_43bh/domain.yaml"))
+    ap.add_argument("--cases", default=str(ROOT / "cases"))
+    ap.add_argument("--port", type=int, default=8765)
+    args = ap.parse_args()
+    import asyncio
+    server = build_server(Path(args.domain), Path(args.cases))
+    asyncio.run(server.run_streamable_http_async(host="127.0.0.1", port=args.port))
+
+
+if __name__ == "__main__":
+    main()
