@@ -1,0 +1,11 @@
+From: accounts@acme-components.example
+To: sales@<supplier>.example
+Date: YYYY-MM-DD
+Subject: Quality rejection - invoice <INVOICE_NO>
+
+Dear Sir/Madam,
+
+The material received on DD/MM/YYYY against your invoice <INVOICE_NO> (PO <PO_NO>) has been inspected by our quality team. We found <the defect>. The consignment is not accepted and is held at our stores pending replacement or rectification.
+
+Regards,
+Stores and Quality, Acme Components

@@ -69,3 +69,17 @@ def test_missing_file_still_stops_the_case(tmp_path):
     (tmp_path / "j" / "case" / "grn.csv").unlink()
     server = build_server(ROOT / "domains/msme_43bh/domain.yaml", tmp_path)
     assert server.open_case("j/case").startswith("The case cannot be read")
+
+
+def test_objection_from_the_template_is_found(tmp_path):
+    """RUBRIC way B: a judge fills in cases/templates/email_objection.txt; the vendor must go to investigation."""
+    shutil.copytree(ROOT / "cases/samples/G1/case", tmp_path / "j" / "case")
+    text = (ROOT / "cases/templates/email_objection.txt").read_text()
+    for old, new in [("<supplier>", "shree-ganesh-castings"), ("YYYY-MM-DD", "2027-03-14"),
+                     ("DD/MM/YYYY", "10/03/2027"), ("<INVOICE_NO>", "A2"), ("<PO_NO>", "P-101"),
+                     ("<the defect>", "cracks on several castings")]:
+        text = text.replace(old, new)
+    (tmp_path / "j/case/correspondence/EM-9001.txt").write_text(text)
+    server = build_server(ROOT / "domains/msme_43bh/domain.yaml", tmp_path)
+    start = json.loads(server.open_case("j/case"))
+    assert "V01" in start["flagged_for_investigation"]
