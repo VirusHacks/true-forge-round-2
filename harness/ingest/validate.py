@@ -79,12 +79,12 @@ def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem
             add(name, None, "missing")
             continue
         rows, header, notes = read_table(path, t)
-        tables[name] = rows
         problems += [Problem(name, None, note, False) for note in notes]   # reported, never fatal
         missing = [c for c in t["columns"] if c not in header]
         if missing:
             add(name, None, f"missing columns {missing}")
             continue
+        tables[name] = rows
         seen = set()
         for n, row in enumerate(rows, 2):
             rid = row.get(t["key"]) or str(n)

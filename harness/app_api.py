@@ -9,10 +9,13 @@
                                   the instruction; the app then shows that live session (approval happens there)
 """
 
+import csv
 import io
 import json
 import os
+import shutil
 import urllib.request
+import uuid
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -42,10 +45,13 @@ def _describe(cases_root: Path, case_dir: Path) -> dict:
     edit = (folder / "EDIT.md").read_text() if (folder / "EDIT.md").exists() else None
     kind = rel.split("/")[0]
     count = lambda sub: len(list((case_dir / sub).glob("*"))) if (case_dir / sub).is_dir() else 0  # noqa: E731
-    with (case_dir / "ledger.csv").open() as f:
-        invoices = sum(1 for line in f if ",INVOICE," in line)
-    with (case_dir / "vendor_master.csv").open() as f:
-        vendors = max(sum(1 for _ in f) - 1, 0)
+    with (case_dir / "ledger.csv").open(newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.reader(f))
+        hdr = [c.strip().lower().replace(" ", "_") for c in rows[0]] if rows else []
+        t_idx = next((i for i, h in enumerate(hdr) if h in ("type", "entry_type", "voucher_type", "txn_type")), -1)
+        invoices = sum(1 for r in rows[1:] if t_idx >= 0 and t_idx < len(r) and r[t_idx].strip().upper() == "INVOICE")
+    with (case_dir / "vendor_master.csv").open(newline="", encoding="utf-8-sig") as f:
+        vendors = max(sum(1 for r in csv.reader(f) if any(c.strip() for c in r)) - 1, 0)
     return {"case": rel, "case_id": config.get("case_id"), "kind": kind,
             "company": (config.get("company") or {}).get("name"), "vendors": vendors, "invoices": invoices,
             "documents": count("documents"), "emails": count("correspondence"), "edit": edit}
@@ -67,8 +73,9 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         data = await file.read()
         if len(data) > MAX_UPLOAD:
             return JSONResponse({"error": "the ZIP is larger than 50 MB"}, status_code=400)
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        stamp = f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
         dest = root / "uploads" / stamp
+        raw_dir = dest / "_raw"
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as z:
                 infos = z.infolist()
@@ -76,18 +83,20 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
                     return JSONResponse({"error": f"the ZIP holds more than {MAX_FILES} files or "
                                                   f"{MAX_UNPACKED // 2**20} MB unpacked"}, status_code=400)
                 for name in z.namelist():
-                    target = (dest / name).resolve()
-                    if dest.resolve() not in target.parents:
+                    target = (raw_dir / name).resolve()
+                    if raw_dir.resolve() not in target.parents and target != raw_dir.resolve():
                         return JSONResponse({"error": f"unsafe path in ZIP: {name}"}, status_code=400)
-                z.extractall(dest)
+                raw_dir.mkdir(parents=True, exist_ok=True)
+                z.extractall(raw_dir)
         except zipfile.BadZipFile:
             return JSONResponse({"error": "not a ZIP file"}, status_code=400)
-        found = [p.parent for p in dest.rglob("case.yaml") if "__MACOSX" not in p.parts]
+        found = [p.parent for p in raw_dir.rglob("case.yaml") if "__MACOSX" not in p.parts]
         if not found:
+            shutil.rmtree(dest, ignore_errors=True)
             return JSONResponse({"error": "no case.yaml in the ZIP"}, status_code=400)
         case_dir = dest / "case"
-        if found[0] != case_dir:
-            found[0].rename(case_dir)
+        found[0].rename(case_dir)
+        shutil.rmtree(raw_dir, ignore_errors=True)
         problems = validate_case(case_dir, run.domain_path)
         return JSONResponse({"case": str(case_dir.relative_to(root)),
                              "fatal": [str(p) for p in problems if p.fatal],
