@@ -5,7 +5,7 @@ A TrueForge agent that investigates what a company owes its micro and small supp
 ## Run it
 
 ```bash
-cp .env.example .env              # add TFY_API_KEY (a TrueFoundry key); never commit .env
+cp .env.example .env              # add TFY_API_KEY and a long random MCP_TOKEN; never commit .env
 docker compose up -d --build      # TrueForge :8790, harness :8765, MSME Close Desk :3000
 docker compose run --rm setup     # model provider, MCP server and the msme-review agent
 open http://localhost:3000        # load a case, send "Run the year-end MSME review for this case.", approve

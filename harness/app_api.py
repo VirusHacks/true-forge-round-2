@@ -89,13 +89,18 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
     @server.custom_route("/api/active-case", methods=["GET", "POST"])
     async def active_case(request: Request):
         if request.method == "POST":
-            case = str((await request.json()).get("case", ""))
+            body = await request.json()
+            case = str(body.get("case", ""))
             target = (root / case).resolve()
             if root not in target.parents or not (target / "case.yaml").exists():
                 return JSONResponse({"error": f"no case folder {case!r}"}, status_code=400)
+            if run.busy() and not body.get("force"):     # one review at a time: never overwrite a live one
+                return JSONResponse({"error": f"A review of {run.active_case} is in progress (stage {run.stage}). "
+                                              "Finish it, or load again with reset.", "busy": True}, status_code=409)
             run.reset()
             run.active_case = case
-        return JSONResponse({"case": run.active_case, "stage": run.stage})
+        return JSONResponse({"case": run.active_case, "stage": run.stage, "busy": run.busy(),
+                             "run_dir": str(run.run_dir) if run.run_dir else None})
 
     @server.custom_route("/api/run", methods=["GET"])
     async def progress(_: Request):

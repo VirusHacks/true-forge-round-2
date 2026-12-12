@@ -142,3 +142,18 @@ def test_the_review_closes_on_release(server):
     assert call(server, "release_payment_batch", findings_hash=h) == first          # idempotent
     after = call(server, "record_facts", entity_id="V04", facts_json=facts)
     assert after.startswith("Refused: this review is closed")
+
+
+def test_a_running_review_cannot_be_overwritten(server):
+    from starlette.testclient import TestClient
+
+    from harness.mcp.server import require_token
+    with TestClient(server.streamable_http_app()) as http:
+        assert http.post("/api/active-case", json={"case": "samples/G2/case"}).status_code == 200
+        server.open_case("samples/G2/case")                           # a session starts the review
+        busy = http.post("/api/active-case", json={"case": "samples/G1/case"})
+        assert busy.status_code == 409 and busy.json()["busy"]
+        assert http.post("/api/active-case", json={"case": "samples/G1/case", "force": True}).status_code == 200
+    with TestClient(require_token(server.streamable_http_app(), "s3cret")) as http:
+        assert http.post("/mcp", json={}).status_code == 401
+        assert http.get("/api/cases").status_code == 200                # the app's read API is not the tool API

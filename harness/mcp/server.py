@@ -7,6 +7,7 @@ Run:  python -m harness.mcp.server --domain domains/msme_43bh/domain.yaml --port
 """
 
 import argparse
+import hmac
 import importlib
 import json
 import os
@@ -49,8 +50,13 @@ class Run:
         self.run_dir: Path | None = None
         self.anomalies: dict | None = None
         self.pack_cache: dict[str, str] = {}
+        self.last_activity = 0.0
 
     active_case: str = ""
+
+    def busy(self, idle_after: float = 600) -> bool:
+        """A review is in progress (started, not released) and was active in the last ``idle_after`` seconds."""
+        return self.stage in ("started", "computed", "verified") and time.time() - self.last_activity < idle_after
 
     def facts(self) -> dict[str, dict]:
         return {e: self.recorded.get(e, d["facts"]) for e, d in self.drafts.items()}
@@ -59,6 +65,7 @@ class Run:
         return [e for e, d in self.drafts.items() if d["flags"]]
 
     def log(self, tool: str, args: dict, output: str, started: float) -> None:
+        self.last_activity = time.time()
         if self.run_dir:
             with (self.run_dir / "trace.jsonl").open("a") as f:
                 f.write(json.dumps({"tool": tool, "args": args, "chars_out": len(output),
@@ -298,24 +305,27 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         run.log("release_payment_batch", {"hash": findings_hash}, out, t)
         return out
 
-    @server.custom_route("/active-case", methods=["GET", "POST"])
-    async def active_case(request):  # noqa: ANN001 - starlette request
-        """What the app (or the benchmark runner) uses to load a case before the user types the instruction."""
-        from starlette.responses import JSONResponse
-        if request.method == "POST":
-            body = await request.json()
-            case = str(body.get("case", ""))
-            if not (cases_root / case).is_dir():
-                return JSONResponse({"error": f"no case folder {case!r}"}, status_code=400)
-            run.reset()                  # a newly loaded case starts a fresh review
-            run.active_case = case
-        return JSONResponse({"case": run.active_case, "stage": run.stage,
-                             "run_dir": str(run.run_dir) if run.run_dir else None})
-
     from harness import app_api
     app_api.register(server, run, cases_root)   # REST routes for the web app (same process, same active case)
     server.open_case = open_case          # for tests and in-process callers
     return server
+
+
+def require_token(app, token: str):  # noqa: ANN001, ANN201 - ASGI app in, ASGI app out
+    """Refuse MCP calls without ``Authorization: Bearer <token>``. TrueForge sends it as the connector's header
+    (agent/register.py), so only TrueForge can call the tools; TrueForge's approval then guards the payment."""
+    expected = f"Bearer {token}".encode()
+
+    async def guarded(scope, receive, send):  # noqa: ANN001
+        if scope["type"] == "http" and scope["path"].startswith("/mcp"):
+            got = dict(scope.get("headers") or []).get(b"authorization", b"")
+            if not hmac.compare_digest(got, expected):
+                await send({"type": "http.response.start", "status": 401,
+                            "headers": [(b"content-type", b"text/plain")]})
+                await send({"type": "http.response.body", "body": b"missing or wrong bearer token"})
+                return
+        await app(scope, receive, send)
+    return guarded
 
 
 def main() -> None:
@@ -325,9 +335,16 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 inside docker compose")
     args = ap.parse_args()
-    import asyncio
+    import uvicorn
     server = build_server(Path(args.domain), Path(args.cases))
-    asyncio.run(server.run_streamable_http_async(host=args.host, port=args.port))
+    app = server.streamable_http_app(host=args.host)
+    if token := os.environ.get("MCP_TOKEN"):
+        app = require_token(app, token)
+        print("MCP tools require the bearer token (MCP_TOKEN)")
+    elif args.host not in ("127.0.0.1", "localhost"):
+        print("WARNING: MCP_TOKEN is not set and the server is not on localhost: anyone who can reach it "
+              "can call the tools")
+    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

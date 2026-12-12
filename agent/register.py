@@ -52,8 +52,10 @@ def main() -> None:
             "type": "git", "name": SKILL, "url": args.skill_url, "ref": args.skill_ref,
             "path": "skills/msme-rulebook",
             "description": "Evidence rules for MSME payment reviews: certificates, purchase orders, objections."}})
+    token = os.environ.get("MCP_TOKEN")              # the harness checks it; TrueForge stores it redacted
     api("PUT", "/api/v1/settings/mcp-servers", {"manifest": {
         "type": "remote", "name": MCP, "url": args.mcp_url,
+        **({"auth": {"type": "header", "headers": {"Authorization": f"Bearer {token}"}}} if token else {}),
         "description": "MSME supplier-liability harness: evidence graph, context packs, grounded facts, "
                        "deterministic rules, verification and a hash-gated payment action."}})
     existing = {a["name"]: a for a in api("GET", "/api/v1/agents").get("data", [])}

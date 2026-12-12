@@ -11,9 +11,9 @@ services:
       MODEL_HTTP_HEADERS_TIMEOUT_MS: "900000"
     volumes: [trueforge-data:/data]
 
-  harness:
+  harness:     # not published: only TrueForge (with the token) and the web app reach it, inside this network
     build: { context: ., dockerfile: deploy/harness.Dockerfile }
-    ports: ["8765:8765"]
+    environment: { MCP_TOKEN: "${MCP_TOKEN:?set MCP_TOKEN in .env}" }
     volumes: [uploads:/app/cases/uploads, runs:/app/runs]
 
   web:
@@ -31,6 +31,7 @@ services:
     environment:
       TRUEFORGE_BASE_URL: http://trueforge:8790
       MCP_URL: http://harness:8765/mcp
+      MCP_TOKEN: "${MCP_TOKEN:?set MCP_TOKEN in .env}"
     command: ["python", "-m", "agent.setup_trueforge"]
     depends_on: [trueforge, harness]
 

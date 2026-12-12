@@ -47,12 +47,16 @@ Probes edit a fresh copy of the G1 sample (truth: ₹1,80,000 disallowed) and ru
 | ZIP upload: path traversal, ZIP bomb | Paths checked; more than 2,000 files or 200 MB unpacked refused | ✅ |
 | Model does arithmetic | It never does: totals come from `compute_review`; the narrative copies `verify_findings` | ✅ by design |
 
-## 3. Open risks (not yet mitigated), most serious first
+## 3. Mitigated since the first pass
+| Risk | Mitigation | Status |
+|---|---|---|
+| No token on the MCP server: a direct caller could verify then release, bypassing TrueForge's approval | The harness refuses `/mcp` without `Authorization: Bearer $MCP_TOKEN`; TrueForge sends it as the connector's header (stored redacted); in docker compose the harness port is not published at all | ✅ tested (401 without it; a live G2 run with it) |
+| One active case per server: two sessions overwrite each other | Loading a new case is refused (409) while a review is in progress; the app asks before resetting; a review idle for 10 minutes no longer blocks | ✅ tested |
+
+## 4. Open risks (not yet mitigated), most serious first
 
 | Risk | What could happen | Mitigation planned |
 |---|---|---|
-| **No token on the MCP server** | Deployed on EC2, anyone who finds the port can call the tools directly, including verify then release (TrueForge's approval only guards calls made through TrueForge) | Bearer token checked by the server, sent by TrueForge as a connector header |
-| **One active case per server** | Two sessions at once (a judge and a teammate, or a benchmark) overwrite each other's review | Lock the active case while a review is running; refuse a new load until it is released or reset |
 | **Model behaviour we haven't seen** | A new shortcut on an unseen input. Each one we saw became a guard, but only after we saw it | More live runs on the judge set (n ≥ 3); a fallback model ready |
 | **Model or gateway outage** | 429s or a gateway error stop subagents. Seen on the free Gemini tier; a run still finished because failed vendors are redone | Retries (6); switch model in one command (`make register MODEL=...`); Haiku 5.5 as the fallback |
 | Injection in other wording | A forged email could persuade the model to record a grounded but false objection | Objection must come from the buyer's address; add more patterns; red-team set of injection variants |
@@ -62,7 +66,7 @@ Probes edit a fresh copy of the G1 sample (truth: ₹1,80,000 disallowed) and ru
 | Scale beyond the base case | Tested to 30 parallel subagents; the limit is 100 suppliers | Batch subagents above 30 |
 | Out of scope by rule | GST-inclusive amounts, one PAN with several GSTINs, scanned documents, non-INR | Stated in RUBRIC.md section 6; scanned documents are held, not guessed |
 
-## 4. Where each guardrail lives
+## 5. Where each guardrail lives
 - Input: `harness/ingest/normalize.py` (tolerant reading), `harness/ingest/validate.py` (row and case checks),
   `domains/msme_43bh/plugin.py: anomalies()` (row problems and implausible values become holds).
 - Facts: `domains/msme_43bh/plugin.py: validate_facts()` and `harness/mcp/server.py: record_facts` (citation

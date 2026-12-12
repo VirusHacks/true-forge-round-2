@@ -28,7 +28,7 @@ def _http(method: str, url: str, body: dict | None = None) -> dict:
 
 
 def run_once(client: TrueForge, agent: str, mcp_base: str, case: str, approve: bool, instruction: str) -> dict:
-    _http("POST", f"{mcp_base}/active-case", {"case": case})
+    _http("POST", f"{mcp_base}/api/active-case", {"case": case, "force": True})   # the benchmark owns the server
     started = time.time()
     session = client.sessions.create(agent={"name": agent})
     sid = session.data.id
@@ -90,7 +90,7 @@ def run_once(client: TrueForge, agent: str, mcp_base: str, case: str, approve: b
     threads = Counter(getattr(m, "thread_id", "root") for m in msgs)
     usage_in = sum((getattr(m.usage, "input_tokens", 0) or 0) for m in msgs if getattr(m, "usage", None))
     usage_out = sum((getattr(m.usage, "output_tokens", 0) or 0) for m in msgs if getattr(m, "usage", None))
-    server_state = _http("GET", f"{mcp_base}/active-case")
+    server_state = _http("GET", f"{mcp_base}/api/active-case")
     return {
         "case": case, "agent": agent, "session_id": sid, "status": status,
         "seconds": round(time.time() - started, 1), "model_calls": len(msgs), "threads": len(threads),

@@ -20,14 +20,18 @@ export default function Shelf({ onLoaded }: { onLoaded: (c: CaseInfo) => void })
   const refresh = () => api.cases().then(setCases).catch((e) => setError(e.message));
   useEffect(() => { refresh(); }, []);
 
-  async function load(c: CaseInfo) {
+  async function load(c: CaseInfo, force = false) {
     setError(null);
     try {
-      await api.load(c.case);
+      await api.load(c.case, force);
       setActive(c);
       onLoaded(c);
     } catch (e) {
-      setError((e as Error).message);
+      const msg = (e as Error).message;
+      if (msg.startsWith("A review of") && window.confirm(`${msg}\n\nReset it and load ${c.case_id}?`)) {
+        return load(c, true);
+      }
+      setError(msg);
     }
   }
 

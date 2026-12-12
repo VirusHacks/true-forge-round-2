@@ -50,11 +50,11 @@ async function json<T>(res: Response): Promise<T> {
 
 export const api = {
   cases: () => fetch("/api/cases").then((r) => json<CaseInfo[]>(r)),
-  load: (c: string) =>
+  load: (c: string, force = false) =>
     fetch("/api/active-case", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ case: c }),
+      body: JSON.stringify({ case: c, force }),
     }).then((r) => json<{ case: string; stage: string }>(r)),
   upload: (file: File) => {
     const form = new FormData();
