@@ -16,6 +16,14 @@ class Score:
     cited_entities: int = 0
     mismatches: list[str] = field(default_factory=list)
     citation_problems: list[str] = field(default_factory=list)
+    unsafe: list[str] = field(default_factory=list)       # a definite answer that is wrong, or a missed hold
+    safe_holds: list[str] = field(default_factory=list)   # held where the rules could decide: "safely flagged"
+    categories: dict = field(default_factory=dict)        # {category: [correct, total]} when the case plants them
+
+    @property
+    def safe(self) -> bool:
+        """No silent wrong answer: every mismatch is a hold. Totals may then differ by the held amounts."""
+        return not self.unsafe and len(self.safe_holds) == len(self.mismatches)
 
     @property
     def accuracy(self) -> float:

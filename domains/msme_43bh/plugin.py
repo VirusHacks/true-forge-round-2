@@ -345,7 +345,10 @@ def action_batch(result: dict) -> dict:
         "items": items,
         "total": sum(i["amount"] for i in items),
         "tax_audit_schedule": {
-            "section": "Income-tax Act 2025 s.37(2)(g) (Clause 22, Form 3CD)",
+            # Form 3CD clause 22 holds the 43B(h) disallowance since the March 2024 corrigendum; under the 2025 Act the
+            # MSME disclosure moves to Form No. 26 (clause 33, per commentary: confirm against the notified form).
+            "section": ("Income-tax Act 2025 s.37(2)(g): MSME tax-audit disclosure "
+                        "(Form 3CD clause 22; Form No. 26 under the 2025 Act)"),
             "disallowed_invoices": disallowed_count,
             "disallowed_total": result["disallowed_total"],
             "tax_effect": result["tax_effect"],
