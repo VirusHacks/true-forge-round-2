@@ -69,7 +69,9 @@ def main() -> None:
     check(code == 200, f"the app answers at {WEB}", "make web")
 
     suite = subprocess.run([sys.executable, "-m", "pytest", "-q", "tests/test_breakit.py", "tests/test_judge_set.py",
-                            "tests/test_mcp_workflow.py"], capture_output=True, text=True)
+                            "tests/test_mcp_workflow.py", "tests/test_redteam.py", "tests/test_mutation.py",
+                            "tests/test_graph_engineering.py", "tests/test_app_api.py"],
+                           capture_output=True, text=True)
     last = (suite.stdout.strip().splitlines() or ["no output"])[-1]
     check(suite.returncode == 0, f"no-model suites: {last}", "run them and fix before the demo")
 
