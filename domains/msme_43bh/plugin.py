@@ -3,6 +3,7 @@
 import re
 from datetime import date
 
+from harness.fintools.money import format_inr
 from harness.graph.store import EvidenceGraph
 from harness.ingest.reader import CaseData
 from harness.verify.grounding import check_citation
@@ -184,3 +185,56 @@ def action_batch(result: dict) -> dict:
              if r["status"] in ("ALLOWED", "PARTLY_DISALLOWED", "DISALLOWED", "CAPITAL")
              and r.get("unpaid_amount") and r.get("msmed_late")]
     return {"action": "release_payment_batch", "items": items, "total": sum(i["amount"] for i in items)}
+
+
+RESOLVE_WITH = {
+    "MISSING_CERTIFICATE": "the vendor's Udyam registration certificate",
+    "MIXED_ACTIVITY": "confirmation of what was supplied (manufacturing or service, not trading), "
+                      "since the certificate lists both kinds of NIC code",
+    "ID_MISMATCH": "a vendor master record whose GSTIN and Udyam number match the certificate",
+    "CONFLICTING_TERMS": "one signed purchase order or amendment that settles the credit days",
+    "OBJECTION_UNRESOLVED": "the supplier's written confirmation that the defect was rectified",
+    "QUARANTINED_DOCUMENT": "a clean copy of the quarantined document from the supplier",
+    "MISSING_ACCEPTANCE_DATE": "the goods receipt date for this invoice (grn.csv)",
+    "DUPLICATE_RECEIPT": "the one correct goods receipt row (grn.csv)",
+    "DUPLICATE_INVOICE": "which ledger entry is the real invoice (remove the duplicate)",
+    "UNKNOWN_VENDOR": "a vendor master record for this vendor id",
+    "INVALID_ROW": "a corrected invoice row in ledger.csv",
+    "PAYMENT_ROW_INVALID": "a corrected payment row in ledger.csv",
+    "PAYMENT_UNPLACEABLE": "a corrected payment row that names the invoice it pays",
+    "INVALID_VENDOR_RECORD": "a corrected vendor master row",
+}
+
+
+def evidence_card(result: dict, changed: list[dict], batch: dict) -> dict:
+    """Display-ready rows for the Generative UI card, so the model copies figures instead of writing them."""
+    by_no = {r["invoice_no"]: r for r in result["invoices"]}
+    held: dict[tuple, list[str]] = {}
+    for r in result["invoices"]:
+        if r["status"] == "HELD":
+            held.setdefault((r["vendor_id"], r.get("reason") or ""), []).append(r["invoice_no"])
+    names = {r["vendor_id"]: r.get("vendor_name", "") for r in result["invoices"]}
+
+    def sources(no: str) -> str:
+        docs = sorted({c["doc_id"] for c in by_no.get(no, {}).get("citations", []) if "/" in c.get("doc_id", "")})
+        return ", ".join(docs[:3])
+
+    counts: dict[str, int] = {}
+    for r in result["invoices"]:
+        counts[r["status"]] = counts.get(r["status"], 0) + 1
+    return {
+        "kpis": {"Disallowed total": format_inr(result["disallowed_total"]),
+                 "Tax effect": format_inr(result["tax_effect"]),
+                 "Invoices reviewed": str(len(result["invoices"])),
+                 "Invoices held": str(counts.get("HELD", 0))},
+        "status_counts": counts,
+        "changed": [{"invoice": c["invoice_no"], "vendor": c["vendor_id"], "was": c.get("was"),
+                     "now": c["status"] + (f"/{c['reason']}" if c.get("reason") else ""),
+                     "disallowed": format_inr(c.get("disallowed_amount") or 0), "sources": sources(c["invoice_no"])}
+                    for c in changed[:15]],
+        "held": [{"vendor": v + (f" ({names[v]})" if names.get(v) else ""), "reason": reason,
+                  "invoices": f"{len(nos)}: " + ", ".join(nos[:4]) + (" ..." if len(nos) > 4 else ""),
+                  "resolve_with": RESOLVE_WITH.get(reason, "the missing evidence")}
+                 for (v, reason), nos in sorted(held.items())][:15],
+        "payment_batch": {"items": len(batch["items"]), "total": format_inr(batch["total"])},
+    }

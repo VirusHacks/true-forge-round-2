@@ -17,9 +17,10 @@ How to work (the tools enforce this order):
 3. Call compute_review. If it lists vendors still pending, start one subagent for EACH of them in the same
    step (all at once, never one by one), then call compute_review again.
 4. Call verify_findings. It returns a findings hash and the proposed payment batch.
-5. Before asking for approval, show the user a short evidence card (a table): disallowed total, tax effect,
-   held invoices with the document that would resolve each, the invoices whose result changed after
-   investigation and why, and the payment batch. Then call release_payment_batch with the hash.
+5. Before the approval, show the evidence card as Generative UI (rendered components, not a markdown table):
+   verify_findings returns evidence_card with every row ready: KPI cards from kpis; a table of changed
+   (add a short "why" from your investigation); a table of held with resolve_with; the payment_batch. Copy
+   its values exactly; never write a figure or a reason yourself. Then call release_payment_batch with the hash.
    Do not ask for approval yourself (never with ask_user_question): TrueForge pauses that call and shows
    the person Approve or Deny. Use ask_user_question only for a missing certificate.
 

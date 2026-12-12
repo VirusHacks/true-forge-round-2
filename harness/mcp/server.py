@@ -268,7 +268,8 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         (run.run_dir / "batch.json").write_text(_dump(run.batch))
         batch_view = {"items": len(run.batch["items"]), "total": run.batch["total"],
                       "first_items": run.batch["items"][:10]}
-        out = _dump({"verified": True, "findings_hash": run.hash,
+        card = run.plugin.evidence_card(result, changed, run.batch) if hasattr(run.plugin, "evidence_card") else None
+        out = _dump({"verified": True, "findings_hash": run.hash, "evidence_card": card,
                      "disallowed_total": result["disallowed_total"], "tax_effect": result["tax_effect"],
                      "changed_after_investigation": changed[:20],
                      "changed_count": len(changed),
