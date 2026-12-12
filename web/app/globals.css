@@ -121,3 +121,11 @@ button { font: inherit; cursor: pointer; }
 .primary { background: var(--ink); color: #fff; border: 0; border-radius: 6px; padding: 6px 14px; font-weight: 600; }
 .primary:disabled { opacity: 0.6; cursor: progress; }
 .start select { font: inherit; border: 1px solid var(--rule); border-radius: 6px; padding: 3px 6px; background: var(--sheet); }
+.lineage { list-style: none; margin: 0; padding: 0; }
+.lineage li { border-bottom: 1px solid var(--rule); padding: 6px 0; line-height: 1.35; }
+.lineage .node { display: block; }
+.lineage .node.k-figure { font-family: var(--font-figures), Georgia, serif; font-weight: 600; }
+.lineage .node.k-fact { color: var(--ink); }
+.lineage .node.k-evidence { color: var(--ink-soft); }
+.lineage .rule { display: block; color: var(--ink-soft); font-size: 0.75rem; padding-left: 12px;
+  border-left: 2px solid var(--rule); margin: 3px 0; }

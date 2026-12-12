@@ -33,6 +33,13 @@ export type EvidenceCard = {
   payment_batch: { items: number; total: string };
 };
 
+export type Trace = {
+  record: string;
+  nodes: { id: string; kind: "evidence" | "fact" | "rule" | "figure"; label: string; cite: Citation[] }[];
+  edges: { from: string; to: string; rule: string }[];
+  steps: string[];
+};
+
 export type RunState = {
   case: string;
   stage: "new" | "started" | "computed" | "verified" | "released";
@@ -70,5 +77,6 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ agent }),
     }).then((r) => json<{ session_id: string }>(r)),
+  trace: (id: string) => fetch(`/api/trace?id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => json<Trace>(r)),
   docUrl: (path: string) => `/api/doc?path=${encodeURIComponent(path)}`,
 };

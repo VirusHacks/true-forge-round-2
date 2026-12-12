@@ -39,6 +39,7 @@ class InvoiceResult:
     msmed_late: bool | None = None
     unpaid_amount: int = 0
     s16_interest: int = 0     # memo: MSMED s.16 compound interest owed for late payment, never deductible
+    allocations: tuple = ()   # (payment entry, date, amount) that settled this invoice, for the lineage trace
 
 
 @dataclass(frozen=True)
@@ -141,6 +142,7 @@ def review(case: Case) -> Review:
 
     # Step 5: allocate each vendor's payments (only those known by the as-of date).
     paid_on: dict[str, list[tuple[date, int]]] = {i.no: [] for i in invoices}
+    paid_by: dict[str, list[tuple[str, date, int]]] = {i.no: [] for i in invoices}
     warnings: list[str] = []
     for vendor_id in vendors:
         debts = [Debt(i.no, (i.date, i.no), net[i.no]) for i in invoices if i.vendor_id == vendor_id]
@@ -152,6 +154,7 @@ def review(case: Case) -> Review:
                                   for idx, (pid, p) in enumerate(indexed)]):
             if a.debt_id is not None:
                 paid_on[a.debt_id].append((when[a.payment_id], a.amount))
+                paid_by[a.debt_id].append((label[a.payment_id], when[a.payment_id], a.amount))
             elif debts:
                 warnings.append(f"{vendor_id}: payment {label[a.payment_id]} has {a.amount} more than the open "
                                 "invoices (overpayment or a payment for an invoice outside the period)")
@@ -192,7 +195,8 @@ def review(case: Case) -> Review:
         if unpaid > 0:
             interest += compound_interest(unpaid, due, case.as_of, rate)
         detail = {"acceptance_date": accepted, "credit_days": days, "due_date": due,
-                  "msmed_late": late, "unpaid_amount": unpaid, "s16_interest": interest}
+                  "msmed_late": late, "unpaid_amount": unpaid, "s16_interest": interest,
+                  "allocations": tuple((pid, d.isoformat(), amt) for pid, d, amt in paid_by[inv.no])}
 
         if inv.expense_type == "CAPITAL":       # not deducted as an expense, so never disallowed
             results.append(InvoiceResult(**base, status="CAPITAL", **detail))

@@ -202,6 +202,13 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
                                 status_code=502)
         return JSONResponse({"session_id": sid})
 
+    @server.custom_route("/api/trace", methods=["GET"])
+    async def trace_route(request: Request):
+        out = server.trace(request.query_params.get("id", ""))
+        if isinstance(out, str):
+            return JSONResponse({"error": out}, status_code=404 if out.startswith("Unknown") else 409)
+        return JSONResponse(out)
+
     @server.custom_route("/api/doc", methods=["GET"])
     async def doc(request: Request):
         if not run.active_case:

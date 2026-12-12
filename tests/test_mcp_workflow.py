@@ -206,3 +206,13 @@ def test_record_facts_is_typed_and_refusals_are_errors(server):
     assert bad.is_error and "Rejected" in bad.content[0].text
     early = asyncio.run(server.call_tool("release_payment_batch", {"findings_hash": "x"}))
     assert early.is_error
+
+
+def test_trace_figure_explains_a_result(server):
+    server.open_case("samples/G2/case")
+    out = json.loads(call(server, "trace_figure", record_id="D2"))
+    text = " ".join(out["steps"])
+    assert "Due 2027-03-18" in text and "DISALLOWED" in text and "amendment from 2026-12-01" in text
+    assert "ledger.csv" in json.dumps(out["sources"])
+    held = json.loads(call(server, "trace_figure", record_id="F1"))
+    assert "HELD" in " ".join(held["steps"])

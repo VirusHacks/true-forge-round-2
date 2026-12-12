@@ -444,6 +444,31 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             run.log("verify_findings", {"ok": True}, out, t)
             return out
 
+    def trace(record_id: str) -> dict | str:
+        if err := need("started"):
+            return err
+        if not hasattr(run.plugin, "lineage"):
+            return f"Unknown: this domain has no lineage for {record_id!r}."
+        _, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
+        rec = next((r for r in plugin_records(run.plugin, result)
+                    if plugin_record_id(run.plugin, r, run.domain) == record_id), None)
+        if rec is None:
+            return f"Unknown record {record_id!r}."
+        return run.plugin.lineage(run.case, run.facts(), rec)
+
+    @tool(annotations=READ_ONLY)
+    def trace_figure(record_id: str) -> str:
+        """How one record's result was derived (for example an invoice number): the evidence, the facts, the rule
+        applied at each step and the resulting figures, each with its source. Use it to explain a figure."""
+        t = time.time()
+        out = trace(record_id)
+        if isinstance(out, str):
+            return out
+        text = _dump({"record": out["record"], "steps": out["steps"],
+                      "sources": {n["id"]: n["cite"] for n in out["nodes"] if n["cite"]}})
+        run.log("trace_figure", {"record_id": record_id}, text, t)
+        return text
+
     @tool(annotations=ToolAnnotations(destructiveHint=True))
     def release_payment_batch(findings_hash: str) -> str:
         """Release the proposed payment batch (mock). Requires the hash from verify_findings and a
@@ -470,6 +495,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
     from harness import app_api
     app_api.register(server, run, cases_root)   # REST routes for the web app (same process, same active case)
     server.open_case = open_case          # for tests and in-process callers
+    server.trace = trace                  # lineage graph for the app (/api/trace)
     server.restore_run = restore_run      # crash-recovery helper
     server.run_state = run                # inspectable state handle for tests and health telemetry
     return server

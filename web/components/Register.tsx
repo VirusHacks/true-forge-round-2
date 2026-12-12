@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { api, type Citation, type InvoiceRow, type RunState } from "@/lib/api";
+import { api, type Citation, type InvoiceRow, type RunState, type Trace } from "@/lib/api";
 
 const STAGES: [RunState["stage"], string][] = [
   ["started", "Case read and first pass done"],
@@ -50,6 +50,35 @@ function Viewer({ cite, close }: { cite: Citation; close: () => void }) {
         <iframe src={src} title={cite.doc_id} />
       </div>
     </div>
+  );
+}
+
+function Lineage({ id, open }: { id: string; open: (c: Citation) => void }) {
+  const [trace, setTrace] = useState<Trace | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setTrace(null);
+    setError(null);
+    api.trace(id).then(setTrace).catch((e) => setError((e as Error).message));
+  }, [id]);
+  if (error) return <p className="empty">{error}</p>;
+  if (!trace) return <p className="empty">Working it out…</p>;
+  const byId = new Map(trace.nodes.map((n) => [n.id, n]));
+  return (
+    <ol className="lineage">
+      {trace.edges.map((e, i) => {
+        const from = byId.get(e.from)!;
+        const to = byId.get(e.to)!;
+        return (
+          <li key={i}>
+            <span className={`node k-${from.kind}`}>{from.label}</span>
+            <Cites cites={from.cite} open={open} />
+            <small className="rule">{e.rule}</small>
+            {i === trace.edges.length - 1 && <span className={`node k-${to.kind}`}>{to.label}</span>}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -201,13 +230,18 @@ export default function Register({ caseKey }: { caseKey: string }) {
                 <span className="label">
                   {found.invoice_no} <small>{found.vendor_id}, {found.status}{found.reason ? ` (${found.reason})` : ""}</small>
                   <small>Accepted {found.acceptance_date ?? "—"}, due {found.due_date ?? "—"}</small>
-                  <Cites cites={found.citations} open={setCite} />
                 </span>
                 <span className={`fig st-${found.status}`}>
                   ₹{found.disallowed_amount.toLocaleString("en-IN")}
                 </span>
               </li>
             </ul>
+          )}
+          {found && (
+            <>
+              <h3>How this was worked out</h3>
+              <Lineage id={found.invoice_no} open={setCite} />
+            </>
           )}
         </>
       )}
