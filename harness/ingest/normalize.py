@@ -53,14 +53,20 @@ def read_table(path: Path, spec: dict) -> tuple[list[dict], list[str], list[str]
         for col in spec.get("positive_ints", []):
             if row.get(col) and (new := amount(row[col])) != row[col]:
                 row[col], counts["amounts"] = new, counts["amounts"] + 1
+        slash_cols: list[str] = []
         for col in spec.get("dates", []):
             if row.get(col):
+                raw_val = row[col]
                 try:
-                    iso = parse_date(row[col]).isoformat()
+                    iso = parse_date(raw_val).isoformat()
                 except ValueError:
                     continue                           # left as is: the validator holds that row
-                if iso != row[col]:
+                if re.fullmatch(r"\d{1,2}[/.-]\d{1,2}[/.-](?:\d{4}|\d{2})", raw_val):
+                    slash_cols.append(col)
+                if iso != raw_val:
                     row[col], counts["dates"] = iso, counts["dates"] + 1
+        if slash_cols:
+            row["_slash_dates"] = ",".join(slash_cols)
         for col, table in enums.items():
             if col in row and row[col] not in table.values() and row[col].lower() in table:
                 row[col], counts["enums"] = table[row[col].lower()], counts["enums"] + 1

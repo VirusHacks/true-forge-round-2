@@ -120,7 +120,11 @@ def credit_days(vendor: Vendor, invoice: Invoice, accepted: date) -> tuple[int |
     applicable = [a for a in vendor.amendments
                   if a.po_no == invoice.po_no and a.signed and a.effective <= accepted]
     if applicable:
-        days = max(applicable, key=lambda a: a.effective).credit_days
+        latest_eff = max(a.effective for a in applicable)
+        latest_days = {a.credit_days for a in applicable if a.effective == latest_eff}
+        if len(latest_days) > 1:
+            return None, "CONFLICTING_TERMS"
+        days = latest_days.pop()
     return min(days, MAX_AGREED_DAYS), None
 
 
@@ -132,7 +136,7 @@ def review(case: Case) -> Review:
 
     net = {i.no: i.amount for i in invoices}
     for cn in case.credit_notes:
-        if cn.reference in net:
+        if cn.date <= case.as_of and cn.reference in net:
             net[cn.reference] = max(net[cn.reference] - cn.amount, 0)
 
     # Step 5: allocate each vendor's payments (only those known by the as-of date).
@@ -141,14 +145,16 @@ def review(case: Case) -> Review:
     for vendor_id in vendors:
         debts = [Debt(i.no, (i.date, i.no), net[i.no]) for i in invoices if i.vendor_id == vendor_id]
         pays = [p for p in case.payments if p.vendor_id == vendor_id and p.date <= case.as_of]
-        when = {p.id: p.date for p in pays}
-        for a in allocate(debts, [AllocPayment(p.id, (p.date, p.id), p.amount, p.reference)
-                                  for p in pays]):
+        indexed = [(f"{idx}:{p.id}", p) for idx, p in enumerate(pays)]
+        when = {pid: p.date for pid, p in indexed}
+        label = {pid: p.id for pid, p in indexed}
+        for a in allocate(debts, [AllocPayment(pid, (p.date, p.id, idx), p.amount, p.reference)
+                                  for idx, (pid, p) in enumerate(indexed)]):
             if a.debt_id is not None:
                 paid_on[a.debt_id].append((when[a.payment_id], a.amount))
             elif debts:
-                warnings.append(f"{vendor_id}: payment {a.payment_id} has {a.amount} more than the open invoices "
-                                "(overpayment or a payment for an invoice outside the period)")
+                warnings.append(f"{vendor_id}: payment {label[a.payment_id]} has {a.amount} more than the open "
+                                "invoices (overpayment or a payment for an invoice outside the period)")
 
     results = []
     for inv in sorted(invoices, key=lambda i: (i.vendor_id, i.date, i.no)):

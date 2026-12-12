@@ -213,11 +213,60 @@ def anomalies(case: CaseData, problems: list) -> dict:
             holds.setdefault(g["invoice_no"], "IMPLAUSIBLE_DATE")
             warnings.append(f"grn.csv row {g['_row']}: received_on {g['received_on']} is after as_of {as_of} "
                             "(dates are read day first: 03/10/2027 is 3 October)")
+    inv_vendor = {r["doc_no"]: r["vendor_id"] for r in ledger.values() if r["type"] == "INVOICE"}
+    for r in ledger.values():
+        if r["_row"] in skip:
+            continue
+        if r["type"] == "INVOICE" and r.get("date") and as_of and r["date"] > as_of:
+            holds.setdefault(r["doc_no"], "IMPLAUSIBLE_DATE")
+            warnings.append(f"ledger.csv row {r['_row']}: invoice date {r['date']} is after as_of {as_of} "
+                            "(dates are read day first)")
+        elif (r["type"] == "PAYMENT" and r.get("date") and as_of and r["date"] > as_of
+              and "date" in (r.get("_slash_dates") or "").split(",")):
+            skip.add(r["_row"])
+            if r.get("reference") and r["reference"] in inv_vendor:
+                holds.setdefault(r["reference"], "IMPLAUSIBLE_DATE")
+            else:
+                hold_vendor(r["vendor_id"], "IMPLAUSIBLE_DATE")
+            warnings.append(f"ledger.csv row {r['_row']}: payment date {r['date']} is after as_of {as_of} "
+                            "(slash dates are read day first; check for US MM/DD format)")
+        if r["type"] in ("PAYMENT", "CREDIT_NOTE") and r.get("reference"):
+            ref_v = inv_vendor.get(r["reference"])
+            if ref_v and ref_v in known_vendors and ref_v != r["vendor_id"]:
+                skip.add(r["_row"])
+                hold_vendor(r["vendor_id"], "PAYMENT_WRONG_VENDOR")
+                warnings.append(f"ledger.csv row {r['_row']}: {r['type']} for {r['vendor_id']} references "
+                                f"invoice {r['reference']} belonging to {ref_v}")
+    # Duplicate payments: same vendor + same doc_no (different entry_id) or identical (vendor, date, amount, ref).
+    pay_by_doc: dict[tuple[str, str], list[dict]] = {}
+    pay_by_sig: dict[tuple[str, str, str, str], list[dict]] = {}
+    for r in ledger.values():
+        if r["type"] != "PAYMENT" or r["_row"] in skip:
+            continue
+        if r.get("doc_no"):
+            pay_by_doc.setdefault((r["vendor_id"], r["doc_no"]), []).append(r)
+        pay_by_sig.setdefault((r["vendor_id"], r.get("date", ""), r.get("amount", ""), r.get("reference", "")),
+                              []).append(r)
+    for group in list(pay_by_doc.values()) + list(pay_by_sig.values()):
+        if len(group) > 1:
+            for r in group:
+                skip.add(r["_row"])
+                if r.get("reference") and r["reference"] in inv_vendor:
+                    holds.setdefault(r["reference"], "DUPLICATE_PAYMENT")
+                else:
+                    hold_vendor(r["vendor_id"], "DUPLICATE_PAYMENT")
+            ids = ", ".join(r["_row"] for r in group)
+            warnings.append(f"ledger.csv: duplicate payment rows ({ids}) for {group[0]['vendor_id']} "
+                            f"(doc_no {group[0].get('doc_no')!r})")
     amounts = {r["doc_no"]: int(r["amount"]) for r in ledger.values()
                if r["type"] == "INVOICE" and str(r.get("amount", "")).isdigit()}
     credits: dict[str, int] = {}
     for r in ledger.values():
-        if r["type"] == "CREDIT_NOTE" and str(r.get("amount", "")).isdigit():
+        if r["type"] == "CREDIT_NOTE" and r["_row"] not in skip and str(r.get("amount", "")).isdigit():
+            if as_of and r.get("date") and r["date"] > as_of:
+                warnings.append(f"ledger.csv row {r['_row']}: credit note dated {r['date']} is after as_of {as_of} "
+                                "and is ignored")
+                continue
             credits[r.get("reference", "")] = credits.get(r.get("reference", ""), 0) + int(r["amount"])
     for inv, total in credits.items():
         if inv in amounts and total > amounts[inv]:
@@ -274,8 +323,10 @@ RESOLVE_WITH = {
     "PAYMENT_ROW_INVALID": "a corrected payment row in ledger.csv",
     "PAYMENT_UNPLACEABLE": "a corrected payment row that names the invoice it pays",
     "INVALID_VENDOR_RECORD": "a corrected vendor master row",
-    "IMPLAUSIBLE_DATE": "the correct goods receipt date (it is after the review date; dates are read day first)",
+    "IMPLAUSIBLE_DATE": "the correct date (it is after the review date; dates are read day first)",
     "CREDIT_EXCEEDS_INVOICE": "the correct credit note amount (the credit notes exceed the invoice)",
+    "DUPLICATE_PAYMENT": "which payment row is real (remove the duplicate payment entry)",
+    "PAYMENT_WRONG_VENDOR": "a corrected payment row whose vendor_id matches the referenced invoice",
 }
 
 

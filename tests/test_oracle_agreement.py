@@ -83,3 +83,29 @@ def test_engine_and_oracle_agree_on_random_cases(seed, tmp_path):
             r.invoice_no
         if "due_date" in o:
             assert (r.due_date, r.msmed_late) == (o["due_date"], o["msmed_late"]), r.invoice_no
+
+
+def test_engine_and_oracle_agree_on_duplicate_payment_ids_and_conflicting_amendments(tmp_path):
+    card = yaml.safe_load((SAMPLES / "G1" / "card.yaml").read_text())
+    card["payments"][1]["id"] = card["payments"][0]["id"]  # duplicate payment id on different dates
+    card["vendors"][0]["amendments"] = [
+        {"po_no": "P-101", "effective": dt.date(2027, 1, 1), "credit_days": 30, "signed": True},
+        {"po_no": "P-101", "effective": dt.date(2027, 1, 1), "credit_days": 45, "signed": True},
+    ]
+    path = tmp_path / "edge.yaml"
+    path.write_text(yaml.safe_dump(card, sort_keys=False))
+    eng = review(load_card(path)[0])
+    ora = expected_answers(path)
+    assert (eng.disallowed_total, eng.tax_effect) == (ora["disallowed_total"], ora["tax_effect"])
+    assert ora["invoices"]["A1"]["status"] == "HELD" and ora["invoices"]["A1"]["reason"] == "CONFLICTING_TERMS"
+    assert eng.by_invoice()["A1"].status == "HELD" and eng.by_invoice()["A1"].reason == "CONFLICTING_TERMS"
+
+
+def test_engine_and_oracle_agree_on_duplicate_payment_id_only(tmp_path):
+    card = yaml.safe_load((SAMPLES / "G1" / "card.yaml").read_text())
+    card["payments"][1]["id"] = card["payments"][0]["id"]
+    path = tmp_path / "dup_pay.yaml"
+    path.write_text(yaml.safe_dump(card, sort_keys=False))
+    eng = review(load_card(path)[0])
+    ora = expected_answers(path)
+    assert eng.disallowed_total == ora["disallowed_total"] == 180_000

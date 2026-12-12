@@ -59,7 +59,7 @@ def build_case(case: CaseData, facts: dict[str, dict], held: set[str] = frozense
             po_no=r["po_no"] or None, received_on=received[r["doc_no"]],
             expense_type=r["expense_type"] or "REVENUE",
             objection=Objection(_d(o["raised_on"]), _d(o.get("removed_on"))) if o else None))
-    payments = tuple(Payment(r["doc_no"], r["vendor_id"], _d(r["date"]), int(r["amount"]), r["reference"] or None)
+    payments = tuple(Payment(r["_row"], r["vendor_id"], _d(r["date"]), int(r["amount"]), r["reference"] or None)
                      for r in ledger if r["type"] == "PAYMENT")
     credit_notes = tuple(CreditNote(r["doc_no"], r["vendor_id"], _d(r["date"]), int(r["amount"]), r["reference"])
                          for r in ledger if r["type"] == "CREDIT_NOTE")
