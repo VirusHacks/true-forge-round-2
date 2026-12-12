@@ -48,6 +48,8 @@ class Run:
         self.batch: dict | None = None
         self.run_dir: Path | None = None
 
+    active_case: str = ""
+
     def facts(self) -> dict[str, dict]:
         return {e: self.recorded.get(e, d["facts"]) for e, d in self.drafts.items()}
 
@@ -87,7 +89,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         """
         t = time.time()
         run.reset()
-        case_dir = (cases_root / (case or os.environ.get("MSE_CASE", ""))).resolve()
+        case_dir = (cases_root / (case or run.active_case or os.environ.get("MSE_CASE", ""))).resolve()
         if cases_root.resolve() not in case_dir.parents and case_dir != cases_root.resolve():
             return "Refused: the case must be inside the cases folder."
         problems = validate_case(case_dir, run.domain_path)
@@ -216,12 +218,18 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             return out
         (run.run_dir / "result.json").write_text(_dump(result))
         (run.run_dir / "facts.json").write_text(_dump(run.facts()))
+        now = run.plugin.statuses(result)
+        keys = ("invoice_no", "vendor_id", "status", "reason", "acceptance_date", "due_date", "disallowed_amount")
+        changed = [{k: inv.get(k) for k in keys} | {"was": run.provisional.get(inv["invoice_no"])}
+                   for inv in result["invoices"] if run.provisional.get(inv["invoice_no"]) != now[inv["invoice_no"]]]
         run.batch = run.plugin.action_batch(result)
         run.hash = findings_hash({"result": result, "batch": run.batch})
         run.stage = "verified"
         out = _dump({"verified": True, "findings_hash": run.hash,
                      "disallowed_total": result["disallowed_total"], "tax_effect": result["tax_effect"],
-                     "proposed_action": run.batch, "result_file": str(run.run_dir / "result.json")})
+                     "changed_after_investigation": changed,
+                     "proposed_action": run.batch, "result_file": str(run.run_dir / "result.json"),
+                     "note": "Quote dates and amounts exactly as given here; do not recompute or restate them."})
         run.log("verify_findings", {"ok": True}, out, t)
         return out
 
@@ -240,6 +248,19 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                      "ledger": str(run.run_dir / "actions.jsonl"), "at": entry["at"]})
         run.log("release_payment_batch", {"hash": findings_hash}, out, t)
         return out
+
+    @server.custom_route("/active-case", methods=["GET", "POST"])
+    async def active_case(request):  # noqa: ANN001 - starlette request
+        """What the app (or the benchmark runner) uses to load a case before the user types the instruction."""
+        from starlette.responses import JSONResponse
+        if request.method == "POST":
+            body = await request.json()
+            case = str(body.get("case", ""))
+            if not (cases_root / case).is_dir():
+                return JSONResponse({"error": f"no case folder {case!r}"}, status_code=400)
+            run.active_case = case
+        return JSONResponse({"case": run.active_case, "stage": run.stage,
+                             "run_dir": str(run.run_dir) if run.run_dir else None})
 
     return server
 

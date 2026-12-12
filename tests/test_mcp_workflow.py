@@ -61,3 +61,13 @@ def test_g2_end_to_end_with_the_objection_found(server):
     result = json.loads(Path(verified["result_file"]).read_text())
     s = score_result(result, ROOT / "cases/samples/G2/card.yaml", ROOT / "cases/samples/G2/case")
     assert s.passed, s.summary()
+
+
+def test_quarantine_needs_a_document_with_injected_text(server):
+    call(server, "start_case", case="samples/G3/case")
+    pack = call(server, "get_context_pack", entity_id="V10")
+    marker = "## Draft facts from the first pass (check and correct)\n"
+    draft = json.loads(pack.split(marker)[1].split("\n\n## Flags")[0])
+    bogus = dict(draft, quarantine={"doc_id": "documents/PO_P-1001.pdf", "reason": "looks odd"})
+    assert "only for a document that actually contains" in call(server, "record_facts", entity_id="V10",
+                                                                  facts_json=json.dumps(bogus))

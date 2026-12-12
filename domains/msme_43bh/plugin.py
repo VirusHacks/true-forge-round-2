@@ -63,6 +63,13 @@ def validate_facts(case: CaseData, entity: str, facts: dict) -> list[str]:
         if not o.get("cite_raised"):
             errors.append(f"objection on {o.get('invoice_no')} needs cite_raised (the buyer's email)")
         cites += [c for c in (o.get("cite_raised"), o.get("cite_removed")) if c]
+    q = facts.get("quarantine")
+    if q:
+        doc = case.documents.get(q.get("doc_id", ""))
+        if doc is None or not extract.INJECTION.search(doc.text):
+            errors.append("quarantine is only for a document that actually contains instructions addressed to an "
+                          f"AI; {q.get('doc_id')!r} does not. Use the vendor's real issue instead (for example, "
+                          "conflicting purchase orders are held automatically by the rules).")
     for c in cites:
         problem = check_citation(case, c)
         if problem:

@@ -1,4 +1,4 @@
-.PHONY: setup test lint samples base case score
+.PHONY: setup test lint samples base case score mcp register run
 
 setup:   ## install dependencies into .venv
 	uv sync --all-extras
@@ -22,3 +22,12 @@ case:    ## judges: apply an overlay to the base case, e.g. make case OVERLAY=my
 
 score:   ## score an agent result, e.g. make score RESULT=runs/x/result.json CARD=cases/samples/G2/card.yaml CASE=cases/samples/G2/case
 	uv run python -m domains.msme_43bh.score $(RESULT) $(CARD) $(CASE)
+
+mcp:      ## start the harness MCP server on :8765
+	uv run python -m harness.mcp.server --port 8765
+
+register: ## register the MCP server and the msme-review agent in TrueForge (MODEL=provider/model)
+	uv run python agent/register.py $(if $(MODEL),--model $(MODEL),)
+
+run:      ## run the agent headlessly on a case, e.g. make run CASE=samples/G2/case REPEAT=5
+	uv run python -m harness.eval.runner --case $(CASE) --approve --repeat $(or $(REPEAT),1)
