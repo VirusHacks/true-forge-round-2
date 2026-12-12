@@ -35,3 +35,9 @@ def test_watch_spec_is_strictly_read_only_and_unattended():
     assert set(mcp["disable_tools"]) >= {"release_payment_batch", "file_return", "record_facts"}
     assert mcp["preload"] is False
     assert m["config"]["ask_user_questions"]["enabled"] is False
+
+
+def test_main_thread_compacts_only_large_contexts():
+    from agent.register import spec
+    compaction = spec("truefoundry/deepseek-v4-1-flash")["config"]["context_management"]["compaction"]
+    assert compaction["enabled"] and compaction["trigger"] == {"type": "input_tokens", "value": 80000}

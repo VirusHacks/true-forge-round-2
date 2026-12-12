@@ -41,6 +41,10 @@ def spec(model: str, skill_url: str | None = None, deferred: bool = False) -> di
         **({"skills": [{"name": SKILL}]} if skill_url else {}),
         "config": {"sandbox": sandbox, "generative_ui": {"enabled": True},
                    "ask_user_questions": {"enabled": True}, "dynamic_sub_agents": {"enabled": True},
+                   # The main thread gathers one reply per supplier; at the 100-supplier limit that can outgrow the
+                   # context, so TrueForge compacts it past 80K input tokens (never reached on normal cases).
+                   "context_management": {"compaction": {"enabled": True,
+                                                         "trigger": {"type": "input_tokens", "value": 80000}}},
                    "iteration_limit": 60},
     }
 
