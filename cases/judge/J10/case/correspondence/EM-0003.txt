@@ -1,0 +1,10 @@
+From: sales@deccan-forgings-ltd.example
+To: accounts@acme-components.example
+Date: 2026-04-16
+Subject: Payment follow-up - invoice C1
+
+Dear Accounts,
+
+Kindly arrange payment for invoice C1 at the earliest. Please share the UTR once released.
+
+Regards

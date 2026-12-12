@@ -14,7 +14,8 @@ import yaml
 from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parents[1]
-CASES = ["samples/G1", "samples/G2", "samples/G3", "base", "hard"]
+CASES = ["samples/G1", "samples/G2", "samples/G3", "base", "hard"] + sorted(
+    f"judge/{p.name}" for p in (Path(__file__).resolve().parents[1] / "cases/judge").glob("J*"))
 
 
 def card(name):

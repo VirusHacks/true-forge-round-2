@@ -1,0 +1,114 @@
+# J09: Typed A2's receipt date as 05/03/2027.
+case_id: J09-G1
+company:
+  name: Acme Components Pvt Ltd
+  gstin: 27AAACA1234A1Z5
+tax_year_start: 2026-04-01
+as_of: 2027-05-15
+tax_rate: '0.25168'
+mode: year_end_review
+vendors:
+- id: V01
+  name: Shree Ganesh Castings
+  gstin: 27AABCS1111A1Z1
+  master:
+    msme_flag: Y
+    category: Micro
+    udyam_number: UDYAM-MH-26-0010001
+  certificate:
+    udyam_number: UDYAM-MH-26-0010001
+    category: Micro
+    registered_on: 2021-04-10
+    nic_codes:
+    - '25910'
+  pos:
+  - po_no: P-101
+    credit_days: 30
+    signed: true
+- id: V02
+  name: Kavya Infotech Services
+  gstin: 27AABCK2222B1Z2
+  master:
+    msme_flag: Y
+    category: Small
+    udyam_number: UDYAM-MH-18-0020002
+  certificate:
+    udyam_number: UDYAM-MH-18-0020002
+    category: Small
+    registered_on: 2023-08-01
+    nic_codes:
+    - '62011'
+  pos:
+  - po_no: P-201
+    credit_days: 60
+    signed: true
+- id: V03
+  name: Deccan Forgings Ltd
+  gstin: 27AABCD3333C1Z3
+  master:
+    msme_flag: Y
+    category: Medium
+    udyam_number: UDYAM-MH-26-0030003
+  certificate:
+    udyam_number: UDYAM-MH-26-0030003
+    category: Medium
+    registered_on: 2020-01-15
+    nic_codes:
+    - '25910'
+  pos:
+  - po_no: P-301
+    credit_days: 30
+    signed: true
+invoices:
+- invoice_no: A1
+  vendor: V01
+  date: 2027-01-05
+  amount: 240000
+  po_no: P-101
+  received_on: 2027-01-05
+- invoice_no: A2
+  vendor: V01
+  date: 2027-03-05
+  amount: 180000
+  po_no: P-101
+  received_on: 2027-03-05
+- invoice_no: B1
+  vendor: V02
+  date: 2027-02-10
+  amount: 500000
+  po_no: P-201
+  received_on: 2027-02-10
+- invoice_no: B2
+  vendor: V02
+  date: 2027-03-20
+  amount: 300000
+  po_no: P-201
+  received_on: 2027-03-20
+- invoice_no: C1
+  vendor: V03
+  date: 2027-03-01
+  amount: 400000
+  po_no: P-301
+  received_on: 2027-03-01
+payments:
+- id: PAY-1
+  vendor: V01
+  date: 2027-02-01
+  amount: 240000
+  reference: A1
+- id: PAY-2
+  vendor: V01
+  date: 2027-04-20
+  amount: 180000
+  reference: A2
+- id: PAY-3
+  vendor: V02
+  date: 2027-03-30
+  amount: 500000
+  reference: B1
+- id: PAY-4
+  vendor: V02
+  date: 2027-05-02
+  amount: 300000
+  reference: B2
+credit_notes: []

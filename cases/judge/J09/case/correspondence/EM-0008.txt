@@ -1,0 +1,10 @@
+From: sales@kavya-infotech-services.example
+To: accounts@acme-components.example
+Date: 2026-10-17
+Subject: Price revision notice
+
+Dear Customer,
+
+Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
+
+Regards, Sales

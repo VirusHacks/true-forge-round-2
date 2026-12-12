@@ -1,11 +1,14 @@
 """Read a validated case folder into records that remember where they came from."""
 
+import contextlib
 import csv
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
 from pypdf import PdfReader
+
+from harness.fintools.dates import parse_date
 
 
 @dataclass
@@ -55,6 +58,9 @@ def load_case(case_dir: str | Path, domain: dict) -> CaseData:
             rows = list(csv.DictReader(f))
         for r in rows:
             r["_row"] = r[t["key"]]
+            for col in t.get("dates", []):            # one form downstream: ISO. 05/03/2027 is 5 Mar (day first)
+                with contextlib.suppress(ValueError, TypeError, AttributeError):   # else the validator holds it
+                    r[col] = parse_date(r[col]).isoformat()
         tables[name] = rows
     docs: dict[str, Document] = {}
     for f in sorted((root / "documents").glob("*.pdf")):

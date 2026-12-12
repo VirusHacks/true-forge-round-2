@@ -11,6 +11,8 @@ from pathlib import Path
 
 import yaml
 
+from harness.fintools.dates import parse_date
+
 _ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -33,6 +35,15 @@ def _read_table(path: Path) -> list[dict]:
 
 def _matches(row: dict, where: dict | None) -> bool:
     return all(row.get(k) == v for k, v in (where or {}).items())
+
+
+def _is_date(value: str | None) -> bool:
+    """The same parser the reader uses: ISO, or numeric day first (31/03/2027), or 31 Mar 2027."""
+    try:
+        parse_date(value or "")
+        return True
+    except ValueError:
+        return False
 
 
 def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem]:
@@ -80,8 +91,8 @@ def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem
                 add(name, rid, f"duplicate {t['key']}")
             seen.add(row[t["key"]])
             for col in t.get("dates", []):
-                if not _ISO.fullmatch(row[col] or ""):
-                    add(name, rid, f"'{col}' must be a date like 2027-03-31, got {row[col]!r}")
+                if not _is_date(row[col]):
+                    add(name, rid, f"'{col}' must be a date like 2027-03-31 or 31/03/2027, got {row[col]!r}")
             for col in t.get("positive_ints", []):
                 if not (row[col] or "").isdigit() or int(row[col]) <= 0:
                     add(name, rid, f"'{col}' must be a whole number of rupees above 0, got {row[col]!r}")

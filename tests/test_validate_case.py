@@ -29,8 +29,13 @@ def messages(case):
 
 
 def test_bad_date_is_named(g1):
-    _edit(g1 / "ledger.csv", "2027-02-01", "01/02/2027")
+    _edit(g1 / "ledger.csv", "2027-02-01", "31/02/2027")            # there is no 31 February
     assert any("ledger.csv row L-00002" in m and "date like 2027-03-31" in m for m in messages(g1))
+
+
+def test_day_first_date_is_accepted(g1):
+    _edit(g1 / "ledger.csv", "2027-02-01", "01/02/2027")            # 1 Feb, the Indian convention
+    assert not any("ledger.csv row L-00002" in m for m in messages(g1))
 
 
 def test_unknown_vendor_is_named(g1):

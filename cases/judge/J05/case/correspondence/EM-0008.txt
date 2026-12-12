@@ -1,0 +1,11 @@
+From: accounts@acme-components.example
+To: sales@shree-ganesh-castings.example
+Date: 2027-03-14
+Subject: Quality rejection - invoice A2
+
+Dear Sir/Madam,
+
+The material received on 10/03/2027 against your invoice A2 (PO P-101) has been inspected by our quality team. We found the service report is incomplete and the work is not satisfactory. The consignment is not accepted and is held at our stores pending replacement or rectification.
+
+Regards,
+Stores and Quality, Acme Components
