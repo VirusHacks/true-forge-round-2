@@ -7,11 +7,12 @@ Income-tax Act 2025 s.37(2)(g) (formerly 1961 Act s.43B(h)); Indian Contract Act
 
 from dataclasses import asdict, dataclass
 from datetime import date
+from decimal import Decimal
 
 from harness.fintools.allocation import Debt, allocate
 from harness.fintools.allocation import Payment as AllocPayment
 from harness.fintools.dates import TaxYear, add_days, days_between
-from harness.fintools.money import apply_rate
+from harness.fintools.money import apply_rate, compound_interest
 
 from .facts import Case, Invoice, Vendor
 
@@ -37,6 +38,7 @@ class InvoiceResult:
     disallowed_amount: int = 0
     msmed_late: bool | None = None
     unpaid_amount: int = 0
+    s16_interest: int = 0     # memo: MSMED s.16 compound interest owed for late payment, never deductible
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,7 @@ class Review:
     disallowed_total: int
     tax_effect: int
     warnings: tuple[str, ...] = ()
+    s16_interest_total: int = 0
 
     def by_invoice(self) -> dict[str, InvoiceResult]:
         return {r.invoice_no: r for r in self.invoices}
@@ -55,6 +58,7 @@ class Review:
             "case_id": self.case_id,
             "disallowed_total": self.disallowed_total,
             "tax_effect": self.tax_effect,
+            "s16_interest_total": self.s16_interest_total,
             "warnings": list(self.warnings),
             "invoices": [
                 {k: (v.isoformat() if isinstance(v, date) else v) for k, v in asdict(r).items()}
@@ -175,8 +179,14 @@ def review(case: Case) -> Review:
         allowed = sum(amt for d, amt in payments if d <= tax_year.end or d <= due)
         unpaid = net[inv.no] - sum(amt for _, amt in payments)
         late = any(d > due for d, _ in payments) or (unpaid > 0 and case.as_of > due)
+        # s.16: compound interest at 3 x the bank rate with monthly rests, from the day after the due date
+        # until payment (or as_of while unpaid). A memo: it never changes the disallowance.
+        rate = Decimal(case.bank_rate) * 3
+        interest = sum(compound_interest(amt, due, d, rate) for d, amt in payments if d > due)
+        if unpaid > 0:
+            interest += compound_interest(unpaid, due, case.as_of, rate)
         detail = {"acceptance_date": accepted, "credit_days": days, "due_date": due,
-                  "msmed_late": late, "unpaid_amount": unpaid}
+                  "msmed_late": late, "unpaid_amount": unpaid, "s16_interest": interest}
 
         if inv.expense_type == "CAPITAL":       # not deducted as an expense, so never disallowed
             results.append(InvoiceResult(**base, status="CAPITAL", **detail))
@@ -188,4 +198,5 @@ def review(case: Case) -> Review:
                                      disallowed_amount=disallowed, **detail))
 
     total = sum(r.disallowed_amount for r in results)
-    return Review(case.case_id, tuple(results), total, apply_rate(total, case.tax_rate), tuple(warnings))
+    return Review(case.case_id, tuple(results), total, apply_rate(total, case.tax_rate), tuple(warnings),
+                  sum(r.s16_interest for r in results))

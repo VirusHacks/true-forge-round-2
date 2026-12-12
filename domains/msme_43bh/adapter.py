@@ -66,7 +66,8 @@ def build_case(case: CaseData, facts: dict[str, dict], held: set[str] = frozense
     return Case(case_id=cfg["case_id"], tax_year_start=_d(str(cfg["tax_year"]["start"])),
                 as_of=_d(str(cfg["as_of"])), tax_rate=str(cfg["tax_rate"]), mode=cfg["mode"],
                 vendors=tuple(vendors), invoices=tuple(invoices), payments=payments,
-                credit_notes=credit_notes, cash_budget=cfg.get("cash_budget"))
+                credit_notes=credit_notes, cash_budget=cfg.get("cash_budget"),
+                bank_rate=str(cfg.get("bank_rate", "0.0625")))
 
 
 def citations_for(case: CaseData, facts: dict[str, dict], vendor_id: str, invoice_no: str) -> list[dict]:
@@ -108,7 +109,7 @@ def result_json(case: CaseData, facts: dict[str, dict], anomalies: dict | None =
         out["invoices"].append({"invoice_no": inv, "vendor_id": vendor_of.get(inv, ""), "amount": amount,
                                 "status": "HELD", "reason": reason, "acceptance_date": None, "credit_days": None,
                                 "due_date": None, "allowed_amount": 0, "disallowed_amount": 0, "msmed_late": None,
-                                "unpaid_amount": 0})
+                                "unpaid_amount": 0, "s16_interest": 0})
     out["warnings"] = list(out.get("warnings", [])) + list(anomalies["warnings"])
     for inv in out["invoices"]:
         inv["citations"] = citations_for(case, facts, inv["vendor_id"], inv["invoice_no"])

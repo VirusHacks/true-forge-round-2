@@ -255,6 +255,7 @@ def evidence_card(result: dict, changed: list[dict], batch: dict) -> dict:
     return {
         "kpis": {"Disallowed total": format_inr(result["disallowed_total"]),
                  "Tax effect": format_inr(result["tax_effect"]),
+                 "s.16 interest owed (memo)": format_inr(result.get("s16_interest_total", 0)),
                  "Invoices reviewed": str(len(result["invoices"])),
                  "Invoices held": str(counts.get("HELD", 0))},
         "status_counts": counts,

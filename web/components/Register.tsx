@@ -129,6 +129,13 @@ export default function Register({ caseKey }: { caseKey: string }) {
               <span className="fig">{card.kpis["Tax effect"]}</span>
             </li>
             <li>
+              <span className="label">
+                Interest owed to suppliers for paying late
+                <small>MSMED s.16: compound, monthly rests, 3 × the RBI bank rate. A memo: never deductible.</small>
+              </span>
+              <span className="fig st-DISALLOWED">{card.kpis["s.16 interest owed (memo)"]}</span>
+            </li>
+            <li>
               <span className="label">Invoices reviewed</span>
               <span className="fig">{card.kpis["Invoices reviewed"]}</span>
             </li>

@@ -102,4 +102,5 @@ class Case:
     payments: tuple[Payment, ...] = ()
     credit_notes: tuple[CreditNote, ...] = ()
     cash_budget: int | None = None
+    bank_rate: str = "0.0625"     # RBI bank rate for MSMED s.16 interest (memo only)
     extras: dict = field(default_factory=dict, compare=False)
