@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@konkan-power-systems.example
+Date: 2027-01-21
+Subject: Delivery schedule for next month
+
+Hi,
+
+Sharing the tentative delivery schedule for next month. Please confirm capacity.
+
+Thanks, Purchase

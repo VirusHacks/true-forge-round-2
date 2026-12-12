@@ -1,0 +1,10 @@
+From: sales@sakshi-housekeeping.example
+To: accounts@acme-components.example
+Date: 2027-01-26
+Subject: Statement of account
+
+Dear Accounts,
+
+Please find our statement of account for the quarter. Kindly confirm the balance.
+
+Regards

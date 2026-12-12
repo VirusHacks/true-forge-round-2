@@ -1,0 +1,10 @@
+From: sales@silverline-coatings.example
+To: accounts@acme-components.example
+Date: 2027-02-07
+Subject: Payment follow-up - invoice V24/027
+
+Dear Accounts,
+
+Kindly arrange payment for invoice V24/027 at the earliest. Please share the UTR once released.
+
+Regards

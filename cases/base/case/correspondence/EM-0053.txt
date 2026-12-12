@@ -1,0 +1,10 @@
+From: sales@national-bearings.example
+To: accounts@acme-components.example
+Date: 2026-08-03
+Subject: Price revision notice
+
+Dear Customer,
+
+Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
+
+Regards, Sales

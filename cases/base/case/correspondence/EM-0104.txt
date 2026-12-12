@@ -1,0 +1,10 @@
+From: sales@nimbus-facility-services.example
+To: accounts@acme-components.example
+Date: 2027-03-21
+Subject: Payment follow-up - invoice V50/005
+
+Dear Accounts,
+
+Kindly arrange payment for invoice V50/005 at the earliest. Please share the UTR once released.
+
+Regards

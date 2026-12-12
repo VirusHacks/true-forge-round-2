@@ -1,0 +1,10 @@
+From: sales@metro-wholesale-supplies.example
+To: accounts@acme-components.example
+Date: 2027-03-15
+Subject: Price revision notice
+
+Dear Customer,
+
+Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
+
+Regards, Sales

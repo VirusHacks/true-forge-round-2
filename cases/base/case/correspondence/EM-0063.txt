@@ -1,0 +1,10 @@
+From: sales@kavya-precision-tools.example
+To: accounts@acme-components.example
+Date: 2027-03-04
+Subject: Payment follow-up - invoice V12/008
+
+Dear Accounts,
+
+Kindly arrange payment for invoice V12/008 at the earliest. Please share the UTR once released.
+
+Regards

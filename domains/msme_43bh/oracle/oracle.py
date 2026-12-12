@@ -110,7 +110,7 @@ def expected_answers(card_path: str | Path) -> dict:
             row["status"], row["reason"] = "HELD", "CONFLICTING_TERMS"
             continue
         due = accepted + _days(days)
-        row["due_date"] = due
+        row["acceptance_date"], row["due_date"] = accepted, due
         ok = sum(a for when, a in receipts[no] if when <= year_end or when <= due)
         unpaid = owed[no] - sum(a for _, a in receipts[no])
         row["msmed_late"] = any(when > due for when, _ in receipts[no]) or (unpaid > 0 and as_of > due)

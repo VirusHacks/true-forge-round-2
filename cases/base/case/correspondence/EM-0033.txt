@@ -1,0 +1,10 @@
+From: sales@sakshi-housekeeping.example
+To: accounts@acme-components.example
+Date: 2026-04-15
+Subject: Dispatch details - invoice V29/009
+
+Dear Sir,
+
+The material against invoice V29/009 has been dispatched by road. LR copy attached.
+
+Regards, Logistics

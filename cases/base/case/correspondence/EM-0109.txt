@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@orbit-valves-and-traders.example
+Date: 2026-05-07
+Subject: GRN posted - invoice V48/011
+
+Hi,
+
+Goods against invoice V48/011 are received and the GRN is posted. No issues observed.
+
+Stores

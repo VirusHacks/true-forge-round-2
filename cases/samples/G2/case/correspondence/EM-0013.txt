@@ -1,0 +1,10 @@
+From: sales@orbit-valves-and-traders.example
+To: accounts@acme-components.example
+Date: 2027-01-28
+Subject: Statement of account
+
+Dear Accounts,
+
+Please find our statement of account for the quarter. Kindly confirm the balance.
+
+Regards

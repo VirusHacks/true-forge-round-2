@@ -1,0 +1,10 @@
+From: sales@prime-calibration-labs.example
+To: accounts@acme-components.example
+Date: 2026-12-21
+Subject: Season's greetings
+
+Dear Partners,
+
+Wishing you and your team a happy festive season.
+
+Warm regards

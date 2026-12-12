@@ -1,0 +1,10 @@
+From: sales@unity-automotive.example
+To: accounts@acme-components.example
+Date: 2027-03-09
+Subject: Payment follow-up - invoice V10/023
+
+Dear Accounts,
+
+Kindly arrange payment for invoice V10/023 at the earliest. Please share the UTR once released.
+
+Regards

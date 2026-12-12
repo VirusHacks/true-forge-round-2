@@ -1,0 +1,11 @@
+From: accounts@acme-components.example
+To: sales@precision-bearings-works.example
+Date: 2027-02-20
+Subject: Quality rejection - invoice D2
+
+Dear Sir/Madam,
+
+The material received on 01/02/2027 against your invoice D2 (PO P-401) has been inspected by our quality team. We found cracks on the machined faces. The consignment is rejected and is held at our stores pending replacement or rectification.
+
+Regards,
+Stores and Quality, Acme Components

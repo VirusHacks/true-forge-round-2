@@ -1,0 +1,10 @@
+From: sales@western-chemicals.example
+To: accounts@acme-components.example
+Date: 2027-03-16
+Subject: Payment follow-up - invoice V04/012
+
+Dear Accounts,
+
+Kindly arrange payment for invoice V04/012 at the earliest. Please share the UTR once released.
+
+Regards

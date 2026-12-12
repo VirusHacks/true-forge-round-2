@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@prime-calibration-labs.example
+Date: 2026-06-07
+Subject: GRN posted - invoice V30/002
+
+Hi,
+
+Goods against invoice V30/002 are received and the GRN is posted. No issues observed.
+
+Stores

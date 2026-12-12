@@ -1,0 +1,10 @@
+From: sales@orion-sensors.example
+To: accounts@acme-components.example
+Date: 2026-09-21
+Subject: Dispatch details - invoice V38/014
+
+Dear Sir,
+
+The material against invoice V38/014 has been dispatched by road. LR copy attached.
+
+Regards, Logistics

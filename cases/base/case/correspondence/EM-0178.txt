@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@ved-plastics.example
+Date: 2026-12-09
+Subject: GRN posted - invoice V22/012
+
+Hi,
+
+Goods against invoice V22/012 are received and the GRN is posted. No issues observed.
+
+Stores

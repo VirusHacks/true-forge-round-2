@@ -1,0 +1,5 @@
+invoice_no,status,reason,acceptance_date,due_date,disallowed_amount,msmed_late
+D1,ALLOWED,,2027-03-15,2027-04-29,0,False
+D2,DISALLOWED,,2027-02-01,2027-03-18,100000,True
+E1,DISALLOWED,,2027-03-12,2027-03-27,250000,True
+F1,HELD,MIXED_ACTIVITY,,,0,
