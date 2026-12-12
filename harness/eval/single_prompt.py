@@ -21,12 +21,24 @@ from harness.ingest.reader import load_case
 
 ROOT = Path(__file__).resolve().parents[2]
 
-OUTPUT_SPEC = """Answer with ONLY a JSON object, no prose, in exactly this shape:
-{"disallowed_total": int, "tax_effect": int,
- "invoices": [{"invoice_no": str, "status": "ALLOWED|PARTLY_DISALLOWED|DISALLOWED|CAPITAL|OUT_OF_SCOPE|HELD",
-               "reason": str or null, "disallowed_amount": int,
-               "citations": [{"doc_id": str, "page": int or null, "row": str or null, "quote": str or null}]}]}
-Include every invoice in ledger.csv whose date is inside the tax year. Reasons use the codes in the rulebook."""
+OUTPUT_SPEC = """Answer with ONLY CSV, no prose. First line: TOTALS,<disallowed_total>,<tax_effect>
+Then one line per invoice in ledger.csv dated inside the tax year:
+<invoice_no>,<status>,<reason or empty>,<disallowed_amount>
+status is one of ALLOWED, PARTLY_DISALLOWED, DISALLOWED, CAPITAL, OUT_OF_SCOPE, HELD;
+reasons use the rulebook's codes."""
+
+
+def parse_csv(text: str) -> dict:
+    """Read the model's CSV answer; anything unparseable is simply missing (and scored as missing)."""
+    result: dict = {"invoices": []}
+    for line in text.splitlines():
+        parts = [p.strip() for p in line.strip().strip("`").split(",")]
+        if parts[0] == "TOTALS" and len(parts) >= 3:
+            result["disallowed_total"], result["tax_effect"] = (int(re.sub(r"\D", "", p) or 0) for p in parts[1:3])
+        elif len(parts) >= 4 and re.fullmatch(r"\d+", parts[3] or ""):
+            result["invoices"].append({"invoice_no": parts[0], "status": parts[1], "reason": parts[2] or None,
+                                       "disallowed_amount": int(parts[3]), "citations": []})
+    return result
 
 
 def build_prompt(case_dir: Path, domain: dict, rules: str) -> str:
@@ -45,8 +57,8 @@ def run(case_dir: Path, card: Path, model: str, domain_path: Path) -> dict:
     rules = (domain_path.parent / "skill" / "RULES.md").read_text()
     prompt = build_prompt(case_dir, domain, rules)
     client = TrueForge(base_url=os.environ.get("TRUEFORGE_BASE_URL", "http://localhost:8790"), timeout=900)
-    spec = {"model": {"type": "fixed", "name": model, "params": {"temperature": 0, "max_tokens": 64000}},
-            "instructions": "You are an accountant applying a rulebook exactly. Reply with JSON only.",
+    spec = {"model": {"type": "fixed", "name": model, "params": {"temperature": 0, "max_tokens": 32000}},
+            "instructions": "You are an accountant applying a rulebook exactly. Reply with CSV only.",
             "config": {"dynamic_sub_agents": {"enabled": False}, "ask_user_questions": {"enabled": False},
                        "generative_ui": {"enabled": False}}}
     started = time.time()
@@ -64,11 +76,10 @@ def run(case_dir: Path, card: Path, model: str, domain_path: Path) -> dict:
               "prompt_chars": len(prompt), "status": getattr(state, "status", None),
               "metrics": metrics.model_dump() if hasattr(metrics, "model_dump") else metrics,
               "error": getattr(state, "message", None)}
-    match = re.search(r"\{.*\}", text, re.S)
-    try:
-        result = json.loads(match.group(0)) if match else {}
-    except json.JSONDecodeError:
-        result = {}
+    result = parse_csv(text)
+    raw_dir = ROOT / "runs" / "l0"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    (raw_dir / f"{Path(case_dir).parent.name}-{model.replace('/', '_')}.txt").write_text(text)
     scorer = importlib.import_module(domain["scorer"])
     s = scorer.score_result(result, card, case_dir)
     record.update(accuracy=round(s.accuracy, 4), totals_correct=s.totals_correct,
