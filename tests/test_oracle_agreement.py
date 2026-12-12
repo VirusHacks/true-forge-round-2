@@ -43,7 +43,8 @@ def random_card(seed: int) -> dict:
         amendments = [{"po_no": po, "effective": day(150, 360), "credit_days": r.choice([30, 45, 75]),
                        "signed": r.random() > 0.2}] if r.random() < 0.3 else []
         vendors.append({"id": vid, "name": vid, "gstin": f"27AAAA{v:04d}A1Z5",
-                        "master": {"msme_flag": "Y", "category": "Small", "udyam_number": udyam},
+                        "master": {"msme_flag": r.choice(["Y", "Y", "N", None]), "category": "Small",
+                                   "udyam_number": udyam},
                         "certificate": cert, "pos": pos, "amendments": amendments,
                         "quarantine": r.random() < 0.04})
         for n in range(r.randint(1, 5)):
