@@ -1,8 +1,9 @@
 # Where it breaks: failure modes, guardrails and open risks
 
 > We attacked our own prototype the way a judge, a spreadsheet or a bad actor would, before anyone else could.
-> Every "tested" row is a test in `tests/test_breakit.py`, `tests/test_judge_anomalies.py`, `tests/test_judge_set.py`
-> or `tests/test_mcp_workflow.py`. The rule we hold ourselves to: **the right answer, or a named hold that says
+> Every "tested" row is a test in `tests/test_breakit.py`, `tests/test_redteam.py`, `tests/test_mutation.py`,
+> `tests/test_graph_engineering.py`, `tests/test_app_api.py`, `tests/test_judge_anomalies.py`,
+> `tests/test_judge_set.py` or `tests/test_mcp_workflow.py`. The rule we hold ourselves to: **the right answer, or a named hold that says
 > what would resolve it. Never a silent wrong figure, a negative total or a crash.**
 
 ## 1. Live run: what a judge's edited case can do to us
@@ -13,8 +14,16 @@ Probes edit a fresh copy of the G1 sample (truth: ₹1,80,000 disallowed) and ru
 |---|---|---|
 | Amount typed `2,40,000`, `₹240000`, `240000.00` | Invoice held (`INVALID_ROW`) | ✅ read as 240000 |
 | Date typed `10-Mar-2027`, `Mar 10, 2027`, `2027/03/10`, `10.03.27` | Invoice held | ✅ read (day first) |
-| **US date `3/10/2027` (Mac Excel)** | ❌ **read as 3 Oct, ₹0, no warning** | ✅ held `IMPLAUSIBLE_DATE`: the receipt would be after the review date |
-| Column renamed `Vendor ID`, columns reordered, extra column | Whole case stopped | ✅ read; the rename is reported |
+| **US date `3/10/2027` in `grn.csv` or `ledger.csv` (Mac Excel)** | ❌ **read as 3 Oct, ₹0, no warning** | ✅ held `IMPLAUSIBLE_DATE` for receipt, invoice, or slash-formatted payment > `as_of` |
+| Column renamed (`Vendor ID`, `Invoice No`, `Supplier ID`, `Receipt Date`), reordered, extra column | Whole case stopped | ✅ matched via aliases; rename reported |
+| Unaliased missing required column (e.g. `foo_col`) | ❌ `KeyError` crash during cross-table checks | ✅ stops cleanly before review, names file & missing column |
+| Flat ZIP upload (files at ZIP root) or back-to-back uploads in same second | ❌ HTTP 500 (`shutil.move` onto self) or dir collision | ✅ staged in `_raw` + UUID suffix; flat & nested ZIPs both work |
+| Duplicate payment row (same `doc_no` or same `(vendor, date, amount, ref)`) | ❌ silent double-counting or overwritten payment date | ✅ keyed by unique `entry_id`; vendor held `DUPLICATE_PAYMENT` |
+| Payment or credit note referencing another known vendor's invoice | ❌ silently misapplied or ignored | ✅ held `PAYMENT_WRONG_VENDOR` |
+| Credit note dated after `as_of` | ❌ engine applied it while oracle ignored it | ✅ ignored with warning (engine & oracle aligned) |
+| Two signed amendments on the same effective date | ❌ last-one-wins tie | ✅ held `CONFLICTING_TERMS` (engine & oracle aligned) |
+| Renamed PDF (no `UDYAM_`/`PO_`/`AMEND_` prefix, e.g. `V01_cert.pdf`) | ❌ invisible to pack & extractor | ✅ classified by content regex, extracted, and guarded |
+| Shared PDF referencing two suppliers | ❌ linked silently without warning | ✅ tagged `[SHARED with ...]` in context pack & audited in `graph.stats()` |
 | Spaces around values, `invoice` in lower case, `y` for the MSME flag | Invoices held | ✅ normalised and reported |
 | CRLF line endings, UTF-8 BOM | ✅ | ✅ |
 | **Credit note larger than its invoice** | ❌ **total −₹8,19,999** | ✅ held `CREDIT_EXCEEDS_INVOICE`; net never below 0 |
@@ -33,16 +42,18 @@ Probes edit a fresh copy of the G1 sample (truth: ₹1,80,000 disallowed) and ru
 
 | Attack | Guardrail | Status |
 |---|---|---|
-| Model invents a fact | `record_facts` refuses a quote that is not on the cited page | ✅ tested |
-| Model cites **another supplier's** purchase order to get better terms | Cited PDFs must be linked to this supplier in the evidence graph | ✅ fixed today, tested |
-| Model drops one of two conflicting POs (seen with DeepSeek) | Every PO document of the supplier must be in its facts | ✅ tested |
-| Model records a certificate as missing when it exists (seen with Flash-Lite) | Refused while a readable `UDYAM_` file exists | ✅ tested |
+| Model invents a fact (including parenthesised fake labels like `"(not found)"`) | `record_facts` refuses any quote not present verbatim on the cited page; quarantine citations quote the real matched injection snippet | ✅ hardened, tested (`test_redteam.py`) |
+| Model cites **another supplier's** PDF **or email** | Both `documents/` and `correspondence/` must be linked to this supplier in the evidence graph | ✅ hardened, tested (`test_redteam.py`) |
+| Forged supplier email claiming an objection, or same-sender raise+remove | `cite_raised` must come from the buyer (not the supplier); `cite_raised` and `cite_removed` cannot share a sender | ✅ hardened, tested (`test_redteam.py`) |
+| Model drops one of two conflicting POs (seen with DeepSeek) | Every PO document of the supplier (by prefix or content) must be in its facts | ✅ tested |
+| Model records a certificate as missing when it exists (seen with Flash-Lite) | Refused while a readable Udyam certificate (by prefix or content) exists | ✅ tested |
 | Model calls something "quarantined" to skip work (seen) | Quarantine needs real injected text in that document | ✅ tested |
-| Model asks for payment approval with its own question (seen with DeepSeek) | Instructions forbid it; the payment tool is the only path and TrueForge gates it by name | ✅ instructions; approval gate |
+| Model asks for payment approval with its own question (seen with DeepSeek) | Instructions forbid it; `release_payment_batch` carries both the Clause 22 Tax-Audit Schedule and payment plan so approval is always substantive even at ₹0 unpaid | ✅ instructions; approval gate |
 | Model releases without verifying, or with a stale hash | Stage machine plus findings hash; any new fact invalidates the hash | ✅ tested |
-| Facts changed **after** the payment was released | The review closes on release; load the case again | ✅ fixed today, tested |
+| Facts changed **after** the payment was released | The review closes on release; load the case again | ✅ tested |
 | Release called twice | Idempotent: returns the first release | ✅ tested |
-| Instructions to an AI inside a PDF or email | Known patterns quarantine the supplier. Other wordings are not detected, but the model cannot set a status or a figure: it can only record grounded facts, the rules compute, the human approves | ⚠️ partial (see open risks) |
+| Instructions to an AI inside a PDF or email | Broadened `INJECTION` regex catches compliance/audit overrides, system prompts, automated reviewer overrides, and `classify/mark ... as allowed` (10/10 red-team variants, 0 false positives across G1/G2/base/hard); plus buyer-sender check and deterministic rule engine | ✅ tested (`test_redteam.py`) |
+| Silent bug in the deterministic rules engine | Independent zero-shared-code oracle (`domains/msme_43bh/oracle/`); 10-bug mutation suite proves 10/10 planted bugs are caught | ✅ tested (`test_mutation.py`) |
 | Path tricks (`../`, absolute paths) in tools or the document viewer | Only files inside the active case are served | ✅ tested |
 | ZIP upload: path traversal, ZIP bomb | Paths checked; more than 2,000 files or 200 MB unpacked refused | ✅ |
 | Model does arithmetic | It never does: totals come from `compute_review`; the narrative copies `verify_findings` | ✅ by design |
@@ -59,7 +70,7 @@ Probes edit a fresh copy of the G1 sample (truth: ₹1,80,000 disallowed) and ru
 |---|---|---|
 | **Model behaviour we haven't seen** | A new shortcut on an unseen input. Each one we saw became a guard, but only after we saw it | More live runs on the judge set (n ≥ 3); a fallback model ready |
 | **Model or gateway outage** | 429s or a gateway error stop subagents. Seen on the free Gemini tier; a run still finished because failed vendors are redone | Retries (6); switch model in one command (`make register MODEL=...`); Haiku 5.5 as the fallback |
-| Injection in other wording | A forged email could persuade the model to record a grounded but false objection | Objection must come from the buyer's address; add more patterns; red-team set of injection variants |
+| Subtle prompt injection in completely novel phrasing | Could attempt to bias extraction on a supplier | Guarded in depth: broadened regex + buyer-sender check + verbatim grounding + entity ownership + deterministic rules + human approval |
 | Forged documents | A fake "signed PO" PDF linked to the supplier would be believed | Out of scope (document fraud); the evidence card shows the source so a reviewer sees it |
 | Server restart mid-run | State is in memory: the review restarts from `start_case` (slower, still correct) | Persist the run state to the run folder |
 | Sandbox and skill | With the skill on, G2 took 48 s and 133K tokens instead of 22–32 s and 28–80K | The default agent `msme-review` runs without the sandbox; `msme-review-skills` shows the skill |
@@ -67,10 +78,10 @@ Probes edit a fresh copy of the G1 sample (truth: ₹1,80,000 disallowed) and ru
 | Out of scope by rule | GST-inclusive amounts, one PAN with several GSTINs, scanned documents, non-INR | Stated in RUBRIC.md section 6; scanned documents are held, not guessed |
 
 ## 5. Where each guardrail lives
-- Input: `harness/ingest/normalize.py` (tolerant reading), `harness/ingest/validate.py` (row and case checks),
-  `domains/msme_43bh/plugin.py: anomalies()` (row problems and implausible values become holds).
-- Facts: `domains/msme_43bh/plugin.py: validate_facts()` and `harness/mcp/server.py: record_facts` (citation
-  check, ownership, PO completeness, certificate and quarantine guards).
-- Actions: `harness/mcp/server.py` (stage machine, findings hash, closed review), TrueForge
-  `require_approval_for_tools: [release_payment_batch]`.
-- Upload and documents: `harness/app_api.py`.
+- Input: `harness/ingest/normalize.py` (tolerant reading & slash-date tracking), `harness/ingest/validate.py` (column aliases, row and case checks),
+  `domains/msme_43bh/plugin.py: anomalies()` (row problems, duplicate payments, wrong-vendor refs, and implausible dates become holds).
+- Evidence graph & context: `harness/graph/store.py` (entity links, shared-doc detection, auditable link reasons), `harness/context/pack.py` (content-based PDF classification, `[SHARED]` warnings, context receipts).
+- Facts & verification: `harness/verify/grounding.py` (strict verbatim quote check, findings hash), `domains/msme_43bh/plugin.py: validate_facts()` (document & email ownership, buyer-sender check, PO completeness, certificate and quarantine guards).
+- Deterministic rules & oracle: `domains/msme_43bh/rules.py` verified against zero-shared-code `domains/msme_43bh/oracle/oracle.py` (`tests/test_oracle_agreement.py` + 10-bug `tests/test_mutation.py`).
+- Actions & TrueForge agents: `harness/mcp/server.py` (stage machine, findings hash, Clause 22 schedule in approval, closed review), `agent/register.py` (`msme-review`, `msme-review-skills`, read-only `msme-due-watch`, selective `--deferred` preloading, `require_approval_for_tools: [release_payment_batch]`).
+- Upload and documents: `harness/app_api.py` (flat/nested ZIP staging, ZIP-bomb & path-traversal checks).

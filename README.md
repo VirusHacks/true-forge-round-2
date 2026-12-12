@@ -16,9 +16,12 @@ Without Docker: `make setup`, then in three terminals `make trueforge`, `make mc
 
 | Document | What it covers |
 |---|---|
+| [AGENTS.md](AGENTS.md) | Architecture map, invariants, guardrails, commands, and handoff guide for any coding agent |
 | [docs/PROBLEM.md](docs/PROBLEM.md) | The problem, the rulebook, test cases, and why we chose it |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System boundaries, evidence graph, MCP stage machine, and deployment topology |
 | [docs/CONTEXT_ENGINEERING.md](docs/CONTEXT_ENGINEERING.md) | How context is built (evidence graph, packs, receipts) and what TrueForge gives vs what we add |
 | [docs/HARDNESS.md](docs/HARDNESS.md) | What is easy and hard from the judges' side, and how we prove the hard set is genuinely hard |
+| [docs/FAILURE_MODES.md](docs/FAILURE_MODES.md) | Break-it probes, red-team defenses, guardrails, and open risks |
 | [docs/PLAN.md](docs/PLAN.md) | Build plan, phases and gates, and the rules we follow |
 | [docs/RUBRIC.md](docs/RUBRIC.md) | How judges build a case and work out the answer |
 | [docs/EVALUATION.md](docs/EVALUATION.md) | Benchmark results, including failures, per harness version |
