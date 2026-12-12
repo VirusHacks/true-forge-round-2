@@ -1,7 +1,7 @@
-.PHONY: setup test lint samples base case score mcp register run trueforge web up demo-check bench-smoke bench-regression bench-release bench-models report
+.PHONY: setup test lint samples base case score mcp register run trueforge web up demo-check bench-smoke bench-regression bench-release bench-models report testset configure
 
-setup:   ## install dependencies into .venv
-	uv sync --all-extras
+setup:   ## install dependencies (Python into .venv, the web app's node_modules)
+	uv sync --all-extras && cd web && npm install --silent
 
 test:    ## run the unit tests
 	uv run pytest
@@ -66,3 +66,10 @@ bench-models:     ## tier 4: the same small cases and base on Haiku 5.5 and GLM 
 
 report:           ## tables for EVALUATION.md, e.g. make report FILES="runs/release-*.jsonl"
 	uv run python -m harness.eval.report $(FILES)
+
+testset:          ## the test set: 15 cases with expected answers, run live by the agent, then the score
+	$(BENCH) $(addsuffix :1,$(SMALL)) --out runs/testset-$(STAMP).jsonl && uv run python -m harness.eval.report runs/testset-$(STAMP).jsonl
+
+configure:        ## once TrueForge and the harness are running: model provider (TFY_API_KEY), MCP server, agents
+	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m agent.setup_trueforge && \
+	uv run python -m agent.register --with-watch

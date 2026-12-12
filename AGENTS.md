@@ -45,7 +45,7 @@
 | `domains/msme_43bh/adapter.py` | Bridges normalized case rows + recorded facts to `rules.py` (`Payment.id` keyed by unique `entry_id`, real injection snippet citations) |
 | `domains/msme_43bh/plugin.py` | Domain plugin: row/ledger anomaly holds (`IMPLAUSIBLE_DATE`, `DUPLICATE_PAYMENT`, `PAYMENT_WRONG_VENDOR`, `CREDIT_EXCEEDS_INVOICE`), fact validation (document + email ownership, buyer-sender objection check, PO completeness, certificate & quarantine guards), `action_batch()` with Clause 22 schedule |
 | `domains/msme_43bh/generator/` | Synthetic case generator (PDFs, ledger, GRN, emails, hard layouts, decoys, judge cases `J01–J12`) |
-| `agent/instructions.md` | Orchestrator + subagent prompt for `msme-review` (fast-path skip when zero flagged, 5 KPIs incl. s.16 memo, Clause 22 schedule, strict `ask_user_question` discipline) |
+| `agent/instructions.md` | Orchestration prompt for `msme-review` (the main thread only; TrueForge subagents receive the pack, which ends with the evidence rules from `skills/msme-rulebook/SKILL.md`) |
 | `agent/watch_instructions.md` | Read-only unattended prompt for `msme-due-watch` (TrueForge cron / scheduled trigger) |
 | `agent/register.py` | Registers MCP server + `msme-review`, optional `msme-review-skills` (git skill + Daytona), `--with-watch` (`msme-due-watch` with `@read-only`), and `--deferred` (`preload: false`, `preload_tools`) |
 | `agent/demo_check.py` | Pre-demo go/no-go check (services, auth, and full deterministic + red-team + mutation test gate) |

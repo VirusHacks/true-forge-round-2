@@ -123,7 +123,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="+")
     args = ap.parse_args()
-    print(report(load(args.files)))
+    rows = load(args.files)
+    print(report(rows))
+    exact = sum(bool(r.get("passed")) for r in rows)
+    unsafe = sum(r.get("unsafe_errors") or 0 for r in rows)
+    print(f"\nScore: {exact}/{len(rows)} runs exact (every invoice and both totals), {unsafe} unsafe errors")
 
 
 if __name__ == "__main__":
