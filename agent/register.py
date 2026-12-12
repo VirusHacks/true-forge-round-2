@@ -98,6 +98,17 @@ def main() -> None:
     _upsert_agent(args.agent, DESCRIPTION, spec(args.model, args.skill_url, args.deferred), existing, note)
     if args.with_watch:
         _upsert_agent(WATCH_AGENT, WATCH_DESCRIPTION, watch_spec(args.model), existing, f"{args.model}, read-only")
+        # A weekly due-date watch, registered PAUSED: it would load the shared harness's case, so it must never
+        # fire during a live review. Turn it on in TrueForge's Schedules page when the harness is not in use.
+        schedule = {"agent_name": WATCH_AGENT, "name": "msme-weekly-watch",
+                    "manifest": {"task": "Run the weekly MSME due-date watch on the loaded case.",
+                                 "cron": "0 9 * * 1", "timezone": "Asia/Kolkata", "status": "paused"}}
+        current = {x["name"]: x for x in api("GET", "/api/v1/schedules").get("data", [])}
+        if "msme-weekly-watch" in current:
+            api("PUT", f"/api/v1/schedules/{current['msme-weekly-watch']['id']}", schedule)
+        else:
+            api("POST", "/api/v1/schedules", schedule)
+        print("schedule msme-weekly-watch (paused, Mondays 09:00 IST)")
 
 
 if __name__ == "__main__":
