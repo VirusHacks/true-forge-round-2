@@ -310,6 +310,8 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         return JSONResponse({"case": run.active_case, "stage": run.stage,
                              "run_dir": str(run.run_dir) if run.run_dir else None})
 
+    from harness import app_api
+    app_api.register(server, run, cases_root)   # REST routes for the web app (same process, same active case)
     server.open_case = open_case          # for tests and in-process callers
     return server
 

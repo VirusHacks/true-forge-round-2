@@ -1,0 +1,124 @@
+"""REST routes for the web app, served by the same process as the MCP server (one active case, one review).
+
+  GET  /api/cases                 case folders the app can load (samples, base, hard, judge set, uploads)
+  POST /api/cases/upload          a judge's case as a ZIP (multipart field "file"); validated before it is loaded
+  POST /api/active-case           {"case": "<folder>"}: load it; the next session reviews it
+  GET  /api/run                   live progress (stage, vendors investigated) and, once verified, the result
+  GET  /api/doc?path=...          a document or email of the active case, for citation links
+"""
+
+import io
+import json
+import zipfile
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+from starlette.requests import Request
+from starlette.responses import FileResponse, JSONResponse
+
+from harness.ingest.validate import validate_case
+
+MAX_UPLOAD = 50 * 1024 * 1024
+
+
+def _case_dirs(cases_root: Path) -> list[Path]:
+    return sorted(p.parent for p in cases_root.rglob("case.yaml") if p.parent.name == "case")
+
+
+def _describe(cases_root: Path, case_dir: Path) -> dict:
+    rel = str(case_dir.relative_to(cases_root))
+    config = yaml.safe_load((case_dir / "case.yaml").read_text()) or {}
+    folder = case_dir.parent
+    edit = (folder / "EDIT.md").read_text() if (folder / "EDIT.md").exists() else None
+    kind = rel.split("/")[0]
+    count = lambda sub: len(list((case_dir / sub).glob("*"))) if (case_dir / sub).is_dir() else 0  # noqa: E731
+    with (case_dir / "ledger.csv").open() as f:
+        invoices = sum(1 for line in f if ",INVOICE," in line)
+    with (case_dir / "vendor_master.csv").open() as f:
+        vendors = max(sum(1 for _ in f) - 1, 0)
+    return {"case": rel, "case_id": config.get("case_id"), "kind": kind,
+            "company": (config.get("company") or {}).get("name"), "vendors": vendors, "invoices": invoices,
+            "documents": count("documents"), "emails": count("correspondence"), "edit": edit}
+
+
+def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer and harness Run
+    root = cases_root.resolve()
+
+    @server.custom_route("/api/cases", methods=["GET"])
+    async def cases(_: Request):
+        return JSONResponse([_describe(root, d) for d in _case_dirs(root)])
+
+    @server.custom_route("/api/cases/upload", methods=["POST"])
+    async def upload(request: Request):
+        form = await request.form()
+        file = form.get("file")
+        if file is None:
+            return JSONResponse({"error": "send the ZIP as the multipart field 'file'"}, status_code=400)
+        data = await file.read()
+        if len(data) > MAX_UPLOAD:
+            return JSONResponse({"error": "the ZIP is larger than 50 MB"}, status_code=400)
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        dest = root / "uploads" / stamp
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                for name in z.namelist():
+                    target = (dest / name).resolve()
+                    if dest.resolve() not in target.parents:
+                        return JSONResponse({"error": f"unsafe path in ZIP: {name}"}, status_code=400)
+                z.extractall(dest)
+        except zipfile.BadZipFile:
+            return JSONResponse({"error": "not a ZIP file"}, status_code=400)
+        found = [p.parent for p in dest.rglob("case.yaml") if "__MACOSX" not in p.parts]
+        if not found:
+            return JSONResponse({"error": "no case.yaml in the ZIP"}, status_code=400)
+        case_dir = dest / "case"
+        if found[0] != case_dir:
+            found[0].rename(case_dir)
+        problems = validate_case(case_dir, run.domain_path)
+        return JSONResponse({"case": str(case_dir.relative_to(root)),
+                             "fatal": [str(p) for p in problems if p.fatal],
+                             "held": [str(p) for p in problems if not p.fatal][:50]})
+
+    @server.custom_route("/api/active-case", methods=["GET", "POST"])
+    async def active_case(request: Request):
+        if request.method == "POST":
+            case = str((await request.json()).get("case", ""))
+            target = (root / case).resolve()
+            if root not in target.parents or not (target / "case.yaml").exists():
+                return JSONResponse({"error": f"no case folder {case!r}"}, status_code=400)
+            run.reset()
+            run.active_case = case
+        return JSONResponse({"case": run.active_case, "stage": run.stage})
+
+    @server.custom_route("/api/run", methods=["GET"])
+    async def progress(_: Request):
+        out = {"case": run.active_case, "stage": run.stage, "flagged": run.flagged() if run.drafts else [],
+               "recorded": sorted(run.recorded), "trace": [], "result": None}
+        if run.run_dir:
+            trace = run.run_dir / "trace.jsonl"
+            if trace.exists():
+                out["trace"] = [json.loads(line) for line in trace.read_text().splitlines()[-40:]]
+            result = run.run_dir / "result.json"
+            if result.exists() and run.stage in ("verified", "released"):
+                res = json.loads(result.read_text())
+                changed = json.loads((run.run_dir / "changed.json").read_text())
+                out["result"] = {
+                    "card": run.plugin.evidence_card(res, changed, run.batch or {"items": [], "total": 0})
+                    if hasattr(run.plugin, "evidence_card") else None,
+                    "invoices": [{k: r.get(k) for k in ("invoice_no", "vendor_id", "status", "reason",
+                                                        "acceptance_date", "due_date", "disallowed_amount",
+                                                        "citations")} for r in res["invoices"]],
+                    "findings_hash": run.hash}
+        return JSONResponse(out)
+
+    @server.custom_route("/api/doc", methods=["GET"])
+    async def doc(request: Request):
+        if not run.active_case:
+            return JSONResponse({"error": "no case loaded"}, status_code=400)
+        base = (root / run.active_case).resolve()
+        target = (base / request.query_params.get("path", "")).resolve()
+        if base not in target.parents or not target.is_file():
+            return JSONResponse({"error": "not a file of the active case"}, status_code=404)
+        media = "application/pdf" if target.suffix == ".pdf" else "text/plain; charset=utf-8"
+        return FileResponse(target, media_type=media)
