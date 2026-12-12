@@ -64,5 +64,11 @@ export const api = {
     );
   },
   run: () => fetch("/api/run", { cache: "no-store" }).then((r) => json<RunState>(r)),
+  startReview: (agent: string) =>
+    fetch("/api/start-review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ agent }),
+    }).then((r) => json<{ session_id: string }>(r)),
   docUrl: (path: string) => `/api/doc?path=${encodeURIComponent(path)}`,
 };

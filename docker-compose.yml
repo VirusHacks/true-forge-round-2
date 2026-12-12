@@ -13,7 +13,9 @@ services:
 
   harness:     # not published: only TrueForge (with the token) and the web app reach it, inside this network
     build: { context: ., dockerfile: deploy/harness.Dockerfile }
-    environment: { MCP_TOKEN: "${MCP_TOKEN:?set MCP_TOKEN in .env}" }
+    environment:
+      MCP_TOKEN: "${MCP_TOKEN:?set MCP_TOKEN in .env}"
+      TRUEFORGE_BASE_URL: http://trueforge:8790        # the app's Start review opens sessions here
     volumes: [uploads:/app/cases/uploads, runs:/app/runs]
 
   web:

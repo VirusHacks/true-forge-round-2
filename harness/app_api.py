@@ -5,10 +5,14 @@
   POST /api/active-case           {"case": "<folder>"}: load it; the next session reviews it
   GET  /api/run                   live progress (stage, vendors investigated) and, once verified, the result
   GET  /api/doc?path=...          a document or email of the active case, for citation links
+  POST /api/start-review          {"agent": "msme-review"}: open a TrueForge session on the loaded case and send
+                                  the instruction; the app then shows that live session (approval happens there)
 """
 
 import io
 import json
+import os
+import urllib.request
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -19,6 +23,9 @@ from starlette.responses import FileResponse, JSONResponse
 
 from harness.ingest.validate import validate_case
 
+TRUEFORGE = os.environ.get("TRUEFORGE_BASE_URL", "http://localhost:8790")
+INSTRUCTION = "Run the year-end MSME review for this case."
+AGENTS = {"msme-review", "msme-review-skills"}
 MAX_UPLOAD = 50 * 1024 * 1024
 MAX_UNPACKED = 200 * 1024 * 1024     # a ZIP bomb is refused before anything is written
 MAX_FILES = 2000
@@ -122,6 +129,32 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
                                                         "citations")} for r in res["invoices"]],
                     "findings_hash": run.hash}
         return JSONResponse(out)
+
+    @server.custom_route("/api/start-review", methods=["POST"])
+    async def start_review(request: Request):
+        agent = str((await request.json()).get("agent", "msme-review"))
+        if agent not in AGENTS:
+            return JSONResponse({"error": f"unknown agent {agent!r}"}, status_code=400)
+        if not run.active_case:
+            return JSONResponse({"error": "load a case first"}, status_code=400)
+        if run.stage != "new":
+            return JSONResponse({"error": "this case was already reviewed; load it again for a new review"},
+                                status_code=409)
+
+        def tf(path: str, body: dict) -> dict:
+            req = urllib.request.Request(TRUEFORGE + path, data=json.dumps(body).encode(), method="POST",
+                                         headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read() or b"{}")
+        try:
+            session = tf("/api/v1/sessions", {"agent": {"name": agent},
+                                              "metadata": {"case": run.active_case}})
+            sid = (session.get("data") or session)["id"]
+            tf(f"/api/v1/sessions/{sid}/turns", {"input": [{"type": "user.message", "content": INSTRUCTION}]})
+        except Exception as e:  # noqa: BLE001 - report TrueForge being down to the user, plainly
+            return JSONResponse({"error": f"TrueForge did not start the session ({e.__class__.__name__}: {e})"},
+                                status_code=502)
+        return JSONResponse({"session_id": sid})
 
     @server.custom_route("/api/doc", methods=["GET"])
     async def doc(request: Request):

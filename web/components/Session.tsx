@@ -5,14 +5,7 @@
 // in Next.js 16; the stock UI is also what we fall back to on stage, so we embed it directly.)
 const TRUEFORGE = process.env.NEXT_PUBLIC_TRUEFORGE_URL ?? "http://localhost:8790";
 
-export default function Session({ sessionKey }: { sessionKey: string }) {
-  return (
-    <iframe
-      key={sessionKey}
-      className="tf-frame"
-      src={`${TRUEFORGE}/agents/msme-review`}
-      title="TrueForge session: msme-review"
-      allow="clipboard-write"
-    />
-  );
+export default function Session({ sessionId, agent }: { sessionId: string | null; agent: string }) {
+  const src = sessionId ? `${TRUEFORGE}/sessions/${sessionId}` : `${TRUEFORGE}/agents/${agent}`;
+  return <iframe key={src} className="tf-frame" src={src} title={`TrueForge session: ${agent}`} allow="clipboard-write" />;
 }
