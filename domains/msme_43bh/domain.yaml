@@ -4,6 +4,8 @@ title: MSME 45-day payment review (MSMED Act s.15; Income-tax Act 2025 s.37(2)(g
 entity: vendor
 plugin: domains.msme_43bh.plugin
 scorer: domains.msme_43bh.score
+default_instruction: Run the year-end MSME review for this case.
+agents: [msme-review, msme-review-skills]
 
 input:
   config_file: case.yaml
@@ -74,6 +76,7 @@ graph:
 
 pack:
   budget_chars: 12000
+  period_key: tax_year
   header_columns: [vendor_id, vendor_name, gstin, udyam_number, msme_flag, msme_category]
   records:
     label: invoices
@@ -84,7 +87,11 @@ pack:
     columns: [date, amount, po_no, expense_type]
     joins: [{table: grn.csv, key_column: invoice_no, columns: [received_on]}]
     related: {table: ledger.csv, ref_column: reference, columns: [type, doc_no, date, amount]}
-    unreferenced: {table: ledger.csv, where: {type: PAYMENT, reference: ""}, columns: [doc_no, date, amount]}
+    unreferenced:
+      label: Payments with no invoice reference (allocate oldest first)
+      table: ledger.csv
+      where: {type: PAYMENT, reference: ""}
+      columns: [doc_no, date, amount]
   documents:                       # expected kinds, in reading order (prefix match first, then content_pattern)
     - {name: Udyam certificate, prefix: UDYAM_,
        content_pattern: '(?i)udyam registration|UDYAM-[A-Z]{2}-\d{2}-\d{7}', expected: true}
@@ -100,4 +107,5 @@ pack:
                porosity, payment terms, revise, revised, confirmed, agree, credit period, days from acceptance]
     window_anchor: received_on
     window_days: 20
+    window_label: inside the objection window
     top_k: 6

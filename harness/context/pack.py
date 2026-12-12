@@ -36,10 +36,11 @@ def build_pack(graph: EvidenceGraph, domain: dict, entity: str) -> dict:
     out.append(_row_line(master, spec["header_columns"]))
     receipt["included"].append({"doc_id": g["entity_table"], "why": "master record"})
 
-    # Records (e.g. invoices) with joined columns and the ledger entries that reference them.
+    # Records (e.g. invoices or shipments) with joined columns and related rows that reference them.
     rs = spec["records"]
-    year = case.config.get("tax_year", {})
-    lo, hi = _iso(str(year.get("start"))), _iso(str(year.get("end")))
+    period_key = spec.get("period_key", "tax_year")
+    period = case.config.get(period_key) or {}
+    lo, hi = _iso(str(period.get("start"))), _iso(str(period.get("end")))
     records = [r for r in case.table(rs["table"])
                if r.get(rs["entity_column"]) == entity and all(r.get(k) == v for k, v in rs["where"].items())]
     joined = {}
@@ -71,7 +72,8 @@ def build_pack(graph: EvidenceGraph, domain: dict, entity: str) -> dict:
         loose = [r for r in case.table(un["table"]) if r.get(rs["entity_column"]) == entity
                  and all(r.get(k, "") == v for k, v in un["where"].items())]
         if loose:
-            out.append("## Payments with no invoice reference (allocate oldest first)")
+            un_label = un.get("label") or "Unreferenced related entries"
+            out.append(f"## {un_label}")
             out += [f"- {_row_line(r, un['columns'])} [{un['table']} row {r['_row']}]" for r in loose]
     receipt["included"].append({"doc_id": rs["table"], "why": f"{len(in_period)} {rs['label']} in period"})
 
@@ -119,6 +121,7 @@ def build_pack(graph: EvidenceGraph, domain: dict, entity: str) -> dict:
     bm = BM25({d: case.documents[d].text for d in mails}) if mails else None
     query = [t for k in cs["keywords"] for t in tokens(k)]
     scored = []
+    window_label = cs.get("window_label", "inside the review window")
     for d in mails:
         doc = case.documents[d]
         mentioned = graph.records_mentioned(d) & ids
@@ -127,7 +130,7 @@ def build_pack(graph: EvidenceGraph, domain: dict, entity: str) -> dict:
                         for m in mentioned)
         kw = bm.score(d, query) if bm else 0.0
         reasons = ([f"mentions {', '.join(sorted(mentioned))}"] if mentioned else []) + \
-                  (["inside the objection window"] if in_window else []) + ([f"keywords {kw:.1f}"] if kw else [])
+                  ([window_label] if in_window else []) + ([f"keywords {kw:.1f}"] if kw else [])
         scored.append((3.0 * bool(mentioned) + 2.0 * in_window + kw, d, reasons))
     scored.sort(key=lambda x: (-x[0], x[1]))
     out.append(f"## Correspondence: {len(scored)} linked, most relevant first (full text while the budget allows)")

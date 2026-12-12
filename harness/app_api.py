@@ -5,7 +5,7 @@
   POST /api/active-case           {"case": "<folder>"}: load it; the next session reviews it
   GET  /api/run                   live progress (stage, vendors investigated) and, once verified, the result
   GET  /api/doc?path=...          a document or email of the active case, for citation links
-  POST /api/start-review          {"agent": "msme-review"}: open a TrueForge session on the loaded case and send
+  POST /api/start-review          {"agent": "<domain-agent>"}: open a TrueForge session on the loaded case and send
                                   the instruction; the app then shows that live session (approval happens there)
 """
 
@@ -24,45 +24,73 @@ import yaml
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
+from harness.ingest.normalize import read_table
 from harness.ingest.validate import validate_case
+from harness.plugin_api import plugin_ui_result
 
 TRUEFORGE = os.environ.get("TRUEFORGE_BASE_URL", "http://localhost:8790")
-INSTRUCTION = "Run the year-end MSME review for this case."
-AGENTS = {"msme-review", "msme-review-skills"}
 MAX_UPLOAD = 50 * 1024 * 1024
 MAX_UNPACKED = 200 * 1024 * 1024     # a ZIP bomb is refused before anything is written
 MAX_FILES = 2000
 
 
-def _case_dirs(cases_root: Path) -> list[Path]:
-    return sorted(p.parent for p in cases_root.rglob("case.yaml") if p.parent.name == "case")
+def _case_dirs(cases_root: Path, config_file: str = "case.yaml") -> list[Path]:
+    return sorted(p.parent for p in cases_root.rglob(config_file) if p.parent.name == "case")
 
 
-def _describe(cases_root: Path, case_dir: Path) -> dict:
+def _describe(cases_root: Path, case_dir: Path, domain: dict | None = None) -> dict:
     rel = str(case_dir.relative_to(cases_root))
-    config = yaml.safe_load((case_dir / "case.yaml").read_text()) or {}
+    cfg_file = (domain or {}).get("input", {}).get("config_file", "case.yaml")
+    config = yaml.safe_load((case_dir / cfg_file).read_text()) or {}
     folder = case_dir.parent
     edit = (folder / "EDIT.md").read_text() if (folder / "EDIT.md").exists() else None
     kind = rel.split("/")[0]
     count = lambda sub: len(list((case_dir / sub).glob("*"))) if (case_dir / sub).is_dir() else 0  # noqa: E731
-    with (case_dir / "ledger.csv").open(newline="", encoding="utf-8-sig") as f:
-        rows = list(csv.reader(f))
-        hdr = [c.strip().lower().replace(" ", "_") for c in rows[0]] if rows else []
-        t_idx = next((i for i, h in enumerate(hdr) if h in ("type", "entry_type", "voucher_type", "txn_type")), -1)
-        invoices = sum(1 for r in rows[1:] if t_idx >= 0 and t_idx < len(r) and r[t_idx].strip().upper() == "INVOICE")
-    with (case_dir / "vendor_master.csv").open(newline="", encoding="utf-8-sig") as f:
-        vendors = max(sum(1 for r in csv.reader(f) if any(c.strip() for c in r)) - 1, 0)
+    if domain:
+        ent_tbl = domain["graph"]["entity_table"]
+        ent_spec = domain["input"]["tables"].get(ent_tbl, {})
+        rec_cfg = domain["pack"]["records"]
+        rec_tbl = rec_cfg["table"]
+        rec_spec = domain["input"]["tables"].get(rec_tbl, {})
+        rec_where = rec_cfg.get("where") or {}
+        rec_label = rec_cfg.get("label", "records")
+        ent_label = domain["entity"] + "s"
+        entities = len(read_table(case_dir / ent_tbl, ent_spec)[0]) if (case_dir / ent_tbl).exists() else 0
+        if (case_dir / rec_tbl).exists():
+            rec_rows = read_table(case_dir / rec_tbl, rec_spec)[0]
+            records = sum(1 for r in rec_rows if all(r.get(k) == v for k, v in rec_where.items()))
+        else:
+            records = 0
+        counts_map = {"entities": entities, "records": records, ent_label: entities, rec_label: records}
+    else:
+        with (case_dir / "ledger.csv").open(newline="", encoding="utf-8-sig") as f:
+            rows = list(csv.reader(f))
+            hdr = [c.strip().lower().replace(" ", "_") for c in rows[0]] if rows else []
+            t_idx = next((i for i, h in enumerate(hdr) if h in ("type", "entry_type", "voucher_type", "txn_type")), -1)
+            records = sum(
+                1 for r in rows[1:] if 0 <= t_idx < len(r) and r[t_idx].strip().upper() == "INVOICE"
+            )
+        with (case_dir / "vendor_master.csv").open(newline="", encoding="utf-8-sig") as f:
+            entities = max(sum(1 for r in csv.reader(f) if any(c.strip() for c in r)) - 1, 0)
+        counts_map = {"entities": entities, "records": records, "vendors": entities, "invoices": records}
     return {"case": rel, "case_id": config.get("case_id"), "kind": kind,
-            "company": (config.get("company") or {}).get("name"), "vendors": vendors, "invoices": invoices,
+            "company": (config.get("company") or {}).get("name"), **counts_map,
             "documents": count("documents"), "emails": count("correspondence"), "edit": edit}
 
 
 def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer and harness Run
     root = cases_root.resolve()
 
+    cfg_file = run.domain["input"]["config_file"]
+    allowed_agents = set(run.domain.get("agents") or [f"{run.domain['name']}-review"])
+    default_agent = (run.domain.get("agents") or [f"{run.domain['name']}-review"])[0]
+    default_instruction = (
+        run.domain.get("default_instruction") or f"Run the {run.domain['title']} review for this case."
+    )
+
     @server.custom_route("/api/cases", methods=["GET"])
     async def cases(_: Request):
-        return JSONResponse([_describe(root, d) for d in _case_dirs(root)])
+        return JSONResponse([_describe(root, d, run.domain) for d in _case_dirs(root, cfg_file)])
 
     @server.custom_route("/api/cases/upload", methods=["POST"])
     async def upload(request: Request):
@@ -90,10 +118,10 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
                 z.extractall(raw_dir)
         except zipfile.BadZipFile:
             return JSONResponse({"error": "not a ZIP file"}, status_code=400)
-        found = [p.parent for p in raw_dir.rglob("case.yaml") if "__MACOSX" not in p.parts]
+        found = [p.parent for p in raw_dir.rglob(cfg_file) if "__MACOSX" not in p.parts]
         if not found:
             shutil.rmtree(dest, ignore_errors=True)
-            return JSONResponse({"error": "no case.yaml in the ZIP"}, status_code=400)
+            return JSONResponse({"error": f"no {cfg_file} in the ZIP"}, status_code=400)
         case_dir = dest / "case"
         found[0].rename(case_dir)
         shutil.rmtree(raw_dir, ignore_errors=True)
@@ -108,7 +136,7 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             body = await request.json()
             case = str(body.get("case", ""))
             target = (root / case).resolve()
-            if root not in target.parents or not (target / "case.yaml").exists():
+            if root not in target.parents or not (target / cfg_file).exists():
                 return JSONResponse({"error": f"no case folder {case!r}"}, status_code=400)
             if run.busy() and not body.get("force"):     # one review at a time: never overwrite a live one
                 return JSONResponse({"error": f"A review of {run.active_case} is in progress (stage {run.stage}). "
@@ -130,19 +158,15 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             if result.exists() and run.stage in ("verified", "released"):
                 res = json.loads(result.read_text())
                 changed = json.loads((run.run_dir / "changed.json").read_text())
-                out["result"] = {
-                    "card": run.plugin.evidence_card(res, changed, run.batch or {"items": [], "total": 0})
-                    if hasattr(run.plugin, "evidence_card") else None,
-                    "invoices": [{k: r.get(k) for k in ("invoice_no", "vendor_id", "status", "reason",
-                                                        "acceptance_date", "due_date", "disallowed_amount",
-                                                        "citations")} for r in res["invoices"]],
-                    "findings_hash": run.hash}
+                out["result"] = plugin_ui_result(
+                    run.plugin, res, changed, run.batch or {"items": [], "total": 0}, run.hash,
+                )
         return JSONResponse(out)
 
     @server.custom_route("/api/start-review", methods=["POST"])
     async def start_review(request: Request):
-        agent = str((await request.json()).get("agent", "msme-review"))
-        if agent not in AGENTS:
+        agent = str((await request.json()).get("agent", default_agent))
+        if agent not in allowed_agents:
             return JSONResponse({"error": f"unknown agent {agent!r}"}, status_code=400)
         if not run.active_case:
             return JSONResponse({"error": "load a case first"}, status_code=400)
@@ -159,7 +183,7 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             session = tf("/api/v1/sessions", {"agent": {"name": agent},
                                               "metadata": {"case": run.active_case}})
             sid = (session.get("data") or session)["id"]
-            tf(f"/api/v1/sessions/{sid}/turns", {"input": [{"type": "user.message", "content": INSTRUCTION}]})
+            tf(f"/api/v1/sessions/{sid}/turns", {"input": [{"type": "user.message", "content": default_instruction}]})
         except Exception as e:  # noqa: BLE001 - report TrueForge being down to the user, plainly
             return JSONResponse({"error": f"TrueForge did not start the session ({e.__class__.__name__}: {e})"},
                                 status_code=502)

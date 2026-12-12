@@ -300,6 +300,37 @@ def statuses(result: dict) -> dict[str, str]:
             for r in result["invoices"]}
 
 
+def result_records(result: dict) -> list[dict]:
+    return result["invoices"]
+
+
+def record_id(rec: dict) -> str:
+    return rec["invoice_no"]
+
+
+def record_entity(rec: dict) -> str:
+    return rec["vendor_id"]
+
+
+def record_citations(rec: dict) -> list[dict]:
+    return rec.get("citations", [])
+
+
+def changed_view(rec: dict, was: str | None) -> dict:
+    keys = ("invoice_no", "vendor_id", "status", "reason", "acceptance_date", "due_date", "disallowed_amount")
+    return {k: rec.get(k) for k in keys} | {"was": was}
+
+
+def verify_extras(result: dict) -> dict:
+    return {"disallowed_total": result["disallowed_total"], "tax_effect": result["tax_effect"]}
+
+
+def ui_result(result: dict) -> dict:
+    keys = ("invoice_no", "vendor_id", "status", "reason", "acceptance_date", "due_date",
+            "disallowed_amount", "citations")
+    return {"invoices": [{k: r.get(k) for k in keys} for r in result["invoices"]]}
+
+
 def action_batch(result: dict) -> dict:
     """Year-end review action: release unpaid late MSE payments (stopping s.16 interest) and commit the
     verified s.37(2)(g) / Clause 22 tax-audit disallowance schedule (non-empty even when all late bills are paid)."""

@@ -24,6 +24,17 @@ from harness.context.pack import build_pack
 from harness.graph.store import EvidenceGraph
 from harness.ingest.reader import load_case
 from harness.ingest.validate import validate_case
+from harness.plugin_api import (
+    plugin_batch_extras,
+    plugin_changed_view,
+    plugin_record_citations,
+    plugin_record_entity,
+    plugin_record_id,
+    plugin_records,
+    plugin_verify_extras,
+    validate_domain_spec,
+    validate_plugin,
+)
 from harness.verify.grounding import check_citation, findings_hash
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,7 +47,9 @@ class Run:
     def __init__(self, domain_path: Path):
         self.domain_path = domain_path
         self.domain = yaml.safe_load(domain_path.read_text())
+        validate_domain_spec(self.domain)
         self.plugin = importlib.import_module(self.domain["plugin"])
+        validate_plugin(self.plugin, self.domain["name"])
         self.reset()
 
     def reset(self) -> None:
@@ -100,7 +113,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         """Load and validate the case the user loaded, build the evidence graph, and run the deterministic
         first pass. Returns the case summary, provisional results, and the entities flagged for investigation."""
         t = time.time()
-        case = run.active_case or os.environ.get("MSE_CASE", "")
+        case = run.active_case or os.environ.get("HARNESS_CASE") or os.environ.get("MSE_CASE", "")
         if run.stage != "new" and run.case is not None:
             # Never throw work away: calling start_case again returns where the review stands.
             pending = [e for e in run.flagged() if e not in run.recorded]
@@ -204,16 +217,18 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             facts = json.loads(facts_json)
         except json.JSONDecodeError as e:
             return f"Rejected: facts_json is not valid JSON ({e})."
-        facts["vendor_id"] = entity_id
+        entity_key = run.domain["graph"]["entity_key"]
+        facts[entity_key] = entity_id
         facts["source"] = "agent"
         errors = run.plugin.validate_facts(run.case, entity_id, facts, run.graph)
         if not errors:
             # Run verify_findings' citation check now, on this entity's results, so anything verification would
             # refuse is refused here, to the subagent that can fix it (a late refusal cost a respawn per round).
             _, trial = run.plugin.compute(run.case, run.facts() | {entity_id: facts}, run.anomalies)
-            for inv in trial["invoices"]:
-                if inv["vendor_id"] == entity_id:
-                    errors += [f"{inv['invoice_no']}: {p}" for c in inv["citations"]
+            for rec in plugin_records(run.plugin, trial):
+                if plugin_record_entity(run.plugin, rec, run.domain) == entity_id:
+                    rid = plugin_record_id(run.plugin, rec, run.domain)
+                    errors += [f"{rid}: {p}" for c in plugin_record_citations(run.plugin, rec)
                                if (p := check_citation(run.case, c)) is not None]
             errors = list(dict.fromkeys(errors))[:15]
         if errors:
@@ -225,7 +240,8 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             run.stage, run.hash = "started", None          # new facts invalidate earlier results
         _, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
         now = run.plugin.statuses(result)
-        own = [r["invoice_no"] for r in result["invoices"] if r["vendor_id"] == entity_id]
+        own = [plugin_record_id(run.plugin, rec, run.domain) for rec in plugin_records(run.plugin, result)
+               if plugin_record_entity(run.plugin, rec, run.domain) == entity_id]
         changes = [f"{k}: {run.provisional.get(k)} → {now[k]}" for k in own if run.provisional.get(k) != now[k]]
         out = _dump({"recorded": entity_id, "changes_from_first_pass": changes or "none"})
         run.log("record_facts", {"entity_id": entity_id, "ok": True}, out, t)
@@ -256,10 +272,12 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             return err
         problems = [f"{e}: flagged but no facts recorded" for e in run.flagged() if e not in run.recorded]
         _, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
-        for inv in result["invoices"]:
-            for c in inv["citations"]:
+        records = plugin_records(run.plugin, result)
+        for rec in records:
+            rid = plugin_record_id(run.plugin, rec, run.domain)
+            for c in plugin_record_citations(run.plugin, rec):
                 if (p := check_citation(run.case, c)) is not None:
-                    problems.append(f"{inv['invoice_no']}: {p}")
+                    problems.append(f"{rid}: {p}")
         if problems:
             out = "Verification failed; no action is possible:\n" + "\n".join(f"- {p}" for p in problems[:30])
             run.log("verify_findings", {"ok": False, "problems": problems[:10]}, out, t)
@@ -267,21 +285,22 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         (run.run_dir / "result.json").write_text(_dump(result))
         (run.run_dir / "facts.json").write_text(_dump(run.facts()))
         now = run.plugin.statuses(result)
-        keys = ("invoice_no", "vendor_id", "status", "reason", "acceptance_date", "due_date", "disallowed_amount")
-        changed = [{k: inv.get(k) for k in keys} | {"was": run.provisional.get(inv["invoice_no"])}
-                   for inv in result["invoices"] if run.provisional.get(inv["invoice_no"]) != now[inv["invoice_no"]]]
+        changed = [
+            plugin_changed_view(run.plugin, rec, run.provisional.get(rid))
+            for rec in records
+            if run.provisional.get(rid := plugin_record_id(run.plugin, rec, run.domain)) != now.get(rid)
+        ]
         run.batch = run.plugin.action_batch(result)
         run.hash = findings_hash({"result": result, "batch": run.batch})
         run.stage = "verified"
         (run.run_dir / "changed.json").write_text(_dump(changed))
         (run.run_dir / "batch.json").write_text(_dump(run.batch))
+        batch_extras = plugin_batch_extras(run.batch)
         batch_view = {"items": len(run.batch["items"]), "total": run.batch["total"],
-                      "first_items": run.batch["items"][:10],
-                      **({"tax_audit_schedule": run.batch["tax_audit_schedule"]}
-                         if "tax_audit_schedule" in run.batch else {})}
+                      "first_items": run.batch["items"][:10], **batch_extras}
         card = run.plugin.evidence_card(result, changed, run.batch) if hasattr(run.plugin, "evidence_card") else None
         out = _dump({"verified": True, "findings_hash": run.hash, "evidence_card": card,
-                     "disallowed_total": result["disallowed_total"], "tax_effect": result["tax_effect"],
+                     **plugin_verify_extras(run.plugin, result),
                      "changed_after_investigation": changed[:20],
                      "changed_count": len(changed),
                      "warnings": result.get("warnings", [])[:10],
@@ -303,8 +322,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         entry = ActionLedger(run.run_dir).record("release_payment_batch", {"hash": run.hash, **run.batch})
         run.stage = "released"
         out = _dump({"released": True, "items": len(run.batch["items"]), "total": run.batch["total"],
-                     **({"tax_audit_schedule": run.batch["tax_audit_schedule"]}
-                        if "tax_audit_schedule" in run.batch else {}),
+                     **plugin_batch_extras(run.batch),
                      "ledger": str(run.run_dir / "actions.jsonl"), "at": entry["at"]})
         run.log("release_payment_batch", {"hash": findings_hash}, out, t)
         return out
