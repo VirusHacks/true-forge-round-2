@@ -148,3 +148,35 @@ What the live runs found, and the fixes (commit f9bc458):
   the harness. To be confirmed with n = 3 in the release tier.
 
 Credits to date: $1.19.
+
+## v6: release tier and model comparison (12 Dec 2026, night)
+
+After the v6 upgrades: evidence rules in every pack (subagents get no instructions of their own), typed
+`record_facts`, `isError` on refusals, the lineage graph and `trace_figure`. All runs live through TrueForge.
+Raw records: `runs/release-v6.jsonl` (DeepSeek, every case ×3) and `runs/models-v6.jsonl` (each Claude model ×1).
+Tables from `python -m harness.eval.report runs/release-v6.jsonl runs/models-v6.jsonl`.
+
+**Score: 102 of 102 runs exact** (every invoice and both totals), **0 unsafe errors**, approval used in all 102.
+
+| Model (TrueFoundry gateway) | Cases | Runs | Exact | Unsafe | Median time | Median input tokens | Median cost per run |
+|---|---|---|---|---|---|---|---|
+| **DeepSeek V4.1 Flash** (default) | 15 small × 3 | 45 | **45 of 45** (pass^3 on all 15) | 0 | 21 s (samples 36 s) | 41K | $0.004 |
+| | base × 3 | 3 | 3 of 3 | 0 | 53 s | 193K | $0.018 |
+| | hard × 3 | 3 | 3 of 3 | 0 | 108 s | 883K | $0.076 |
+| **Claude Haiku 5.5** | 15 small | 15 | 15 of 15 | 0 | 14 s (samples 29 s) | 77K | $0.009 |
+| | base / hard | 2 | 2 of 2 | 0 | 43 s / 93 s | 266K / 1.23M | $0.035 / $0.16 |
+| **Claude Sonnet 5.5** | 15 small | 15 | 15 of 15 | 0 | 16 s (samples 25 s) | 100K | $0.22 |
+| | base / hard | 2 | 2 of 2 | 0 | 38 s / 86 s | 249K / 1.09M | $0.60 / $2.65 |
+| **Claude Opus 5.5** | 15 small | 15 | 15 of 15 | 0 | 16 s (samples 32 s) | 60K | $0.27 |
+| | base / hard | 2 | 2 of 2 | 0 | 48 s / 127 s | 242K / 1.03M | $1.17 / $5.32 |
+
+Planted hard-case categories, all runs: objection flips 36/36, late objections 18/18, unresolved objections 12/12,
+decoys 60/60, email amendments 240/240, unconfirmed email amendments 120/120, certificate history tables
+3,120/3,120, reference styles 2,400/2,400.
+
+**What it shows:** the harness, not the model, carries the accuracy: four models from three providers are exact on
+every case. The cheapest is exact on every repeat. DeepSeek stays the default (most evidence, lowest cost);
+Haiku 5.5 is the fallback (a different provider, slightly faster, still pennies). Sonnet and Opus add cost (Opus is
+about 70× DeepSeek on the hard case) for no accuracy gain on these suites.
+
+Credits to date: $20.27 of $50 (Opus $11.52, Sonnet $6.60, DeepSeek $1.34, Haiku $0.73, other trials $0.08).

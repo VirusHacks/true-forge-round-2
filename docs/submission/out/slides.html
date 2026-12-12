@@ -18,7 +18,9 @@
   ul { padding-left: 5mm; margin: 0; }
   li { margin-bottom: 1.6mm; }
   .fig { font-family: "Newsreader", Georgia, serif; font-variant-numeric: tabular-nums; font-weight: 600; }
-  .hero { font-family: "Newsreader", Georgia, serif; font-size: 44pt; font-weight: 600; color: var(--red); line-height: 1; }
+  .hero { font-family: "Newsreader", Georgia, serif; font-size: 44pt; font-weight: 600; color: var(--red); line-height: 1;
+          margin: 4mm 0 1mm; }
+  .hero + p { margin-top: 0; }
   .soft { color: var(--soft); }
   .two { display: grid; grid-template-columns: 1.1fr 1fr; gap: 10mm; }
   table { border-collapse: collapse; width: 100%; font-size: 11.5pt; }
@@ -47,8 +49,8 @@
     </div>
     <div>
       <p class="soft">On our 50-supplier base case (1,495 invoices):</p>
-      <p class="hero">₹0</p><p>disallowed for the year, tax effect <span class="fig">₹0</span></p>
-      <p class="hero" style="font-size:30pt">₹0</p><p>s.16 interest owed to suppliers, never deductible</p>
+      <p class="hero">₹4,09,15,000</p><p>disallowed for the year, tax effect <span class="fig">₹1,02,97,487</span></p>
+      <p class="hero" style="font-size:30pt">₹28,72,856</p><p>s.16 interest owed to suppliers, never deductible</p>
     </div>
   </div>
   <div class="foot"><span>User: the accounts / tax team closing the books</span><span>1 / 6</span></div>
@@ -61,7 +63,7 @@
       <tr><th>System (same cases, through TrueForge)</th><th class="n">Hard case (600 invoices)</th></tr>
       <tr><td>Rules on the ledger alone, no AI</td><td class="n">16.7%</td></tr>
       <tr><td>One prompt with every document</td><td class="n">0–0.2% (or no answer)</td></tr>
-      <tr><td><b>Our harness</b></td><td class="n"><b>—</b></td></tr>
+      <tr><td><b>Our harness</b></td><td class="n"><b>6 of 6 runs exact</b></td></tr>
     </table>
     <ul>
       <li>The difficulty is <b>judgement over scattered evidence</b>: a buyer's objection within 15 days moves the due
@@ -116,7 +118,7 @@
 
 <section>
   <h2>Results, cost and speed (live, through TrueForge)</h2>
-  <table><tr><th>Model</th><th>Cases</th><th class='n'>Runs</th><th class='n'>Exact</th><th class='n'>Unsafe</th><th class='n'>Median time</th><th class='n'>Median cost</th></tr><tr><td>DeepSeek V4.1 Flash</td><td>small (3 samples + 12 judge edits)</td><td class='n'>24</td><td class='n'>24 of 24</td><td class='n'>0</td><td class='n'>20 s</td><td class='n'>$0.004</td></tr></table><p style='margin-top:4mm'><b>24 of 24 live runs exact, 0 unsafe errors.</b> Every model gets the same harness; the model only reads evidence, so a cheap model holds the accuracy.</p>
+  <table><tr><th>Model</th><th>Cases</th><th class='n'>Runs</th><th class='n'>Exact</th><th class='n'>Unsafe</th><th class='n'>Median time</th><th class='n'>Median cost</th></tr><tr><td>DeepSeek V4.1 Flash</td><td>15 small</td><td class='n'>45</td><td class='n'>45 of 45</td><td class='n'>0</td><td class='n'>21 s</td><td class='n'>$0.004</td></tr><tr><td>DeepSeek V4.1 Flash</td><td>base</td><td class='n'>3</td><td class='n'>3 of 3</td><td class='n'>0</td><td class='n'>53 s</td><td class='n'>$0.018</td></tr><tr><td>DeepSeek V4.1 Flash</td><td>hard</td><td class='n'>3</td><td class='n'>3 of 3</td><td class='n'>0</td><td class='n'>108 s</td><td class='n'>$0.075</td></tr><tr><td>Claude Haiku 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>15 s</td><td class='n'>$0.010</td></tr><tr><td>Claude Haiku 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>43 s</td><td class='n'>$0.035</td></tr><tr><td>Claude Haiku 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>93 s</td><td class='n'>$0.161</td></tr><tr><td>Claude Sonnet 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>16 s</td><td class='n'>$0.236</td></tr><tr><td>Claude Sonnet 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>38 s</td><td class='n'>$0.595</td></tr><tr><td>Claude Sonnet 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>86 s</td><td class='n'>$2.646</td></tr><tr><td>Claude Opus 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>16 s</td><td class='n'>$0.270</td></tr><tr><td>Claude Opus 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>48 s</td><td class='n'>$1.172</td></tr><tr><td>Claude Opus 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>127 s</td><td class='n'>$5.324</td></tr></table><p style='margin-top:4mm'><b>102 of 102 live runs exact, 0 unsafe errors.</b> Every model gets the same harness; the model only reads evidence, so a cheap model holds the accuracy.</p>
   <div class="foot"><span>make testset · make bench-release · python -m harness.eval.report runs/*.jsonl</span><span>5 / 6</span></div>
 </section>
 

@@ -55,20 +55,21 @@ oracle) → <b>verify_findings</b> hashes the findings and returns a <b>Generati
 figure as a cited chain (evidence → fact → rule → figure).</p>
 <p><b>TrueForge features used:</b> MCP connector with header auth and named-tool approval; parallel subagents;
 ask-user for a missing certificate; Generative UI; a git-backed skill (the evidence rulebook, with the Daytona
-sandbox) on a second agent; a read-only scheduled watch agent; gateway models; sessions API for the benchmark.</p>
+sandbox) on a second agent; a read-only watch agent on a (paused) weekly schedule; gateway models; sessions API for the benchmark.</p>
 </div>
 
 <div>
 <h2>Test results (live, through TrueForge)</h2>
-<table style="font-size:7.8pt"><tr><th>Model</th><th>Cases</th><th class='n'>Runs</th><th class='n'>Exact</th><th class='n'>Unsafe</th><th class='n'>Median time</th><th class='n'>Median cost</th></tr><tr><td>DeepSeek V4.1 Flash</td><td>small (3 samples + 12 judge edits)</td><td class='n'>24</td><td class='n'>24 of 24</td><td class='n'>0</td><td class='n'>20 s</td><td class='n'>$0.004</td></tr></table>
-<p><b>24 of 24 live runs exact</b> (every invoice and both totals), <b>0 unsafe errors</b>, approval used in every finished run. Raw runs and the re-scoring report are in the repo.</p>
+<p style="color:var(--soft);font-size:7.6pt;margin:0 0 1mm">15 small = 3 samples + 12 judge-style edits; base = 50 suppliers, 1,495 invoices; hard = 30 suppliers, 600 invoices. Exact = every invoice and both totals.</p>
+<table><tr><th>Model</th><th class='n'>Runs</th><th class='n'>Exact</th><th class='n'>Unsafe</th><th class='n'>Small case</th><th class='n'>Hard case</th></tr><tr><td>DeepSeek V4.1 Flash</td><td class='n'>51</td><td class='n'>51</td><td class='n'>0</td><td class='n'>21 s · $0.004</td><td class='n'>108 s · $0.075</td></tr><tr><td>Claude Haiku 5.5</td><td class='n'>17</td><td class='n'>17</td><td class='n'>0</td><td class='n'>15 s · $0.010</td><td class='n'>93 s · $0.161</td></tr><tr><td>Claude Sonnet 5.5</td><td class='n'>17</td><td class='n'>17</td><td class='n'>0</td><td class='n'>16 s · $0.236</td><td class='n'>86 s · $2.646</td></tr><tr><td>Claude Opus 5.5</td><td class='n'>17</td><td class='n'>17</td><td class='n'>0</td><td class='n'>16 s · $0.270</td><td class='n'>127 s · $5.324</td></tr></table>
+<p><b>102 of 102 live runs exact</b> (every invoice and both totals), <b>0 unsafe errors</b>, approval used in every finished run. Raw runs and the re-scoring report are in the repo.</p>
 <p><b>Without the harness:</b> the deterministic first pass alone scores 16.7% on the hard case; a single
 prompt with all documents scored 0–0.2% (or ran out of output). <b>No-model suites:</b> 640 tests, including
 405 random cases where the rules and an independent oracle agree, 10 of 10 planted rule bugs caught, a 33-edit
 break-it suite and a red-team suite.</p>
 
 <h2>Models used</h2>
-<p>Every call goes through TrueForge. Harness runs: DeepSeek V4.1 Flash (all via the TrueFoundry gateway; DeepSeek V4.1 Flash is the default). Earlier versions and baselines: Gemini 3.5 Flash-Lite (free tier), GLM 5.3 Flash, gpt-oss-120b, Claude Sonnet 5.5 (single prompt).</p>
+<p>Every call goes through TrueForge. Harness runs: Claude Haiku 5.5, Claude Opus 5.5, Claude Sonnet 5.5, DeepSeek V4.1 Flash (all via the TrueFoundry gateway; DeepSeek V4.1 Flash is the default). Earlier versions and baselines: Gemini 3.5 Flash-Lite (free tier), GLM 5.3 Flash, gpt-oss-120b, Claude Sonnet 5.5 (single prompt).</p>
 
 <h2>Known limitations</h2>
 <ul>

@@ -34,7 +34,10 @@ def table(rows: list[dict]) -> list[dict]:
     for r in rows:
         groups[(NAMES.get(r.get("model"), r.get("model") or "?"), suite(r["case_name"]))].append(r)
     out = []
-    for (model, s), rs in sorted(groups.items()):
+    order = list(NAMES.values())
+    suites = ["15 small", "base", "hard"]
+    for (model, s), rs in sorted(groups.items(), key=lambda kv: (order.index(kv[0][0]) if kv[0][0] in order else 99,
+                                                                 suites.index(kv[0][1]) if kv[0][1] in suites else 9)):
         cost = [r["cost_usd"] for r in rs if r.get("cost_usd") is not None]
         out.append({"model": model, "suite": s, "runs": len(rs), "exact": sum(bool(r.get("passed")) for r in rs),
                     "unsafe": sum(r.get("unsafe_errors") or 0 for r in rs),
@@ -60,6 +63,30 @@ def html_table(rows: list[dict], small: bool) -> str:
     return f"<table{style}>{head}{body}</table>"
 
 
+def compact(rows: list[dict]) -> str:
+    """One row per model: runs, exact, unsafe, and small / hard medians (fits the one-page brief)."""
+    by: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        by[NAMES.get(r.get("model"), r.get("model") or "?")].append(r)
+
+    def med(rs: list[dict], key: str, name: str) -> float | None:
+        xs = [r[key] for r in rs if (suite(r["case_name"]) == name) and r.get(key) is not None]
+        return statistics.median(xs) if xs else None
+    head = ("<tr><th>Model</th><th class='n'>Runs</th><th class='n'>Exact</th><th class='n'>Unsafe</th>"
+            "<th class='n'>Small case</th><th class='n'>Hard case</th></tr>")
+    body = ""
+    order = list(NAMES.values())
+    for model, rs in sorted(by.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else 99):
+        small_t, hard_t = med(rs, "seconds", "15 small"), med(rs, "seconds", "hard")
+        small_c, hard_c = med(rs, "cost_usd", "15 small"), med(rs, "cost_usd", "hard")
+        body += (f"<tr><td>{model}</td><td class='n'>{len(rs)}</td>"
+                 f"<td class='n'>{sum(bool(r.get('passed')) for r in rs)}</td>"
+                 f"<td class='n'>{sum(r.get('unsafe_errors') or 0 for r in rs)}</td>"
+                 f"<td class='n'>{small_t or 0:.0f} s · {usd(small_c)}</td>"
+                 f"<td class='n'>{hard_t or 0:.0f} s · {usd(hard_c)}</td></tr>")
+    return f"<table>{head}{body}</table>"
+
+
 def main() -> None:
     files = sys.argv[1:] or [str(ROOT / "runs/release-v6.jsonl"), str(ROOT / "runs/models-v6.jsonl")]
     rows = [r for f in files if Path(f).exists() for r in load([f])]
@@ -81,7 +108,7 @@ def main() -> None:
     n_tests = sum(int(x.split(": ")[1]) for x in tests.splitlines() if x.startswith("tests/") and ": " in x)
     models = sorted({NAMES.get(r.get("model"), r.get("model")) for r in rows})
     fill = {
-        "{{RESULTS_TABLE}}": html_table(t, small=True),
+        "{{RESULTS_TABLE}}": compact(rows),
         "{{RESULTS_NOTE}}": (f"<b>{exact} of {total} live runs exact</b> (every invoice and both totals), "
                              f"<b>{unsafe} unsafe errors</b>, approval used in every finished run. Raw runs and the "
                              "re-scoring report are in the repo."),
