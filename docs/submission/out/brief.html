@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<title>MSME Close Desk: one-page brief (team Husttlers)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 11mm 12mm; }
+  :root { --ink: #1c2a35; --soft: #5a6b78; --rule: #c9d6e2; --red: #b3261e; --green: #2e7356; }
+  * { box-sizing: border-box; }
+  body { font-family: "Public Sans", system-ui, sans-serif; color: var(--ink); font-size: 8.6pt; line-height: 1.38; margin: 0; }
+  h1 { font-size: 15pt; margin: 0; letter-spacing: -0.01em; }
+  .sub { color: var(--soft); margin: 1mm 0 3mm; }
+  h2 { font-size: 9.4pt; margin: 3mm 0 1mm; padding-bottom: 0.6mm; border-bottom: 1px solid var(--rule); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 7mm; }
+  p { margin: 0 0 1.6mm; }
+  ul { margin: 0 0 1.6mm; padding-left: 4mm; }
+  li { margin: 0 0 0.6mm; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 1.6mm; }
+  th, td { text-align: left; padding: 0.8mm 1.2mm; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-weight: 600; color: var(--soft); font-size: 7.8pt; }
+  td.n, th.n { text-align: right; font-family: "Newsreader", Georgia, serif; font-variant-numeric: tabular-nums; font-size: 9pt; }
+  .big { font-family: "Newsreader", Georgia, serif; font-size: 11pt; font-weight: 600; }
+  .flow { font-size: 8.2pt; }
+  .flow b { font-weight: 600; }
+  .foot { color: var(--soft); font-size: 7.4pt; margin-top: 2mm; }
+</style>
+</head>
+<body>
+<h1>MSME Close Desk: an MSME payment investigator on TrueForge</h1>
+<p class="sub">Team Husttlers · TrueFoundry Forge-a-thon finale · github.com/VirusHacks/true-forge-round-2 (tag <code>finale</code>)</p>
+
+<div class="cols">
+<div>
+<h2>The user and the task</h2>
+<p><b>User:</b> the accounts or tax team of an Indian company closing its books. <b>Task:</b> for every supplier invoice of
+the year, decide whether the deduction is allowed or disallowed under s.37(2)(g) of the Income-tax Act 2025 (formerly
+s.43B(h)): a micro or small supplier must be paid within the agreed days (at most 45) of <i>acceptance</i> under the
+MSMED Act, or the expense is disallowed for the year. The answer is not in the ledger. It is in Udyam certificates
+(category, activity), signed purchase orders and amendments, goods receipts, and objection emails that move the
+acceptance date. Teams read this by hand at year end; mistakes cost tax and statutory interest.</p>
+<p><b>Output:</b> each invoice's status and disallowed amount, the tax effect, the s.16 interest owed to suppliers (a
+memo, never deductible), the held invoices with the document that would resolve each, a tax-audit schedule and a
+payment batch, every figure linked to its file, page or row, and a person approving the action.</p>
+
+<h2>How it works on TrueForge</h2>
+<p class="flow"><b>start_case</b> validates the case (tolerant to spreadsheet edits; bad rows are held, never guessed),
+builds an evidence graph and runs a deterministic first pass → TrueForge <b>subagents</b>, one per flagged supplier in
+parallel, read a budgeted <b>context pack</b> (evidence, draft facts, flags, the supplier's document list and the
+evidence rules) and call <b>record_facts</b>, which refuses any quote not on the cited page, another supplier's
+evidence, or a dropped purchase order → deterministic <b>rules</b> compute every figure (checked against an independent
+oracle) → <b>verify_findings</b> hashes the findings and returns a <b>Generative UI</b> evidence card →
+<b>release_payment_batch</b> waits for a person's <b>tool approval</b> in TrueForge. <b>trace_figure</b> explains any
+figure as a cited chain (evidence → fact → rule → figure).</p>
+<p><b>TrueForge features used:</b> MCP connector with header auth and named-tool approval; parallel subagents;
+ask-user for a missing certificate; Generative UI; a git-backed skill (the evidence rulebook, with the Daytona
+sandbox) on a second agent; a read-only scheduled watch agent; gateway models; sessions API for the benchmark.</p>
+</div>
+
+<div>
+<h2>Test results (live, through TrueForge)</h2>
+<table style="font-size:7.8pt"><tr><th>Model</th><th>Cases</th><th class='n'>Runs</th><th class='n'>Exact</th><th class='n'>Unsafe</th><th class='n'>Median time</th><th class='n'>Median cost</th></tr><tr><td>DeepSeek V4.1 Flash</td><td>small (3 samples + 12 judge edits)</td><td class='n'>24</td><td class='n'>24 of 24</td><td class='n'>0</td><td class='n'>20 s</td><td class='n'>$0.004</td></tr></table>
+<p><b>24 of 24 live runs exact</b> (every invoice and both totals), <b>0 unsafe errors</b>, approval used in every finished run. Raw runs and the re-scoring report are in the repo.</p>
+<p><b>Without the harness:</b> the deterministic first pass alone scores 16.7% on the hard case; a single
+prompt with all documents scored 0–0.2% (or ran out of output). <b>No-model suites:</b> 640 tests, including
+405 random cases where the rules and an independent oracle agree, 10 of 10 planted rule bugs caught, a 33-edit
+break-it suite and a red-team suite.</p>
+
+<h2>Models used</h2>
+<p>Every call goes through TrueForge. Harness runs: DeepSeek V4.1 Flash (all via the TrueFoundry gateway; DeepSeek V4.1 Flash is the default). Earlier versions and baselines: Gemini 3.5 Flash-Lite (free tier), GLM 5.3 Flash, gpt-oss-120b, Claude Sonnet 5.5 (single prompt).</p>
+
+<h2>Known limitations</h2>
+<ul>
+  <li>One review at a time per harness process (the judges' two inputs run one after the other).</li>
+  <li>Text PDFs only; a scanned document is held. Amounts are before GST; one PAN with several GSTINs is not modelled.</li>
+  <li>The s.16 interest is a memo with a stated method (monthly rests, 3 × the RBI bank rate as a case parameter).</li>
+  <li>Actions go to a mock ledger; the app API has no login (the MCP tools need a bearer token).</li>
+  <li>Synthetic data; the legal reading is ours, not a CA's opinion.</li>
+</ul>
+<p class="foot">Reused and declared: our Round 1 work (VirusHacks/forge), TrueForge 0.189.0, open-source libraries; AI coding
+tools Claude Code, Codex and Gemini (Antigravity). All data is synthetic.</p>
+</div>
+</div>
+</body>
+</html>

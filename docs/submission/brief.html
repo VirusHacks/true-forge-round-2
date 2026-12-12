@@ -55,11 +55,12 @@ oracle) → <b>verify_findings</b> hashes the findings and returns a <b>Generati
 figure as a cited chain (evidence → fact → rule → figure).</p>
 <p><b>TrueForge features used:</b> MCP connector with header auth and named-tool approval; parallel subagents;
 ask-user for a missing certificate; Generative UI; a git-backed skill (the evidence rulebook, with the Daytona
-sandbox) on a second agent; a read-only scheduled watch agent; gateway models; sessions API for the benchmark.</p>
+sandbox) on a second agent; a read-only watch agent on a (paused) weekly schedule; gateway models; sessions API for the benchmark.</p>
 </div>
 
 <div>
 <h2>Test results (live, through TrueForge)</h2>
+<p style="color:var(--soft);font-size:7.6pt;margin:0 0 1mm">15 small = 3 samples + 12 judge-style edits; base = 50 suppliers, 1,495 invoices; hard = 30 suppliers, 600 invoices. Exact = every invoice and both totals.</p>
 {{RESULTS_TABLE}}
 <p>{{RESULTS_NOTE}}</p>
 <p><b>Without the harness:</b> the deterministic first pass alone scores {{FLOOR_HARD}} on the hard case; a single
