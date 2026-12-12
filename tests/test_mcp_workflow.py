@@ -139,4 +139,5 @@ def test_the_review_closes_on_release(server):
     h = json.loads(call(server, "verify_findings"))["findings_hash"]
     first = call(server, "release_payment_batch", findings_hash=h)
     assert call(server, "release_payment_batch", findings_hash=h) == first          # idempotent
-    assert call(server, "record_facts", entity_id="V04", facts_json=facts).startswith("Refused: this review is closed")
+    after = call(server, "record_facts", entity_id="V04", facts_json=facts)
+    assert after.startswith("Refused: this review is closed")
