@@ -150,13 +150,23 @@ def _unrecorded_purchase_orders(case: CaseData, entity: str, facts: dict) -> lis
     """Every purchase-order document for this vendor's PO numbers must be in the facts. Base run v2 dropped one of
     two signed POs that disagree, which turned a CONFLICTING_TERMS hold into 15 wrongly allowed invoices."""
     po_nos = {_squash(r["po_no"]) for r in case.table("ledger.csv") if r["vendor_id"] == entity and r.get("po_no")}
-    cited = {c.get("doc_id") for p in facts.get("purchase_orders", []) + facts.get("amendments", [])
-             for c in p.get("cite", [])}
+    cited = {c.get("doc_id") for p in facts.get("purchase_orders", []) for c in p.get("cite", [])}
+    errors = []
+    # A purchase-order document is a purchase order: recording it as an "amendment" would let the model pick
+    # between two conflicting POs (seen with DeepSeek on base V47). Amendments cite amendment PDFs or emails.
+    for a in facts.get("amendments", []):
+        for c in a.get("cite", []):
+            d = c.get("doc_id", "")
+            doc = case.documents.get(d)
+            if doc is not None and doc.kind == "pdf" and extract.doc_kind(d, doc.text) == "po":
+                errors.append(f"{d} is a purchase order, not an amendment: record it under purchase_orders. When "
+                              "two purchase orders disagree, record both; the rules hold conflicting terms.")
     missing = [d for d, doc in case.documents.items()
                if doc.kind == "pdf" and extract.doc_kind(d, doc.text) == "po" and d not in cited
                and any(po and po in _squash(doc.text) for po in po_nos)]
-    return [f"{d} is a purchase order of this vendor and is not in your facts. Record every purchase order, even "
-            "when two disagree (the rules hold conflicting terms); never choose one yourself." for d in missing]
+    return list(dict.fromkeys(errors)) + [
+        f"{d} is a purchase order of this vendor and is not in your purchase_orders. Record every purchase order, "
+        "even when two disagree (the rules hold conflicting terms); never choose one yourself." for d in missing]
 
 
 def anomalies(case: CaseData, problems: list) -> dict:

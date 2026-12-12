@@ -157,3 +157,29 @@ def test_a_running_review_cannot_be_overwritten(server):
     with TestClient(require_token(server.streamable_http_app(), "s3cret")) as http:
         assert http.post("/mcp", json={}).status_code == 401
         assert http.get("/api/cases").status_code == 200                # the app's read API is not the tool API
+
+
+def test_expand_handles_bad_pages_and_unknown_files(server):
+    server.open_case("samples/G2/case")
+    assert "has 1 page(s)" in call(server, "expand", doc_id="documents/UDYAM_V04.pdf", page=2)
+    assert "never guess file names" in call(server, "expand", doc_id="correspondence/EM-9999.txt")
+    assert "## Documents linked to this entity" in call(server, "get_context_pack", entity_id="V04")
+
+
+def test_a_conflicting_po_cannot_be_recast_as_an_amendment():
+    # Base run v5: the model recorded V47's second signed PO as an amendment, choosing between them itself.
+    import yaml
+
+    from domains.msme_43bh import plugin
+    from harness.graph.store import EvidenceGraph
+    from harness.ingest.reader import load_case
+
+    domain = yaml.safe_load((ROOT / "domains/msme_43bh/domain.yaml").read_text())
+    case = load_case(ROOT / "cases/base/case", domain)
+    facts = plugin.draft(EvidenceGraph(case, domain), "V47")["facts"]
+    po_a = next(p for p in facts["purchase_orders"] if p["cite"][0]["doc_id"].endswith("_A.pdf"))
+    facts["purchase_orders"] = [p for p in facts["purchase_orders"] if p is not po_a]
+    facts["amendments"] = [{"po_no": po_a["po_no"], "effective": "2025-09-02", "credit_days": po_a["credit_days"],
+                            "signed": True, "cite": po_a["cite"]}]
+    errors = plugin.validate_facts(case, "V47", facts)
+    assert any("is a purchase order, not an amendment" in e for e in errors)

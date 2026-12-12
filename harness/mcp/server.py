@@ -248,6 +248,8 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                + "\n\n## Flags\n" + "\n".join(f"- {f}" for f in d["flags"] or ["none"])
                + "\n\n## Receipt\n" + _dump({k: v for k, v in pack["receipt"].items() if k != "included"}
                                          | {"included": [i["doc_id"] for i in pack["receipt"]["included"]]})
+               + "\n\n## Documents linked to this entity (the complete list; everything else belongs to others)\n"
+               + "\n".join(f"- {doc}" for doc in run.graph.docs_for_entity(entity_id))
                + "\n\n## Fact schema for record_facts\n" + run.plugin.FACT_SCHEMA)
         run.pack_cache[entity_id] = out
         run.log("get_context_pack", {"entity_id": entity_id}, out, t)
@@ -261,7 +263,10 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             return err
         doc = run.case.documents.get(doc_id)
         if doc is None:
-            return f"No document {doc_id!r} in this case."
+            return (f"No document {doc_id!r} in this case. Use only the doc_ids listed in your context pack "
+                    "under 'Documents linked to this entity'; never guess file names.")
+        if page and not 1 <= page <= len(doc.pages):
+            return f"{doc_id} has {len(doc.pages)} page(s); pages are numbered from 1 (0 means the whole document)."
         text = doc.pages[page - 1] if page else doc.text
         run.log("expand", {"doc_id": doc_id, "page": page}, text, t)
         return text[:12000]
