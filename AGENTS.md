@@ -106,8 +106,8 @@ uv run python -m harness.eval.spend    # inspect gateway token/USD spend across 
 Done (13 Dec): v6 upgrades (evidence rules in every pack, typed `record_facts`, `isError`, lineage graph and
 `trace_figure`), Form MSME-1 as a second approval-gated action (`file_return`), judge simulator (`make rehearse`),
 compaction on the main thread, paused watch schedule, Docker tested end to end, brief and slides built from the runs
-(`docs/submission/build.py`), [JUDGES.md](docs/JUDGES.md) and [DEMO.md](docs/DEMO.md). Live: 102 of 102 runs exact
-across four models (v6) plus the rehearsal set (v7). Auto model routing is `not_supported` on standalone TrueForge.
+(`docs/submission/build.py`), [JUDGES.md](docs/JUDGES.md) and [DEMO.md](docs/DEMO.md). Live: 116 of 116 runs exact
+(v6: four models on every case; v7: 12 random judge inputs). Auto model routing is `not_supported` on standalone TrueForge.
 
 Open:
 1. **Merge and publish (the user decides):** merge `feat/harness-architecture-v5` into `main`, make
