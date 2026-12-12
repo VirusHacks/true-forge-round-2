@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@orbit-valves-and-traders-industries.example
+Date: 2027-02-25
+Subject: Lot against OVA21/001
+
+Hi,
+
+The work billed under OVA21/001 is not acceptable: the service report is incomplete. Please redo the job.
+
+Stores, Acme Components

@@ -16,6 +16,7 @@ import yaml
 
 from ..oracle import expected_answers
 from .base import PLANTED, build_base_card
+from .hard_case import HARD_PLANTED, build_hard_card
 from .overlay import apply_overlay
 from .render import render_case
 
@@ -36,10 +37,11 @@ def write_answers(card_path: Path, out_dir: Path) -> dict:
     return summary
 
 
-def build(card: dict, out_dir: Path, seed: int) -> dict:
+def build(card: dict, out_dir: Path, seed: int, write_card: bool = True) -> dict:
+    """Render ``card`` into ``out_dir/case`` and write the answers. Hand-written cards pass write_card=False."""
     out_dir.mkdir(parents=True, exist_ok=True)
     card_path = out_dir / "card.yaml"
-    if card_path.resolve() != (out_dir / "card.yaml").resolve() or not card_path.exists():
+    if write_card:
         card_path.write_text(yaml.safe_dump(card, sort_keys=False, allow_unicode=True))
     if (out_dir / "case").exists():
         shutil.rmtree(out_dir / "case")
@@ -52,6 +54,7 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("samples")
     sub.add_parser("base")
+    sub.add_parser("hard")
     r = sub.add_parser("render")
     r.add_argument("card")
     r.add_argument("out")
@@ -64,13 +67,20 @@ def main() -> None:
     if args.cmd == "samples":
         for case_dir in sorted((ROOT / "cases/samples").glob("G*")):
             card = yaml.safe_load((case_dir / "card.yaml").read_text())
-            print(case_dir.name, build(card, case_dir, seed=1))
+            print(case_dir.name, build(card, case_dir, seed=1, write_card=False))
     elif args.cmd == "base":
         out = ROOT / "cases/base"
         print("BASE", build(build_base_card(), out, seed=7))
         notes = "\n".join(f"| {k} | {v} |" for k, v in sorted(PLANTED.items()))
         (out / "PLANTED.md").write_text("# Planted hard cases in the base case\n\n| Vendor | Case |\n|---|---|\n"
                                         + notes + "\n")
+    elif args.cmd == "hard":
+        out = ROOT / "cases/hard"
+        card = build_hard_card()
+        print("HARD", build(card, out, seed=11))
+        lines = [f"| {k} | {HARD_PLANTED[k]} | {', '.join(v)} |" for k, v in card["planted"].items()]
+        header = "# Planted situations in the hard case\n\n| Kind | What | Where |\n|---|---|---|\n"
+        (out / "PLANTED.md").write_text(header + "\n".join(lines) + "\n")
     elif args.cmd == "render":
         card = yaml.safe_load(Path(args.card).read_text())
         render_case(card, Path(args.out))

@@ -37,8 +37,12 @@ class EvidenceGraph:
                     continue
                 entity = row[ident.get("entity_column", g["entity_key"])]
                 record = row[ident["record_column"]] if ident.get("record_column") else None
-                flags = re.IGNORECASE if ident.get("ignore_case") else 0
-                pattern = re.compile(rf"(?<![\w/-]){re.escape(value)}(?![\w/-])", flags)
+                flags = re.IGNORECASE if ident.get("ignore_case") or ident.get("loose") else 0
+                if ident.get("loose"):    # "AWI18/001" also matches "AWI18-001" and "AWI18 001"
+                    body = r"[\s/\-_.]*".join(re.escape(p) for p in re.findall(r"[A-Za-z0-9]+", value))
+                else:
+                    body = re.escape(value)
+                pattern = re.compile(rf"(?<![\w/-]){body}(?![\w/-])", flags)
                 index.append((pattern, entity, record, ident["column"]))
         for doc in case.documents.values():
             date = doc.headers.get("Date") if doc.kind == "email" else None

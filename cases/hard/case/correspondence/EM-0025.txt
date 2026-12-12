@@ -1,0 +1,10 @@
+From: sales@ved-plastics-industries.example
+To: accounts@acme-components.example
+Date: 2026-12-27
+Subject: Payment follow-up - invoice VPI03/003
+
+Dear Accounts,
+
+Kindly arrange payment for invoice VPI03/003 at the earliest. Please share the UTR once released.
+
+Regards

@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@saffron-it-services-industries.example
+Date: 2026-10-01
+Subject: SIS27/003 - quality
+
+Hi,
+
+We cannot accept the consignment received against SIS27/003 - 30 pieces are out of drawing. Returning it.
+
+Stores, Acme Components

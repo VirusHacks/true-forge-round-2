@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@kavya-precision-tools.example
+Date: 2026-10-29
+Subject: About Inv no. KPT23 004
+
+Hello,
+
+Inspection of Inv no. KPT23 004 found minor burrs on a few pieces. We are checking with production and will revert.
+
+Thanks

@@ -1,0 +1,10 @@
+From: sales@mehta-fasteners.example
+To: accounts@acme-components.example
+Date: 2026-05-08
+Subject: Dispatch details - invoice MF16/009
+
+Dear Sir,
+
+The material against invoice MF16/009 has been dispatched by road. LR copy attached.
+
+Regards, Logistics

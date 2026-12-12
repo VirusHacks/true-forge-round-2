@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@vikas-forgings.example
+Date: 2027-03-18
+Subject: About VF19-004
+
+Hello,
+
+Reminder: the replacement you sent last year for an older order is still pending GRN. No action on VF19-004.
+
+Thanks

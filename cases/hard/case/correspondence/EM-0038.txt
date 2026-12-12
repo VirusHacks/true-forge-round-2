@@ -1,0 +1,10 @@
+From: sales@royal-industrial-supply-industries.example
+To: accounts@acme-components.example
+Date: 2026-05-06
+Subject: Season's greetings
+
+Dear Partners,
+
+Wishing you and your team a happy festive season.
+
+Warm regards

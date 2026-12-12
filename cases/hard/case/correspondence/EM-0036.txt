@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@orbit-valves-and-traders-industries.example
+Date: 2027-01-27
+Subject: About OVA21/004
+
+Hello,
+
+Could you share the test certificate for OVA21/004? Our auditors asked for it; the goods are already accepted.
+
+Thanks

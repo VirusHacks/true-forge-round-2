@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@sahyadri-logistics.example
+Date: 2026-12-12
+Subject: About SL22-004
+
+Hello,
+
+Reminder: the replacement you sent last year for an older order is still pending GRN. No action on SL22-004.
+
+Thanks

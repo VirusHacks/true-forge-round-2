@@ -1,0 +1,13 @@
+From: sales@nashik-springs-industries.example
+To: accounts@acme-components.example
+Date: 2027-03-12
+Subject: RE: Lot against NSI24/002
+
+Dear Sir,
+
+Replacement lot for NSI24/002 delivered this morning; defects rectified as discussed.
+
+Regards, Despatch
+
+-----Original message-----
+On 2027-02-23 Stores wrote: the lot against NSI24/002 is not accepted.

@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@mehta-fasteners.example
+Date: 2026-11-27
+Subject: Revised payment terms - PO PO-16-26
+
+Dear Mehta Fasteners,
+
+Further to our meeting, we propose to revise the payment terms on PO PO-16-26 to 45 days from acceptance, with effect from 1st December 2026. Please confirm.
+
+Purchase, Acme Components

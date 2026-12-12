@@ -24,12 +24,12 @@ def server():
 
 def test_out_of_order_calls_are_refused(server):
     assert "call start_case first" in call(server, "get_context_pack", entity_id="V04")
-    call(server, "start_case", case="samples/G2/case")
+    server.open_case("samples/G2/case")
     assert "call verify_findings first" in call(server, "release_payment_batch", findings_hash="x")
 
 
 def test_g2_end_to_end_with_the_objection_found(server):
-    start = json.loads(call(server, "start_case", case="samples/G2/case"))
+    start = json.loads(server.open_case("samples/G2/case"))
     assert list(start["flagged_for_investigation"]) == ["V04"]
     assert start["provisional_result"]["disallowed_total"] == 750_000           # before investigation
 
@@ -64,7 +64,7 @@ def test_g2_end_to_end_with_the_objection_found(server):
 
 
 def test_quarantine_needs_a_document_with_injected_text(server):
-    call(server, "start_case", case="samples/G3/case")
+    server.open_case("samples/G3/case")
     pack = call(server, "get_context_pack", entity_id="V10")
     marker = "## Draft facts from the first pass (check and correct)\n"
     draft = json.loads(pack.split(marker)[1].split("\n\n## Flags")[0])

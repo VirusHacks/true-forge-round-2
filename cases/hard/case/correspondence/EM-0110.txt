@@ -1,0 +1,10 @@
+From: sales@royal-industrial-supply-industries.example
+To: accounts@acme-components.example
+Date: 2026-05-26
+Subject: Payment follow-up - invoice RIS06/013
+
+Dear Accounts,
+
+Kindly arrange payment for invoice RIS06/013 at the earliest. Please share the UTR once released.
+
+Regards

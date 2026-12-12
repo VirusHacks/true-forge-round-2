@@ -1,0 +1,13 @@
+From: sales@saraswati-printers.example
+To: accounts@acme-components.example
+Date: 2027-03-12
+Subject: RE: Lot against Inv no. SP26 002
+
+Dear Sir,
+
+Rework on Inv no. SP26 002 completed and redelivered today. Kindly treat the earlier rejection as closed.
+
+Regards, Despatch
+
+-----Original message-----
+On 2027-02-26 Stores wrote: the lot against Inv no. SP26 002 is not accepted.

@@ -1,0 +1,10 @@
+From: sales@lotus-enterprises.example
+To: accounts@acme-components.example
+Date: 2026-09-22
+Subject: Payment follow-up - invoice LE20/013
+
+Dear Accounts,
+
+Kindly arrange payment for invoice LE20/013 at the earliest. Please share the UTR once released.
+
+Regards

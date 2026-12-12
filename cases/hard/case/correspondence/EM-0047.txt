@@ -1,0 +1,10 @@
+From: sales@saffron-it-services-industries.example
+To: accounts@acme-components.example
+Date: 2027-02-22
+Subject: Payment follow-up - invoice SIS27/013
+
+Dear Accounts,
+
+Kindly arrange payment for invoice SIS27/013 at the earliest. Please share the UTR once released.
+
+Regards

@@ -35,7 +35,7 @@ def fmt_rupees(amount: int) -> str:
 
 
 def _write(path: Path, title: str, lines: list[str], hidden: str | None = None) -> None:
-    c = Canvas(str(path), pagesize=A4)
+    c = Canvas(str(path), pagesize=A4, invariant=1)   # reproducible bytes
     width, height = A4
     c.setTitle(title)
     c.setFont("Helvetica-Bold", 14)

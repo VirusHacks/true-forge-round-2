@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@nashik-springs-industries.example
+Date: 2027-02-23
+Subject: NSI24/002 - quality
+
+Hi,
+
+The work billed under NSI24/002 is not acceptable: the service report is incomplete. Please redo the job.
+
+Stores, Acme Components

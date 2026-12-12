@@ -1,0 +1,13 @@
+From: sales@sahyadri-logistics.example
+To: accounts@acme-components.example
+Date: 2027-03-18
+Subject: RE: Lot against SL22-001
+
+Dear Sir,
+
+Re-supplied the full quantity against SL22-001 today; your QC has inspected and cleared it.
+
+Regards, Despatch
+
+-----Original message-----
+On 2027-02-25 Stores wrote: the lot against SL22-001 is not accepted.

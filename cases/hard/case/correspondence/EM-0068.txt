@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@sahyadri-logistics.example
+Date: 2027-02-25
+Subject: Incoming inspection
+
+Hi,
+
+QC has failed the lot against SL22-001. Please arrange to lift the material; we are not taking it into stock.
+
+Stores, Acme Components

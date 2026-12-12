@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@kavya-precision-tools.example
+Date: 2027-02-25
+Subject: Inv no. KPT23 001 - quality
+
+Hi,
+
+QC has failed the lot against Inv no. KPT23 001. Please arrange to lift the material; we are not taking it into stock.
+
+Stores, Acme Components

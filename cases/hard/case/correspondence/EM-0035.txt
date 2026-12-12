@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@coastal-freight.example
+Date: 2026-12-19
+Subject: GRN posted - invoice CF01/016
+
+Hi,
+
+Goods against invoice CF01/016 are received and the GRN is posted. No issues observed.
+
+Stores

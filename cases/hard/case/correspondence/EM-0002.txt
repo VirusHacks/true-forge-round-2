@@ -1,0 +1,10 @@
+From: sales@national-bearings-industries.example
+To: accounts@acme-components.example
+Date: 2026-11-28
+Subject: RE: Revised payment terms - PO PO-15-26
+
+Dear Sir,
+
+Confirmed - we agree to 45 days on PO PO-15-26 from 1st December 2026.
+
+Regards

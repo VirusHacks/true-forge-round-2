@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@nimbus-facility-services.example
+Date: 2026-05-08
+Subject: GRN posted - invoice NFS07/019
+
+Hi,
+
+Goods against invoice NFS07/019 are received and the GRN is posted. No issues observed.
+
+Stores

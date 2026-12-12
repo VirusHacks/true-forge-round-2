@@ -80,16 +80,22 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             return f"Not yet: call {nxt} first (current stage: {run.stage})."
         return None
 
-    @server.tool(annotations=READ_ONLY)
-    def start_case(case: str = "") -> str:
-        """Load and validate the case, build the evidence graph, and run the deterministic first pass.
+    def open_case(case: str) -> str:
+        """Load a case by folder name (used by tests and the /active-case route, never by the model)."""
+        run.active_case = case
+        return start_case()
 
-        Returns the case summary, provisional results, and the entities flagged for investigation.
-        `case` is a folder under the cases root (e.g. "samples/G2/case"); leave empty for the active case.
-        """
+    @server.tool(annotations=READ_ONLY)
+    def start_case() -> str:
+        """Load and validate the case the user loaded, build the evidence graph, and run the deterministic
+        first pass. Returns the case summary, provisional results, and the entities flagged for investigation."""
         t = time.time()
+        case = run.active_case or os.environ.get("MSE_CASE", "")
         run.reset()
-        case_dir = (cases_root / (case or run.active_case or os.environ.get("MSE_CASE", ""))).resolve()
+        run.active_case = case
+        if not case:
+            return "No case is loaded. Ask the user to load a case first."
+        case_dir = (cases_root / case).resolve()
         if cases_root.resolve() not in case_dir.parents and case_dir != cases_root.resolve():
             return "Refused: the case must be inside the cases folder."
         problems = validate_case(case_dir, run.domain_path)
@@ -262,6 +268,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         return JSONResponse({"case": run.active_case, "stage": run.stage,
                              "run_dir": str(run.run_dir) if run.run_dir else None})
 
+    server.open_case = open_case          # for tests and in-process callers
     return server
 
 

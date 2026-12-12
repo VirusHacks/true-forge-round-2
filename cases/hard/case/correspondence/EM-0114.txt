@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@vikas-forgings.example
+Date: 2027-02-25
+Subject: Lot against VF19-001
+
+Hi,
+
+QC has failed the lot against VF19-001. Please arrange to lift the material; we are not taking it into stock.
+
+Stores, Acme Components
