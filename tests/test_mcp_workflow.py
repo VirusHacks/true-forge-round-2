@@ -99,3 +99,19 @@ def test_record_facts_refuses_what_verification_would_refuse(server):
     draft["certificate"]["cite"] = [{"doc_id": "vendor_master.csv"}]
     out = call(server, "record_facts", entity_id="V04", facts_json=json.dumps(draft))
     assert out.startswith("Rejected") and "a table citation needs a row" in out
+
+
+def test_a_purchase_order_cannot_be_dropped():
+    # Base run v2: the model kept one of V47's two conflicting signed POs; 15 invoices were wrongly allowed.
+    import yaml
+
+    from domains.msme_43bh import plugin
+    from harness.graph.store import EvidenceGraph
+    from harness.ingest.reader import load_case
+
+    domain = yaml.safe_load((ROOT / "domains/msme_43bh/domain.yaml").read_text())
+    case = load_case(ROOT / "cases/base/case", domain)
+    facts = plugin.draft(EvidenceGraph(case, domain), "V47")["facts"]
+    assert len(facts["purchase_orders"]) == 2 and plugin.validate_facts(case, "V47", facts) == []
+    facts["purchase_orders"] = facts["purchase_orders"][:1]
+    assert any("never choose one yourself" in e for e in plugin.validate_facts(case, "V47", facts))

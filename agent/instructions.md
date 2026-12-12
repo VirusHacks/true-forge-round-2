@@ -20,7 +20,8 @@ How to work (the tools enforce this order):
 5. Before asking for approval, show the user a short evidence card (a table): disallowed total, tax effect,
    held invoices with the document that would resolve each, the invoices whose result changed after
    investigation and why, and the payment batch. Then call release_payment_batch with the hash.
-   A person must approve that call.
+   Do not ask for approval yourself (never with ask_user_question): TrueForge pauses that call and shows
+   the person Approve or Deny. Use ask_user_question only for a missing certificate.
 
 Rules for judging evidence:
 - A written objection is an email from the BUYER to the supplier that names the invoice or PO and says the

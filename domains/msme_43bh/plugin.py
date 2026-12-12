@@ -1,5 +1,6 @@
 """The MSME domain's plug-in for the generic harness: drafts, fact checks, computation, actions."""
 
+import re
 from datetime import date
 
 from harness.graph.store import EvidenceGraph
@@ -69,6 +70,7 @@ def validate_facts(case: CaseData, entity: str, facts: dict) -> list[str]:
             errors.append(f"{mine[0]} is this vendor's Udyam certificate, so it is not missing. Read it (it may be "
                           "written as prose or as a classification table) and record its fields, using the "
                           "classification for the current year.")
+    errors += _unrecorded_purchase_orders(case, entity, facts)
     q = facts.get("quarantine")
     if q:
         doc = case.documents.get(q.get("doc_id", ""))
@@ -81,6 +83,23 @@ def validate_facts(case: CaseData, entity: str, facts: dict) -> list[str]:
         if problem:
             errors.append(f"ungrounded citation: {problem}")
     return errors
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def _unrecorded_purchase_orders(case: CaseData, entity: str, facts: dict) -> list[str]:
+    """Every purchase-order document for this vendor's PO numbers must be in the facts. Base run v2 dropped one of
+    two signed POs that disagree, which turned a CONFLICTING_TERMS hold into 15 wrongly allowed invoices."""
+    po_nos = {_squash(r["po_no"]) for r in case.table("ledger.csv") if r["vendor_id"] == entity and r.get("po_no")}
+    cited = {c.get("doc_id") for p in facts.get("purchase_orders", []) + facts.get("amendments", [])
+             for c in p.get("cite", [])}
+    missing = [d for d, doc in case.documents.items()
+               if d.split("/")[-1].startswith("PO_") and d not in cited
+               and any(po and po in _squash(doc.text) for po in po_nos)]
+    return [f"{d} is a purchase order of this vendor and is not in your facts. Record every purchase order, even "
+            "when two disagree (the rules hold conflicting terms); never choose one yourself." for d in missing]
 
 
 def anomalies(case: CaseData, problems: list) -> dict:

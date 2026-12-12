@@ -73,3 +73,26 @@ judge edits the files (blank cell, duplicated row, unknown vendor).
 
 This set found a real bug before any judge did: `05/03/2027` typed into `grn.csv` was treated as a missing date
 and the invoice held. CSV dates are now read day first, like the documents.
+
+## Harness v2: speed (12 Dec 2026)
+
+**Where v1's time went (hard, 539 s):** 30 subagents started in parallel at 16 s, but the free Gemini tier queued
+them (about 60 s per model call); then a 150 s tail where `record_facts` accepted a citation that
+`verify_findings` refused, so the main thread respawned one subagent at a time (H11 four times).
+
+**Changes:** `record_facts` runs verify's citation check before accepting; redo all pending vendors at once; one
+subagent per flagged vendor in parallel; the approval must go through `release_payment_batch` (one model asked
+with its own question instead); a guard so no purchase order in the documents can be dropped (one model kept one
+of V47's two conflicting POs: 15 invoices wrongly allowed). Model: a fast paid model through the TrueFoundry
+gateway instead of the free Gemini tier.
+
+**Model choice (G2, one run each, all 100%):** DeepSeek V4.1 Flash 22 s · Claude Haiku 5.5 29 s · GLM 5.3 Flash
+52 s · gpt-oss-120b 97 s (stopped before the approval step). Chosen: **DeepSeek V4.1 Flash**.
+
+| Case | Accuracy | Time | Model calls | Input tokens | v1 time |
+|---|---|---|---|---|---|
+| Base | **100%, 2/2 runs** (final harness), totals exact, approval used | 42–44 s | 31 | 173K | 234 s |
+| Hard | **100%**, 1 run (before the last two guards), totals exact, approval used | 94 s | 122 | 704K | 539 s |
+
+Earlier v2 base runs: 100% but no approval step (fixed); 99% (V47 dropped PO, fixed with the guard).
+Credits: $0.71 in total so far (all v2 runs and model trials: about $0.25).

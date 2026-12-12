@@ -1,6 +1,6 @@
 """Register (or update) the MCP server and the agent in a TrueForge instance. Idempotent.
 
-  python agent/register.py [--model google-gemini/gemini-3-5-flash-lite] [--mcp-url http://127.0.0.1:8765/mcp]
+  python agent/register.py [--model truefoundry/deepseek-v4-1-flash] [--mcp-url http://127.0.0.1:8765/mcp]
 """
 
 import argparse
@@ -36,7 +36,7 @@ def spec(model: str) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="google-gemini/gemini-3-5-flash-lite")
+    ap.add_argument("--model", default="truefoundry/deepseek-v4-1-flash")
     ap.add_argument("--mcp-url", default="http://127.0.0.1:8765/mcp")
     args = ap.parse_args()
     api("PUT", "/api/v1/settings/mcp-servers", {"manifest": {
