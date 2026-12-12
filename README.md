@@ -22,7 +22,8 @@ make demo-check         # go / no-go: services, approval gate, token auth, no-mo
 open http://localhost:3000   # pick or upload a case, press Start review, approve in the session
 ```
 
-Docker (`docker compose up -d --build`, then `docker compose run --rm setup`) is provided but not yet tested.
+With Docker instead (tested 12 Dec: a full G1 review inside the stack, exact):
+`docker compose up -d --build`, then `docker compose run --rm setup`, then open http://localhost:3000.
 
 ## Input card
 
