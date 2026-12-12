@@ -85,11 +85,15 @@ pack:
     joins: [{table: grn.csv, key_column: invoice_no, columns: [received_on]}]
     related: {table: ledger.csv, ref_column: reference, columns: [type, doc_no, date, amount]}
     unreferenced: {table: ledger.csv, where: {type: PAYMENT, reference: ""}, columns: [doc_no, date, amount]}
-  documents:                       # expected kinds, in reading order
-    - {name: Udyam certificate, prefix: UDYAM_, expected: true}
-    - {name: Purchase order, prefix: PO_, expected: true}
-    - {name: PO amendment, prefix: AMD_}
-    - {name: Invoice, prefix: INV_}
+  documents:                       # expected kinds, in reading order (prefix match first, then content_pattern)
+    - {name: Udyam certificate, prefix: UDYAM_,
+       content_pattern: '(?i)udyam registration|UDYAM-[A-Z]{2}-\d{2}-\d{7}', expected: true}
+    - {name: PO amendment, prefix: AMD_,
+       content_pattern: '(?i)amendment\s+no\.?\s*\d+\s+to\s+purchase\s+order'}
+    - {name: Purchase order, prefix: PO_,
+       content_pattern: '(?i)purchase\s+order\s+no\.?', expected: true}
+    - {name: Invoice, prefix: INV_,
+       content_pattern: '(?i)tax\s+invoice|invoice\s+no\.?'}
   communications:
     keywords: [reject, rejected, rejection, defect, defective, short, shortage, damaged, cracks, crack, quality,
                return, accepted, hold, replacement, rectified, removed, tolerance, inspected, rust, qc, failed, lift,

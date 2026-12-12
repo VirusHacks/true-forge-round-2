@@ -62,6 +62,28 @@ class EvidenceGraph:
         rows = self.db.execute("SELECT DISTINCT record FROM links WHERE doc_id=? AND record IS NOT NULL", (doc_id,))
         return {r[0] for r in rows}
 
+    def entities_for_doc(self, doc_id: str) -> list[str]:
+        rows = self.db.execute("SELECT DISTINCT entity FROM links WHERE doc_id=? ORDER BY entity", (doc_id,))
+        return [r[0] for r in rows]
+
+    def shared_docs(self, kind: str | None = "pdf") -> dict[str, list[str]]:
+        """Documents linked to more than one entity (useful to warn against cross-entity bleed)."""
+        sql = ("SELECT l.doc_id, l.entity FROM links l JOIN docs d ON d.doc_id = l.doc_id "
+               + ("WHERE d.kind = ? " if kind else "")
+               + "GROUP BY l.doc_id, l.entity ORDER BY l.doc_id, l.entity")
+        rows = self.db.execute(sql, (kind,) if kind else ())
+        by_doc: dict[str, list[str]] = {}
+        for doc_id, ent in rows:
+            by_doc.setdefault(doc_id, []).append(ent)
+        return {d: ents for d, ents in by_doc.items() if len(ents) > 1}
+
+    def link_reasons(self, entity: str, doc_id: str) -> list[dict]:
+        rows = self.db.execute(
+            "SELECT DISTINCT via, page FROM links WHERE entity=? AND doc_id=? ORDER BY page, via",
+            (entity, doc_id),
+        )
+        return [{"via": r[0], "page": r[1]} for r in rows]
+
     def unlinked_docs(self) -> list[str]:
         rows = self.db.execute("SELECT doc_id FROM docs WHERE doc_id NOT IN (SELECT doc_id FROM links)")
         return [r[0] for r in rows]
@@ -70,4 +92,6 @@ class EvidenceGraph:
         q = lambda sql: self.db.execute(sql).fetchone()[0]  # noqa: E731
         return {"documents": q("SELECT COUNT(*) FROM docs"),
                 "links": q("SELECT COUNT(*) FROM links"),
-                "linked_documents": q("SELECT COUNT(DISTINCT doc_id) FROM links")}
+                "linked_documents": q("SELECT COUNT(DISTINCT doc_id) FROM links"),
+                "unlinked_documents": len(self.unlinked_docs()),
+                "shared_documents": len(self.shared_docs())}

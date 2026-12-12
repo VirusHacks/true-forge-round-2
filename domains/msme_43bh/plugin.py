@@ -112,8 +112,11 @@ def validate_facts(case: CaseData, entity: str, facts: dict, graph: EvidenceGrap
             _check_objection_direction(case, entity, o, errors)
         cites += [c for c in (o.get("cite_raised"), o.get("cite_removed")) if c]
     if not cert.get("present"):
-        mine = [d for d in case.documents if d.split("/")[-1].startswith(f"UDYAM_{entity}")
-                and case.documents[d].text.strip()]          # an unreadable (scanned) certificate may stay absent
+        linked = set(graph.docs_for_entity(entity)) if graph is not None else set(case.documents)
+        mine = [d for d in linked if d in case.documents and case.documents[d].kind == "pdf"
+                and case.documents[d].text.strip()
+                and (d.split("/")[-1].startswith(f"UDYAM_{entity}")
+                     or extract.doc_kind(d, case.documents[d].text) == "certificate")]
         if mine:
             errors.append(f"{mine[0]} is this vendor's Udyam certificate, so it is not missing. Read it (it may be "
                           "written as prose or as a classification table) and record its fields, using the "
@@ -150,7 +153,7 @@ def _unrecorded_purchase_orders(case: CaseData, entity: str, facts: dict) -> lis
     cited = {c.get("doc_id") for p in facts.get("purchase_orders", []) + facts.get("amendments", [])
              for c in p.get("cite", [])}
     missing = [d for d, doc in case.documents.items()
-               if d.split("/")[-1].startswith("PO_") and d not in cited
+               if doc.kind == "pdf" and extract.doc_kind(d, doc.text) == "po" and d not in cited
                and any(po and po in _squash(doc.text) for po in po_nos)]
     return [f"{d} is a purchase order of this vendor and is not in your facts. Record every purchase order, even "
             "when two disagree (the rules hold conflicting terms); never choose one yourself." for d in missing]

@@ -3,6 +3,7 @@
 Everything comes from the evidence graph and the domain's pack spec. No model calls.
 """
 
+import re
 from datetime import date, timedelta
 
 from harness.context.bm25 import BM25, tokens
@@ -74,19 +75,39 @@ def build_pack(graph: EvidenceGraph, domain: dict, entity: str) -> dict:
             out += [f"- {_row_line(r, un['columns'])} [{un['table']} row {r['_row']}]" for r in loose]
     receipt["included"].append({"doc_id": rs["table"], "why": f"{len(in_period)} {rs['label']} in period"})
 
-    # Documents linked to the entity, by expected kind.
+    # Documents linked to the entity, by expected kind (prefix match first, then content_pattern fallback).
     linked = graph.docs_for_entity(entity)
     pdfs = [d for d in linked if case.documents[d].kind != "email"]
+    assigned: dict[str, str] = {}
+    for d in pdfs:
+        fname = d.split("/")[-1]
+        for kind in spec["documents"]:
+            if fname.startswith(kind["prefix"]):
+                assigned[d] = kind["name"]
+                break
+        if d not in assigned:
+            txt = case.documents[d].text
+            for kind in spec["documents"]:
+                pat = kind.get("content_pattern")
+                if pat and re.search(pat, txt):
+                    assigned[d] = kind["name"]
+                    break
+    shared = graph.shared_docs("pdf")
+    entity_shared = {d: shared[d] for d in pdfs if d in shared}
     out.append("## Documents")
     for kind in spec["documents"]:
-        mine = [d for d in pdfs if d.split("/")[-1].startswith(kind["prefix"])]
+        mine = [d for d in pdfs if assigned.get(d) == kind["name"]]
         if not mine and kind.get("expected"):
             receipt["gaps"].append(f"no {kind['name']} found for {entity}")
         for d in mine:
+            others = ", ".join(e for e in entity_shared.get(d, []) if e != entity)
+            tag = f" [SHARED with {others}]" if others else ""
             for page_no, text in enumerate(case.documents[d].pages, 1):
-                out.append(f"### [{d} p{page_no}] {kind['name']}\n{text.strip()}")
+                out.append(f"### [{d} p{page_no}] {kind['name']}{tag}\n{text.strip()}")
             receipt["included"].append({"doc_id": d, "why": kind["name"]})
-    other = [d for d in pdfs if not any(d.split("/")[-1].startswith(k["prefix"]) for k in spec["documents"])]
+    if entity_shared:
+        receipt["shared_documents"] = entity_shared
+    other = [d for d in pdfs if d not in assigned]
     receipt["excluded"] += [{"doc_id": d, "why": "linked, but not a kind this domain reads"} for d in other]
 
     # Communications: ranked by graph edge, time window and keyword BM25.

@@ -113,6 +113,8 @@ PROBES = [
     ("vendor with no invoices",
      lambda c: add_row(c / V, "V09,Ghost Supplier,27AABCG9999Z1Z9,UDYAM-MH-26-0090009,Y,Micro")),
     ("non-PDF file in documents", lambda c: (c / "documents/notes.docx").write_bytes(b"PK\x03\x04junk")),
+    ("renamed Udyam PDF (content-typed)",
+     lambda c: (c / "documents/UDYAM_V01.pdf").rename(c / "documents/V01_cert.pdf")),
 ]
 
 
@@ -156,6 +158,7 @@ EXPECT = {'amount with Indian commas 2,40,000': (180000, {}),
  'email Date in DD/MM/YYYY': (180000, {}),
  'vendor with no invoices': (180000, {}),
  'non-PDF file in documents': (180000, {}),
+ 'renamed Udyam PDF (content-typed)': (180000, {}),
  'ledger header only': (0, {})}
 
 

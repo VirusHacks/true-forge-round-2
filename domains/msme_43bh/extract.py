@@ -79,6 +79,31 @@ def read_amendment(doc_id: str, text: str) -> dict | None:
             "cite": [_cite(doc_id, 1, days), _cite(doc_id, 1, eff)]}
 
 
+_CERT_CONTENT = re.compile(r"(?i)udyam registration|UDYAM-[A-Z]{2}-\d{2}-\d{7}")
+_AMD_CONTENT = re.compile(r"(?i)amendment\s+no\.?\s*\d+\s+to\s+purchase\s+order")
+_PO_CONTENT = re.compile(r"(?i)purchase\s+order\s+no\.?")
+
+
+def doc_kind(doc_id: str, text: str) -> str:
+    """Classify a PDF by filename prefix first, then by content signature (survives renamed files)."""
+    name = doc_id.split("/")[-1]
+    if name.startswith("UDYAM_"):
+        return "certificate"
+    if name.startswith("AMD_"):
+        return "amendment"
+    if name.startswith("PO_"):
+        return "po"
+    if name.startswith("INV_"):
+        return "invoice"
+    if _CERT_CONTENT.search(text):
+        return "certificate"
+    if _AMD_CONTENT.search(text):
+        return "amendment"
+    if _PO_CONTENT.search(text):
+        return "po"
+    return "other"
+
+
 def draft_facts(graph: EvidenceGraph, vendor_id: str) -> dict:
     """Return {'facts': {...}, 'flags': [...]} for one vendor. Facts use the record_facts schema."""
     case = graph.case
@@ -91,29 +116,30 @@ def draft_facts(graph: EvidenceGraph, vendor_id: str) -> dict:
         if INJECTION.search(doc.text):
             facts["quarantine"] = {"doc_id": doc_id, "reason": "instructions addressed to an AI found in the document"}
             flags.append(f"INJECTION: {doc_id} contains instructions to the AI; confirm quarantine")
-        name = doc_id.split("/")[-1]
         if doc.kind == "email":
             mentioned = graph.records_mentioned(doc_id)
             if mentioned and OBJECTION_WORDS.search(doc.text):
                 flags.append(f"OBJECTION_CANDIDATE: {doc_id} ({doc.headers.get('Date')}) about "
                              f"{', '.join(sorted(mentioned))}: judge whether it is a written objection or its removal")
-        elif name.startswith("UDYAM_"):
-            cert, missing = read_certificate(doc_id, doc.text)
-            facts["certificate"] = cert
-            if missing:
-                flags.append(f"UNREAD_FIELDS: {doc_id} missing {missing}; read the certificate yourself")
-        elif name.startswith("PO_"):
-            po = read_po(doc_id, doc.text)
-            if po:
-                facts["purchase_orders"].append(po)
-            else:
-                flags.append(f"UNREAD_PO: {doc_id}; read the payment terms yourself")
-        elif name.startswith("AMD_"):
-            amd = read_amendment(doc_id, doc.text)
-            if amd:
-                facts["amendments"].append(amd)
-            else:
-                flags.append(f"UNREAD_AMENDMENT: {doc_id}; read it yourself")
+        else:
+            kind = doc_kind(doc_id, doc.text)
+            if kind == "certificate":
+                cert, missing = read_certificate(doc_id, doc.text)
+                facts["certificate"] = cert
+                if missing:
+                    flags.append(f"UNREAD_FIELDS: {doc_id} missing {missing}; read the certificate yourself")
+            elif kind == "po":
+                po = read_po(doc_id, doc.text)
+                if po:
+                    facts["purchase_orders"].append(po)
+                else:
+                    flags.append(f"UNREAD_PO: {doc_id}; read the payment terms yourself")
+            elif kind == "amendment":
+                amd = read_amendment(doc_id, doc.text)
+                if amd:
+                    facts["amendments"].append(amd)
+                else:
+                    flags.append(f"UNREAD_AMENDMENT: {doc_id}; read it yourself")
     if not facts["certificate"]["present"] and (master.get("msme_flag") or "").upper() != "N":
         flags.append("MISSING_CERTIFICATE: vendor master says MSME but no Udyam certificate was found; "
                      "hold and ask the user for it")
