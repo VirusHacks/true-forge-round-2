@@ -301,13 +301,26 @@ def statuses(result: dict) -> dict[str, str]:
 
 
 def action_batch(result: dict) -> dict:
-    """Year-end review: pay in-scope invoices that are still unpaid and late, to stop s.16 interest."""
+    """Year-end review action: release unpaid late MSE payments (stopping s.16 interest) and commit the
+    verified s.37(2)(g) / Clause 22 tax-audit disallowance schedule (non-empty even when all late bills are paid)."""
     items = [{"invoice_no": r["invoice_no"], "vendor_id": r["vendor_id"], "amount": r["unpaid_amount"],
               "due_date": r["due_date"]}
              for r in result["invoices"]
              if r["status"] in ("ALLOWED", "PARTLY_DISALLOWED", "DISALLOWED", "CAPITAL")
              and r.get("unpaid_amount") and r.get("msmed_late")]
-    return {"action": "release_payment_batch", "items": items, "total": sum(i["amount"] for i in items)}
+    disallowed_count = sum(1 for r in result["invoices"] if r.get("disallowed_amount"))
+    return {
+        "action": "release_payment_batch",
+        "items": items,
+        "total": sum(i["amount"] for i in items),
+        "tax_audit_schedule": {
+            "section": "Income-tax Act 2025 s.37(2)(g) (Clause 22, Form 3CD)",
+            "disallowed_invoices": disallowed_count,
+            "disallowed_total": result["disallowed_total"],
+            "tax_effect": result["tax_effect"],
+            "s16_interest_memo": result.get("s16_interest_total", 0),
+        },
+    }
 
 
 RESOLVE_WITH = {
@@ -365,4 +378,10 @@ def evidence_card(result: dict, changed: list[dict], batch: dict) -> dict:
                   "resolve_with": RESOLVE_WITH.get(reason, "the missing evidence")}
                  for (v, reason), nos in sorted(held.items())][:15],
         "payment_batch": {"items": len(batch["items"]), "total": format_inr(batch["total"])},
+        "tax_audit_schedule": {
+            "section": (batch.get("tax_audit_schedule") or {}).get("section", "s.37(2)(g)"),
+            "disallowed_invoices": (batch.get("tax_audit_schedule") or {}).get("disallowed_invoices", 0),
+            "disallowed_total": format_inr(result["disallowed_total"]),
+            "tax_effect": format_inr(result["tax_effect"]),
+        },
     }
