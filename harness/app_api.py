@@ -20,6 +20,8 @@ from starlette.responses import FileResponse, JSONResponse
 from harness.ingest.validate import validate_case
 
 MAX_UPLOAD = 50 * 1024 * 1024
+MAX_UNPACKED = 200 * 1024 * 1024     # a ZIP bomb is refused before anything is written
+MAX_FILES = 2000
 
 
 def _case_dirs(cases_root: Path) -> list[Path]:
@@ -62,6 +64,10 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         dest = root / "uploads" / stamp
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as z:
+                infos = z.infolist()
+                if len(infos) > MAX_FILES or sum(i.file_size for i in infos) > MAX_UNPACKED:
+                    return JSONResponse({"error": f"the ZIP holds more than {MAX_FILES} files or "
+                                                  f"{MAX_UNPACKED // 2**20} MB unpacked"}, status_code=400)
                 for name in z.namelist():
                     target = (dest / name).resolve()
                     if dest.resolve() not in target.parents:

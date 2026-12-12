@@ -115,3 +115,28 @@ def test_a_purchase_order_cannot_be_dropped():
     assert len(facts["purchase_orders"]) == 2 and plugin.validate_facts(case, "V47", facts) == []
     facts["purchase_orders"] = facts["purchase_orders"][:1]
     assert any("never choose one yourself" in e for e in plugin.validate_facts(case, "V47", facts))
+
+
+def _draft(server, vendor):
+    pack = call(server, "get_context_pack", entity_id=vendor)
+    return json.loads(pack.split("## Draft facts from the first pass (check and correct)\n")[1].split("\n\n## Flags")[0])
+
+
+def test_another_suppliers_document_is_refused(server):
+    server.open_case("samples/G2/case")
+    facts = _draft(server, "V04")
+    facts["purchase_orders"].append({"po_no": "P-601", "credit_days": 45, "signed": True,
+                                     "cite": [{"doc_id": "documents/PO_P-601.pdf", "page": 1, "quote": "P-601"}]})
+    out = call(server, "record_facts", entity_id="V04", facts_json=json.dumps(facts))
+    assert out.startswith("Rejected") and "belongs to another supplier" in out
+
+
+def test_the_review_closes_on_release(server):
+    server.open_case("samples/G2/case")
+    facts = json.dumps(_draft(server, "V04"))
+    call(server, "record_facts", entity_id="V04", facts_json=facts)
+    call(server, "compute_review")
+    h = json.loads(call(server, "verify_findings"))["findings_hash"]
+    first = call(server, "release_payment_batch", findings_hash=h)
+    assert call(server, "release_payment_batch", findings_hash=h) == first          # idempotent
+    assert call(server, "record_facts", entity_id="V04", facts_json=facts).startswith("Refused: this review is closed")

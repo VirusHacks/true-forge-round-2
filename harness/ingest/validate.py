@@ -3,7 +3,6 @@
 Every problem names the file, the row and what is wrong, so a judge's bad edit gets a clear message.
 """
 
-import csv
 import re
 import sys
 from dataclasses import dataclass
@@ -12,6 +11,7 @@ from pathlib import Path
 import yaml
 
 from harness.fintools.dates import parse_date
+from harness.ingest.normalize import read_table
 
 _ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -26,11 +26,6 @@ class Problem:
     def __str__(self) -> str:
         where = f"{self.file}" + (f" row {self.row}" if self.row else "")
         return f"{where}: {self.message}"
-
-
-def _read_table(path: Path) -> list[dict]:
-    with path.open(newline="", encoding="utf-8-sig") as f:
-        return list(csv.DictReader(f))
 
 
 def _matches(row: dict, where: dict | None) -> bool:
@@ -63,6 +58,12 @@ def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem
         for key in spec.get("config_required", []):
             if key not in cfg:
                 add(spec["config_file"], None, f"missing field '{key}'")
+        for later, earlier in spec.get("config_after", {}).items():   # e.g. as_of after tax_year.end
+            a_val, b_val = cfg.get(later), cfg
+            for part in earlier.split("."):
+                b_val = b_val.get(part) if isinstance(b_val, dict) else None
+            if a_val and b_val and str(a_val) <= str(b_val):
+                add(spec["config_file"], None, f"'{later}' ({a_val}) must be after {earlier} ({b_val})")
         for key, allowed in spec.get("config_enums", {}).items():
             if key in cfg and cfg[key] not in allowed:
                 add(spec["config_file"], None, f"'{key}' must be one of {allowed}, got {cfg[key]!r}")
@@ -77,9 +78,9 @@ def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem
         if not path.exists():
             add(name, None, "missing")
             continue
-        rows = _read_table(path)
+        rows, header, notes = read_table(path, t)
         tables[name] = rows
-        header = list(rows[0].keys()) if rows else path.read_text().splitlines()[0].split(",")
+        problems += [Problem(name, None, note, False) for note in notes]   # reported, never fatal
         missing = [c for c in t["columns"] if c not in header]
         if missing:
             add(name, None, f"missing columns {missing}")
@@ -160,7 +161,7 @@ def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem
         for h in mail.get("headers", []):
             if h not in fields:
                 add(f"correspondence/{f.name}", None, f"missing header '{h}:'")
-        if "Date" in fields and not _ISO.fullmatch(fields["Date"].strip()):
+        if "Date" in fields and not _is_date(fields["Date"]):
             add(f"correspondence/{f.name}", None, f"Date must look like 2027-03-05, got {fields['Date'].strip()!r}")
     return problems
 

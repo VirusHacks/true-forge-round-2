@@ -9,6 +9,7 @@ input:
   config_file: case.yaml
   config_required: [case_id, company, tax_year, mode, as_of, tax_rate]
   config_enums: {mode: [year_end_review, pre_close_plan]}
+  config_after: {as_of: tax_year.end}      # a year-end review is done after the year ends
   required_dirs: [documents, correspondence]
   tables:
     vendor_master.csv:

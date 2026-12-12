@@ -191,13 +191,15 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             return err
         if entity_id not in run.drafts:
             return f"Unknown {entity}: {entity_id!r}."
+        if run.stage == "released":
+            return "Refused: this review is closed (the action was released). Load the case again for a new review."
         try:
             facts = json.loads(facts_json)
         except json.JSONDecodeError as e:
             return f"Rejected: facts_json is not valid JSON ({e})."
         facts["vendor_id"] = entity_id
         facts["source"] = "agent"
-        errors = run.plugin.validate_facts(run.case, entity_id, facts)
+        errors = run.plugin.validate_facts(run.case, entity_id, facts, run.graph)
         if not errors:
             # Run verify_findings' citation check now, on this entity's results, so anything verification would
             # refuse is refused here, to the subagent that can fix it (a late refusal cost a respawn per round).

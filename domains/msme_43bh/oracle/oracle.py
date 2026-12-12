@@ -66,7 +66,7 @@ def expected_answers(card_path: str | Path) -> dict:
     owed = {i["invoice_no"]: i["amount"] for i in invoices}
     for cn in card.get("credit_notes", []):
         if cn["reference"] in owed:
-            owed[cn["reference"]] -= cn["amount"]
+            owed[cn["reference"]] = max(0, owed[cn["reference"]] - cn["amount"])
 
     # Payments: walk them in date order; each pays its named invoice, then the oldest open ones.
     receipts = {no: [] for no in owed}

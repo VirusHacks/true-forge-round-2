@@ -129,7 +129,7 @@ def review(case: Case) -> Review:
     net = {i.no: i.amount for i in invoices}
     for cn in case.credit_notes:
         if cn.reference in net:
-            net[cn.reference] -= cn.amount
+            net[cn.reference] = max(net[cn.reference] - cn.amount, 0)
 
     # Step 5: allocate each vendor's payments (only those known by the as-of date).
     paid_on: dict[str, list[tuple[date, int]]] = {i.no: [] for i in invoices}

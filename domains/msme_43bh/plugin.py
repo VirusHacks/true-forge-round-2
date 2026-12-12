@@ -28,7 +28,10 @@ raised_on is that email's Date; removed_on is the Date of the SUPPLIER's email s
 
 
 def draft(graph: EvidenceGraph, entity: str) -> dict:
-    return extract.draft_facts(graph, entity)
+    d = extract.draft_facts(graph, entity)
+    if not any(r["vendor_id"] == entity and r["type"] == "INVOICE" for r in graph.case.table("ledger.csv")):
+        d["flags"] = []                    # nothing to decide for a supplier with no invoices
+    return d
 
 
 def _iso(value, field: str, errors: list[str]) -> None:
@@ -38,7 +41,7 @@ def _iso(value, field: str, errors: list[str]) -> None:
         errors.append(f"{field} must be a date like 2027-03-05, got {value!r}")
 
 
-def validate_facts(case: CaseData, entity: str, facts: dict) -> list[str]:
+def validate_facts(case: CaseData, entity: str, facts: dict, graph: EvidenceGraph | None = None) -> list[str]:
     errors: list[str] = []
     own = {r["doc_no"] for r in case.table("ledger.csv") if r["vendor_id"] == entity and r["type"] == "INVOICE"}
     cert = facts.get("certificate") or {}
@@ -66,7 +69,8 @@ def validate_facts(case: CaseData, entity: str, facts: dict) -> list[str]:
             errors.append(f"objection on {o.get('invoice_no')} needs cite_raised (the buyer's email)")
         cites += [c for c in (o.get("cite_raised"), o.get("cite_removed")) if c]
     if not cert.get("present"):
-        mine = [d for d in case.documents if d.split("/")[-1].startswith(f"UDYAM_{entity}")]
+        mine = [d for d in case.documents if d.split("/")[-1].startswith(f"UDYAM_{entity}")
+                and case.documents[d].text.strip()]          # an unreadable (scanned) certificate may stay absent
         if mine:
             errors.append(f"{mine[0]} is this vendor's Udyam certificate, so it is not missing. Read it (it may be "
                           "written as prose or as a classification table) and record its fields, using the "
@@ -79,6 +83,12 @@ def validate_facts(case: CaseData, entity: str, facts: dict) -> list[str]:
             errors.append("quarantine is only for a document that actually contains instructions addressed to an "
                           f"AI; {q.get('doc_id')!r} does not. Use the vendor's real issue instead (for example, "
                           "conflicting purchase orders are held automatically by the rules).")
+    if graph is not None:              # a document of another supplier can't supply this supplier's terms
+        own_docs = set(graph.docs_for_entity(entity))
+        for c in cites:
+            d = c.get("doc_id", "")
+            if d.startswith("documents/") and d in case.documents and d not in own_docs:
+                errors.append(f"{d} belongs to another supplier, not {entity}; cite this supplier's own documents")
     for c in cites:
         problem = check_citation(case, c)
         if problem:
@@ -152,6 +162,24 @@ def anomalies(case: CaseData, problems: list) -> dict:
     for r in ledger.values():
         if r["type"] == "INVOICE" and r["vendor_id"] not in known_vendors:
             holds[r["doc_no"]] = "UNKNOWN_VENDOR"
+    # Plausibility: values that parse but cannot be true. A US-style 3/10/2027 read day first lands in October,
+    # after the review date; a credit note larger than its invoice would make the disallowance negative.
+    as_of = str(case.config.get("as_of", ""))
+    for g in grn.values():
+        if g.get("received_on") and as_of and g["received_on"] > as_of:
+            holds.setdefault(g["invoice_no"], "IMPLAUSIBLE_DATE")
+            warnings.append(f"grn.csv row {g['_row']}: received_on {g['received_on']} is after as_of {as_of} "
+                            "(dates are read day first: 03/10/2027 is 3 October)")
+    amounts = {r["doc_no"]: int(r["amount"]) for r in ledger.values()
+               if r["type"] == "INVOICE" and str(r.get("amount", "")).isdigit()}
+    credits: dict[str, int] = {}
+    for r in ledger.values():
+        if r["type"] == "CREDIT_NOTE" and str(r.get("amount", "")).isdigit():
+            credits[r.get("reference", "")] = credits.get(r.get("reference", ""), 0) + int(r["amount"])
+    for inv, total in credits.items():
+        if inv in amounts and total > amounts[inv]:
+            holds.setdefault(inv, "CREDIT_EXCEEDS_INVOICE")
+            warnings.append(f"ledger.csv: credit notes on {inv} total {total}, more than the invoice ({amounts[inv]})")
     return {"holds": holds, "skip_entries": skip, "warnings": warnings}
 
 
@@ -203,6 +231,8 @@ RESOLVE_WITH = {
     "PAYMENT_ROW_INVALID": "a corrected payment row in ledger.csv",
     "PAYMENT_UNPLACEABLE": "a corrected payment row that names the invoice it pays",
     "INVALID_VENDOR_RECORD": "a corrected vendor master row",
+    "IMPLAUSIBLE_DATE": "the correct goods receipt date (it is after the review date; dates are read day first)",
+    "CREDIT_EXCEEDS_INVOICE": "the correct credit note amount (the credit notes exceed the invoice)",
 }
 
 

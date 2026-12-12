@@ -45,6 +45,7 @@ def main() -> None:
     ap.add_argument("--mcp-url", default="http://127.0.0.1:8765/mcp")
     ap.add_argument("--skill-url", help="public GitHub repo with skills/msme-rulebook (turns on the sandbox)")
     ap.add_argument("--skill-ref", default="main")
+    ap.add_argument("--agent", default=AGENT, help="agent name (e.g. msme-review-skills for the sandbox variant)")
     args = ap.parse_args()
     if args.skill_url:
         api("PUT", "/api/v1/settings/skills", {"manifest": {
@@ -57,12 +58,13 @@ def main() -> None:
                        "deterministic rules, verification and a hash-gated payment action."}})
     existing = {a["name"]: a for a in api("GET", "/api/v1/agents").get("data", [])}
     body = {"manifest": spec(args.model, args.skill_url)}
-    if AGENT in existing:
-        api("PUT", f"/api/v1/agents/{existing[AGENT]['id']}", {"description": DESCRIPTION, **body})
-        print(f"updated agent {AGENT} ({args.model})")
+    name = args.agent
+    if name in existing:
+        api("PUT", f"/api/v1/agents/{existing[name]['id']}", {"description": DESCRIPTION, **body})
+        print(f"updated agent {name} ({args.model}{', skill + sandbox' if args.skill_url else ''})")
     else:
-        api("POST", "/api/v1/agents", {"name": AGENT, "description": DESCRIPTION, **body})
-        print(f"created agent {AGENT} ({args.model})")
+        api("POST", "/api/v1/agents", {"name": name, "description": DESCRIPTION, **body})
+        print(f"created agent {name} ({args.model}{', skill + sandbox' if args.skill_url else ''})")
 
 
 if __name__ == "__main__":
