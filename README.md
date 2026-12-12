@@ -6,7 +6,8 @@ s.43B(h)), which depends on paying micro and small suppliers within the MSMED Ac
 in the evidence, not the ledger: Udyam certificates, signed purchase orders and amendments, goods receipts, and
 objection emails that move the acceptance date. The agent investigates that evidence in a TrueForge session,
 deterministic rules compute every rupee (and the s.16 interest owed to suppliers), every figure links to its
-source, and a person approves the payment batch and tax-audit schedule in TrueForge.
+source, and a person approves the payment batch (with the tax-audit schedule) and the Form MSME-1 filing in
+TrueForge.
 
 ## Set up and run (local, tested)
 
@@ -43,6 +44,7 @@ objection email and a PO amendment), [`G3`](cases/samples/G3) (missing and unsaf
 `cases/judge`) and prints the score. Larger suites: `cases/base` (50 suppliers, 1,495 invoices) and `cases/hard`
 (30 suppliers, 600 invoices); see [docs/BENCHMARK.md](docs/BENCHMARK.md) and [docs/EVALUATION.md](docs/EVALUATION.md).
 `make test` runs the no-model suites (rules vs an independent oracle, mutation, break-it, red-team, recovery).
+`make rehearse SEED=n` builds a random normal + hard input the way the rubric tells judges to, runs it and scores it.
 
 ## Models used
 
@@ -56,7 +58,10 @@ is in `runs/*.jsonl`.
 - One review at a time per harness process; the two judge inputs run one after the other.
 - Text PDFs only: a scanned document is held, never read. Amounts are before GST; one PAN with several GSTINs is
   not modelled. The s.16 interest is a memo with a stated method (monthly rests, 3 × the bank rate).
-- The payment release and tax-audit schedule go to a mock ledger (`runs/*/actions.jsonl`); nothing real moves.
+- The payment release, the tax-audit schedule and the MSME-1 filing go to a mock ledger (`runs/*/actions.jsonl`);
+  nothing real moves or is filed.
+- Auto model routing is not available on standalone TrueForge 0.189.0 (it reports `not_supported`); agents use a
+  fixed model.
 - The app API has no login (the MCP tools need a bearer token); TrueForge runs in its local SQLite mode.
 - Synthetic data; the legal reading is ours (see docs/PROBLEM.md), not a CA's opinion.
 
@@ -78,6 +83,8 @@ Codex and Gemini (Antigravity), with every change reviewed and tested.
 | [docs/RUBRIC.md](docs/RUBRIC.md) | How judges build a case and work out the answer |
 | [docs/EVALUATION.md](docs/EVALUATION.md) | Benchmark results, including failures, per harness version |
 | [docs/BENCHMARK.md](docs/BENCHMARK.md) | What we measure, the suites, the tiers and their gates |
+| [docs/JUDGES.md](docs/JUDGES.md) | Each judging criterion, the evidence, and where to see it |
+| [docs/DEMO.md](docs/DEMO.md) | The 12-minute demo runbook and likely questions |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How we work: branches, commits, pull requests |
 
 All data in this repository is synthetic.

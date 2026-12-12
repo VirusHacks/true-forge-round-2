@@ -103,6 +103,11 @@ def main() -> None:
     hard = [r for r in rows if r["case_name"] == "hard"]
     base_run = next((r for r in rows if r["case_name"] == "base" and r.get("passed")), None)
     base = json.loads((Path(base_run["run_dir"]) / "result.json").read_text()) if base_run else {}
+    msme1 = {}
+    if base:
+        from domains.msme_43bh import plugin
+        from harness.ingest.reader import load_case
+        msme1 = plugin.statutory_return(load_case(ROOT / "cases/base/case", yaml.safe_load(domain.read_text())), base)
     tests = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q"], cwd=ROOT,
                            capture_output=True, text=True).stdout
     n_tests = sum(int(x.split(": ")[1]) for x in tests.splitlines() if x.startswith("tests/") and ": " in x)
@@ -123,6 +128,7 @@ def main() -> None:
         "{{BASE_DISALLOWED}}": format_inr(base.get("disallowed_total", 0)),
         "{{BASE_TAX}}": format_inr(base.get("tax_effect", 0)),
         "{{BASE_INTEREST}}": format_inr(base.get("s16_interest_total", 0)),
+        "{{BASE_MSME1}}": str(len(msme1.get("items", []))),
         "{{RESULTS_SLIDE}}": (html_table(t, small=False) + f"<p style='margin-top:4mm'><b>{exact} of {total} live runs "
                               f"exact, {unsafe} unsafe errors.</b> Every model gets the same harness; the model only "
                               "reads evidence, so a cheap model holds the accuracy.</p>"),

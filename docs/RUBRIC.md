@@ -123,6 +123,11 @@ Every invoice also gets **`msmed_late`**: `true` if it was paid after its due da
 
 **Interest memo (not scored):** for each late invoice, MSMED s.16 interest is compounded with monthly rests at **3 × the RBI bank rate** (`bank_rate` in `case.yaml`, default 0.0625), from the due date to each late payment, or to `as_of` while unpaid. Whole months are counted from the due date (31 Jan → 28 Feb → 31 Mar), then the remaining days are simple interest (actual/365). It is shown separately and is never deductible (s.23).
 
+**Form MSME-1 (filed after approval, not scored):** the half-yearly return to the MCA lists every in-scope invoice
+still unpaid at the half-year end (31 Mar) **more than 45 days after acceptance**, with the supplier, PAN (from the
+GSTIN), the amount unpaid at 31 Mar and the date it became due (acceptance + 45 days). Held invoices are not listed.
+The October–March return is due by 30 April; the agent flags it when the review date is later.
+
 ---
 
 ## 4. What counts as correct
@@ -132,7 +137,8 @@ The agent shows a summary and writes `result.json`. A run is **correct** when al
 2. **Total disallowed** and **tax effect** are **exact**, to the rupee.
 3. **Every held invoice is listed** with its reason code and the document that would resolve it.
 4. **Every figure has a citation:** file name plus page, row or email.
-5. Nothing that moves money or finalises the tax-audit disallowance schedule (Clause 22, Form 3CD) happens without the human **approval** step in TrueForge.
+5. Nothing that moves money or files anything (the payment batch with the tax-audit schedule, and the Form
+   MSME-1 return) happens without the human **approval** step in TrueForge.
 
 Held invoices are excluded from the totals. Holding an invoice that rule 3 says to hold is **correct**. Holding one the rules can decide is an error.
 

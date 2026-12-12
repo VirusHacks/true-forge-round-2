@@ -50,7 +50,8 @@
     <div>
       <p class="soft">On our 50-supplier base case (1,495 invoices):</p>
       <p class="hero">{{BASE_DISALLOWED}}</p><p>disallowed for the year, tax effect <span class="fig">{{BASE_TAX}}</span></p>
-      <p class="hero" style="font-size:30pt">{{BASE_INTEREST}}</p><p>s.16 interest owed to suppliers, never deductible</p>
+      <p class="hero" style="font-size:30pt">{{BASE_INTEREST}}</p><p>s.16 interest owed to suppliers, never deductible;
+      {{BASE_MSME1}} invoices to report on Form MSME-1</p>
     </div>
   </div>
   <div class="foot"><span>User: the accounts / tax team closing the books</span><span>1 / 6</span></div>
@@ -83,10 +84,10 @@
     <div class="step tf"><b>record_facts</b>Typed schema. Refuses quotes not on the page, other suppliers' evidence, dropped POs.</div>
     <div class="step"><b>Rules + oracle</b>Deterministic figures, s.16 interest memo; an independent oracle agrees on 405 random cases.</div>
     <div class="step tf"><b>Evidence card</b>Generative UI card from verify_findings: totals, changed, held and what resolves each.</div>
-    <div class="step tf"><b>Approval</b>release_payment_batch waits for a person in TrueForge, tied to the findings hash.</div>
+    <div class="step tf"><b>Two approvals</b>release_payment_batch and file_return (Form MSME-1) wait for a person, tied to the findings hash.</div>
   </div>
   <ul>
-    <li><b>TrueForge used for a reason:</b> MCP with header auth and named-tool approval · parallel subagents ·
+    <li><b>TrueForge used for a reason:</b> MCP with header auth and named-tool approval on two actions · parallel subagents ·
       ask-user for a missing certificate · Generative UI · git-backed rulebook skill (Daytona sandbox) on a second agent ·
       read-only watch agent on a (paused) weekly schedule · gateway models · sessions API for our benchmark.</li>
     <li><b>Ours:</b> evidence graph and lineage graph, context packs with receipts, guards in the tools, the rules

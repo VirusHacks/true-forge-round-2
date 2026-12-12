@@ -41,8 +41,8 @@ MSMED Act, or the expense is disallowed for the year. The answer is not in the l
 (category, activity), signed purchase orders and amendments, goods receipts, and objection emails that move the
 acceptance date. Teams read this by hand at year end; mistakes cost tax and statutory interest.</p>
 <p><b>Output:</b> each invoice's status and disallowed amount, the tax effect, the s.16 interest owed to suppliers (a
-memo, never deductible), the held invoices with the document that would resolve each, a tax-audit schedule and a
-payment batch, every figure linked to its file, page or row, and a person approving the action.</p>
+memo, never deductible), the held invoices with the document that would resolve each, a tax-audit schedule, a
+payment batch and the half-yearly Form MSME-1 return, every figure linked to its file, page or row, and a person approving the action.</p>
 
 <h2>How it works on TrueForge</h2>
 <p class="flow"><b>start_case</b> validates the case (tolerant to spreadsheet edits; bad rows are held, never guessed),
@@ -51,7 +51,7 @@ parallel, read a budgeted <b>context pack</b> (evidence, draft facts, flags, the
 evidence rules) and call <b>record_facts</b>, which refuses any quote not on the cited page, another supplier's
 evidence, or a dropped purchase order → deterministic <b>rules</b> compute every figure (checked against an independent
 oracle) → <b>verify_findings</b> hashes the findings and returns a <b>Generative UI</b> evidence card →
-<b>release_payment_batch</b> waits for a person's <b>tool approval</b> in TrueForge. <b>trace_figure</b> explains any
+<b>release_payment_batch</b> and <b>file_return</b> (Form MSME-1) each wait for a person's <b>tool approval</b> in TrueForge. <b>trace_figure</b> explains any
 figure as a cited chain (evidence → fact → rule → figure).</p>
 <p><b>TrueForge features used:</b> MCP connector with header auth and named-tool approval; parallel subagents;
 ask-user for a missing certificate; Generative UI; a git-backed skill (the evidence rulebook, with the Daytona
