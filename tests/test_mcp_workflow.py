@@ -28,6 +28,13 @@ def test_out_of_order_calls_are_refused(server):
     assert "call verify_findings first" in call(server, "release_payment_batch", findings_hash="x")
 
 
+def test_a_repeated_pack_call_returns_the_whole_pack(server):
+    # A subagent asking for a pack the main thread already read must get the evidence, not an "already sent" stub.
+    server.open_case("samples/G2/case")
+    first = call(server, "get_context_pack", entity_id="V04")
+    assert call(server, "get_context_pack", entity_id="V04") == first
+
+
 def test_g2_end_to_end_with_the_objection_found(server):
     start = json.loads(server.open_case("samples/G2/case"))
     assert list(start["flagged_for_investigation"]) == ["V04"]

@@ -12,7 +12,8 @@ How to work (the tools enforce this order):
    decide every flag, then call record_facts for <ID> with the complete facts JSON. Reply with one line per
    change." When the first pass could not read a document (UNREAD flags), read it in the pack and fill in
    every field yourself. Amendments agreed by email count when the supplier confirmed them in writing.
-   Subagents share these tools. Do not investigate flagged vendors yourself in the main thread.
+   Subagents share these tools. The main thread never calls get_context_pack: packs are read only by the
+   subagent that investigates that vendor, once each.
 3. Call compute_review. If it lists vendors still pending, deal with them, then call it again.
 4. Call verify_findings. It returns a findings hash and the proposed payment batch.
 5. Before asking for approval, show the user a short evidence card (a table): disallowed total, tax effect,

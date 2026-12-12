@@ -48,7 +48,7 @@ class Run:
         self.batch: dict | None = None
         self.run_dir: Path | None = None
         self.anomalies: dict | None = None
-        self.packs_sent: dict[str, int] = {}
+        self.pack_cache: dict[str, str] = {}
 
     active_case: str = ""
 
@@ -149,10 +149,11 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             return err
         if entity_id not in run.drafts:
             return f"Unknown {entity}: {entity_id!r}."
-        if entity_id in run.packs_sent and not refresh:
-            out = (f"The pack for {entity_id} was already delivered in this run ({run.packs_sent[entity_id]} chars). "
-                   "Use the copy you have; call again with refresh=true only if you lost it.")
-            run.log("get_context_pack", {"entity_id": entity_id, "repeat": True}, out, t)
+        # Always return the full pack. A short "already sent" reply looked cheaper, but subagents have their own
+        # context: they got the stub for a pack only the main thread had seen and then fetched it again.
+        if entity_id in run.pack_cache and not refresh:
+            out = run.pack_cache[entity_id]
+            run.log("get_context_pack", {"entity_id": entity_id, "cached": True}, out, t)
             return out
         pack = build_pack(run.graph, run.domain, entity_id)
         d = run.drafts[entity_id]
@@ -161,7 +162,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                + "\n\n## Receipt\n" + _dump({k: v for k, v in pack["receipt"].items() if k != "included"}
                                          | {"included": [i["doc_id"] for i in pack["receipt"]["included"]]})
                + "\n\n## Fact schema for record_facts\n" + run.plugin.FACT_SCHEMA)
-        run.packs_sent[entity_id] = len(out)
+        run.pack_cache[entity_id] = out
         run.log("get_context_pack", {"entity_id": entity_id}, out, t)
         return out
 

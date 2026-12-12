@@ -47,7 +47,8 @@ def run_once(client: TrueForge, agent: str, mcp_base: str, case: str, approve: b
             cm = client.sessions.subscribe_to_turn(session_id=sid, turn_id=turn_id, after_event_id=last,
                                                    request_options={"timeout": 900})
         with cm as stream:
-            if not first:
+            # A stream can also end without a pause (idle timeout); then there is nothing to answer, just listen again.
+            if not first and answers:
                 client.sessions.create_turn_events(session_id=sid, turn_id=turn_id, events=answers)
             first = False
             for event in stream:
