@@ -166,7 +166,10 @@ def build_pack(graph: EvidenceGraph, domain: dict, entity: str) -> dict:
     fixed_chars = len(master_sec) + len(gaps_sec) + 32
     available = max(budget - fixed_chars, 600)
     raw_docs_len = len("## Documents") + sum(len(h) + len(b) + 2 for _, _, h, b, _ in doc_blocks)
-    est_comms_reserve = min(int(available * 0.28), sum(len(case.documents[d].text) + 120 for _, d, _ in scored[:3]))
+    est_comms_reserve = (
+        min(int(available * 0.30), 260 + sum(len(case.documents[d].text) + 160 for _, d, _ in scored[:3]))
+        if scored else 120
+    )
     truncated_docs: list[str] = []
 
     if len(records_sec) + raw_docs_len + est_comms_reserve > available:

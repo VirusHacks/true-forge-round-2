@@ -287,7 +287,16 @@ domains/
 | **Rules** | MSMED s.15/16, s.37(2)(g) | RBI penal-charge and KFS directions | `rules.py` (code) |
 | **Skill text, generator, oracle, rubric** | MSME | Loan charges | domain files |
 
-So for a new domain, about **80% is reused untouched**. The rest is mostly declarative (`domain.yaml`) plus one small rules module. The test of success: building a second domain pack should need **no edits** under `harness/`.
+So for a new domain, about **80% is reused untouched**. The rest is mostly declarative (`domain.yaml`) plus one small rules module. **Proven in `tests/test_domain_generality.py`:** the formal `DomainPlugin` contract (`harness/plugin_api.py`) runs a completely separate **Trade Finance LC Discrepancy (UCP 600)** domain through the full MCP workflow (`start_case` → `get_context_pack` → `record_facts` → `compute_review` → `verify_findings` → `release_payment_batch`) with **zero edits under `harness/`**.
+
+### 12b. Scale, concurrency and crash-recovery architecture (v5)
+
+| Layer | Engineering primitive | Why it matters at scale |
+|---|---|---|
+| **Single-pass ingestion** (`harness/ingest/validate.py`, `reader.py`) | `ingest_case()` parses CSVs, emails, and PDFs (via `ThreadPoolExecutor` for >= 16 PDFs) **once** instead of separately for validation and loading; `CaseData.index()` caches O(1) column indexes | Cuts ingest I/O and `pypdf` CPU in half on 400+ PDF cases and avoids O(N) table scans per entity |
+| **Sub-linear evidence graph** (`harness/graph/store.py`) | Rarest-trigram / bigram inverted prefilter over compact alphanumeric identifier forms + batched `executemany()` SQLite inserts + `links(doc_id)` index + memoized `shared_docs()` | Replaces O(Pages × Identifiers) scans with >97% regex skip rate; proven 100% lossless against brute force (`test_graph_engineering.py`) |
+| **Structured budget packer** (`harness/context/pack.py`) | Priority-ordered section budgeting preserves Master, top Correspondence, and Gaps while applying head+tail excerpting (65% head / 25% tail + `expand()` hint) to oversized PDFs/tables | Prevents large 50-invoice / multi-page-PDF entities from silently truncating objection emails or missing-evidence gaps |
+| **Thread safety & checkpoints** (`harness/state.py`, `harness/mcp/server.py`) | `threading.RLock` around parallel subagent writes; atomic `checkpoint.json` via `os.replace` on every stage transition + `Run.restore()` crash recovery; `GET /api/health` telemetry | Parallel subagents never race on `recorded`/`trace.jsonl`, and a server restart mid-review resumes without losing recorded facts |
 
 **Honest limit:** "only the data changes" holds **within a domain**, across companies, years and cases. A new kind of finance task needs a new domain pack (schema, rules, skill). The harness, tools, context engineering, workflow engine, verifier, actions and eval stay the same. That is the reusable part we can show TrueFoundry, and potentially contribute as an example agent.
 

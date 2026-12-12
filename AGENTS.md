@@ -28,12 +28,14 @@
 
 | Path | Responsibility |
 |---|---|
-| `harness/ingest/` | Tolerant CSV normalization (`normalize.py`, slash-date tracking), column aliasing & validation (`validate.py`), PDF/email reader (`reader.py`) |
-| `harness/graph/store.py` | SQLite evidence graph: entities, documents, chunks, links, `entities_for_doc()`, `shared_docs()`, `link_reasons()`, `stats()` |
-| `harness/context/pack.py` | BM25 + token-budgeted context packs, content-based PDF classification fallback, `[SHARED with ...]` warnings, auditable context receipts |
+| `harness/plugin_api.py` | Formal `DomainPlugin` Protocol, `validate_domain_spec`, `validate_plugin`, and domain-agnostic result/record/batch adapters |
+| `harness/state.py` | Atomic `checkpoint.json` persistence (`os.replace`) and mid-review crash recovery (`Run.restore`) |
+| `harness/ingest/` | Single-pass `ingest_case()` with parallel PDF extraction, lazy O(1) `CaseData.index()`, tolerant CSV normalization (`normalize.py`), column aliasing & validation (`validate.py`) |
+| `harness/graph/store.py` | Rarest-trigram prefiltered SQLite evidence graph (>97% regex skip, 100% lossless), batched inserts, `links(doc_id)` index, `entities_for_doc()`, memoized `shared_docs()`, `link_reasons()`, `stats()` |
+| `harness/context/pack.py` | O(entity) indexed lookups, BM25 + priority-ordered section budget allocation with head+tail excerpting, content-based PDF classification, `[SHARED with ...]` warnings, auditable context receipts |
 | `harness/verify/grounding.py` | Strict verbatim substring quote verification (no bypasses), canonical findings SHA-256 hash |
-| `harness/mcp/server.py` | FastMCP server (`/mcp`, Bearer `$MCP_TOKEN`), stage machine (`start_case` -> `get_context_pack`/`expand`/`record_facts` -> `compute_review` -> `verify_findings` -> `release_payment_batch`), review close on release |
-| `harness/app_api.py` | REST API for Next.js UI: flat & nested ZIP upload (`_raw` staging + UUID), ZIP-bomb/path-traversal protection, normalized invoice counts, document viewer |
+| `harness/mcp/server.py` | Thread-safe (`RLock`) FastMCP server (`/mcp`, Bearer `$MCP_TOKEN`), stage machine, atomic checkpointing, `restore_run`, `timings_ms`, review close on release |
+| `harness/app_api.py` | Domain-agnostic REST API (`GET /api/health`, `/api/cases`, flat & nested ZIP upload, `/api/run`, `/api/doc`, `/api/start-review`) |
 | `harness/fintools/money.py` | Exact rupee arithmetic (`Decimal`, half-up) and MSMED s.16 monthly-compounded interest memo |
 | `harness/eval/` | Headless benchmark runner (`runner.py`), no-AI floor (`first_pass.py`), single-prompt L0 baseline (`single_prompt.py`), gateway spend tracker (`spend.py`) |
 | `domains/msme_43bh/domain.yaml` | Declarative schema: CSV columns + spreadsheet aliases, `content_pattern` PDF classifiers, pack budgets |
@@ -64,7 +66,9 @@ Run `uv run ruff check .` and `uv run pytest -q` after every change.
 | `tests/test_mutation.py` | 10 planted rule bugs caught 10/10 by the independent oracle (proves oracle independence & coverage) |
 | `tests/test_breakit.py` | 40+ judge & spreadsheet mutation probes (US dates, aliases, flat/bad columns, duplicate payments, wrong-vendor refs, post-`as_of` CNs, renamed PDFs, credit > invoice, etc.) |
 | `tests/test_redteam.py` | 17 adversarial trust probes (parenthesis grounding bypass closed, cross-supplier PDF/email blocked, forged supplier objection blocked, same-sender raised+removed blocked, 10 injection phrasings caught with 0 false positives, path traversal blocked) |
-| `tests/test_graph_engineering.py` | Content-based PDF classification, multi-entity `[SHARED with ...]` tagging, auditable `link_reasons()` & `stats()` |
+| `tests/test_domain_generality.py` | End-to-end Trade Finance LC Discrepancy domain on `harness/` with zero harness edits + zero-MSME-leak assertion |
+| `tests/test_scale_and_recovery.py` | Full-ceiling scale test (100 vendors, 2,000 invoices, 700 docs), oversized-pack preservation, concurrent subagent thread safety, crash recovery from `checkpoint.json`, and `/api/health` telemetry |
+| `tests/test_graph_engineering.py` | Content-based PDF classification, multi-entity `[SHARED with ...]` tagging, auditable `link_reasons()`, and 100% lossless brute-force equivalence proof for trigram prefiltering |
 | `tests/test_app_api.py` | Flat ZIP upload, back-to-back upload collision safety, normalized invoice counting |
 | `tests/test_judge_set.py` | End-to-end in-process MCP workflow on `J01–J12` judge cases |
 | `tests/test_agent_spec.py` | TrueForge agent spec validation (`msme-review`, `--with-watch`, `--deferred`) |
