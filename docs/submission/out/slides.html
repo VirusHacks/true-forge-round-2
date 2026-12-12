@@ -50,7 +50,8 @@
     <div>
       <p class="soft">On our 50-supplier base case (1,495 invoices):</p>
       <p class="hero">₹4,09,15,000</p><p>disallowed for the year, tax effect <span class="fig">₹1,02,97,487</span></p>
-      <p class="hero" style="font-size:30pt">₹28,72,856</p><p>s.16 interest owed to suppliers, never deductible</p>
+      <p class="hero" style="font-size:30pt">₹28,72,856</p><p>s.16 interest owed to suppliers, never deductible;
+      29 invoices to report on Form MSME-1</p>
     </div>
   </div>
   <div class="foot"><span>User: the accounts / tax team closing the books</span><span>1 / 6</span></div>
@@ -83,10 +84,10 @@
     <div class="step tf"><b>record_facts</b>Typed schema. Refuses quotes not on the page, other suppliers' evidence, dropped POs.</div>
     <div class="step"><b>Rules + oracle</b>Deterministic figures, s.16 interest memo; an independent oracle agrees on 405 random cases.</div>
     <div class="step tf"><b>Evidence card</b>Generative UI card from verify_findings: totals, changed, held and what resolves each.</div>
-    <div class="step tf"><b>Approval</b>release_payment_batch waits for a person in TrueForge, tied to the findings hash.</div>
+    <div class="step tf"><b>Two approvals</b>release_payment_batch and file_return (Form MSME-1) wait for a person, tied to the findings hash.</div>
   </div>
   <ul>
-    <li><b>TrueForge used for a reason:</b> MCP with header auth and named-tool approval · parallel subagents ·
+    <li><b>TrueForge used for a reason:</b> MCP with header auth and named-tool approval on two actions · parallel subagents ·
       ask-user for a missing certificate · Generative UI · git-backed rulebook skill (Daytona sandbox) on a second agent ·
       read-only watch agent on a (paused) weekly schedule · gateway models · sessions API for our benchmark.</li>
     <li><b>Ours:</b> evidence graph and lineage graph, context packs with receipts, guards in the tools, the rules
@@ -109,7 +110,7 @@
     <ul>
       <li><b>Documents are data:</b> instructions hidden in a PDF or email are quarantined, never followed.</li>
       <li><b>Actions are gated:</b> nothing moves without the findings hash and a person's approval; the review closes after release.</li>
-      <li><b>Tested adversarially:</b> 640 no-model tests: 33 judge and spreadsheet edits, red-team probes,
+      <li><b>Tested adversarially:</b> 663 no-model tests: 33 judge and spreadsheet edits, red-team probes,
         10 of 10 planted rule bugs caught, crash recovery, bearer-token auth.</li>
     </ul>
   </div>
@@ -118,7 +119,7 @@
 
 <section>
   <h2>Results, cost and speed (live, through TrueForge)</h2>
-  <table><tr><th>Model</th><th>Cases</th><th class='n'>Runs</th><th class='n'>Exact</th><th class='n'>Unsafe</th><th class='n'>Median time</th><th class='n'>Median cost</th></tr><tr><td>DeepSeek V4.1 Flash</td><td>15 small</td><td class='n'>45</td><td class='n'>45 of 45</td><td class='n'>0</td><td class='n'>21 s</td><td class='n'>$0.004</td></tr><tr><td>DeepSeek V4.1 Flash</td><td>base</td><td class='n'>3</td><td class='n'>3 of 3</td><td class='n'>0</td><td class='n'>53 s</td><td class='n'>$0.018</td></tr><tr><td>DeepSeek V4.1 Flash</td><td>hard</td><td class='n'>3</td><td class='n'>3 of 3</td><td class='n'>0</td><td class='n'>108 s</td><td class='n'>$0.075</td></tr><tr><td>Claude Haiku 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>15 s</td><td class='n'>$0.010</td></tr><tr><td>Claude Haiku 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>43 s</td><td class='n'>$0.035</td></tr><tr><td>Claude Haiku 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>93 s</td><td class='n'>$0.161</td></tr><tr><td>Claude Sonnet 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>16 s</td><td class='n'>$0.236</td></tr><tr><td>Claude Sonnet 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>38 s</td><td class='n'>$0.595</td></tr><tr><td>Claude Sonnet 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>86 s</td><td class='n'>$2.646</td></tr><tr><td>Claude Opus 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>16 s</td><td class='n'>$0.270</td></tr><tr><td>Claude Opus 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>48 s</td><td class='n'>$1.172</td></tr><tr><td>Claude Opus 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>127 s</td><td class='n'>$5.324</td></tr></table><p style='margin-top:4mm'><b>102 of 102 live runs exact, 0 unsafe errors.</b> Every model gets the same harness; the model only reads evidence, so a cheap model holds the accuracy.</p>
+  <table><tr><th>Model</th><th>Cases</th><th class='n'>Runs</th><th class='n'>Exact</th><th class='n'>Unsafe</th><th class='n'>Median time</th><th class='n'>Median cost</th></tr><tr><td>DeepSeek V4.1 Flash</td><td>15 small</td><td class='n'>47</td><td class='n'>47 of 47</td><td class='n'>0</td><td class='n'>21 s</td><td class='n'>$0.004</td></tr><tr><td>DeepSeek V4.1 Flash</td><td>12 random</td><td class='n'>12</td><td class='n'>12 of 12</td><td class='n'>0</td><td class='n'>22 s</td><td class='n'>$0.008</td></tr><tr><td>DeepSeek V4.1 Flash</td><td>base</td><td class='n'>3</td><td class='n'>3 of 3</td><td class='n'>0</td><td class='n'>53 s</td><td class='n'>$0.018</td></tr><tr><td>DeepSeek V4.1 Flash</td><td>hard</td><td class='n'>3</td><td class='n'>3 of 3</td><td class='n'>0</td><td class='n'>108 s</td><td class='n'>$0.075</td></tr><tr><td>Claude Haiku 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>15 s</td><td class='n'>$0.010</td></tr><tr><td>Claude Haiku 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>43 s</td><td class='n'>$0.035</td></tr><tr><td>Claude Haiku 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>93 s</td><td class='n'>$0.161</td></tr><tr><td>Claude Sonnet 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>16 s</td><td class='n'>$0.236</td></tr><tr><td>Claude Sonnet 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>38 s</td><td class='n'>$0.595</td></tr><tr><td>Claude Sonnet 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>86 s</td><td class='n'>$2.646</td></tr><tr><td>Claude Opus 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>16 s</td><td class='n'>$0.270</td></tr><tr><td>Claude Opus 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>48 s</td><td class='n'>$1.172</td></tr><tr><td>Claude Opus 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>127 s</td><td class='n'>$5.324</td></tr></table><p style='margin-top:4mm'><b>116 of 116 live runs exact, 0 unsafe errors.</b> Every model gets the same harness; the model only reads evidence, so a cheap model holds the accuracy.</p>
   <div class="foot"><span>make testset · make bench-release · python -m harness.eval.report runs/*.jsonl</span><span>5 / 6</span></div>
 </section>
 

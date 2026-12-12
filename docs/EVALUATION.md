@@ -180,3 +180,23 @@ Haiku 5.5 is the fallback (a different provider, slightly faster, still pennies)
 about 70× DeepSeek on the hard case) for no accuracy gain on these suites.
 
 Credits to date: $20.27 of $50 (Opus $11.52, Sonnet $6.60, DeepSeek $1.34, Haiku $0.73, other trials $0.08).
+
+## v7: random judge-style inputs (13 Dec 2026)
+
+`make rehearse SEED=n` builds a normal and a hard input the way RUBRIC.md tells a judge to, with answers from the
+independent oracle (card edits) or the rubric's hold rule (file edits). Seeds 1–6 were run live on DeepSeek V4.1
+Flash with the v7 build (Form MSME-1 as a second approval-gated action). Raw records: `runs/rehearse-v7.jsonl`.
+
+**12 of 12 exact, 0 unsafe errors, both approvals used in all 12** (payment batch and MSME-1 filing). Median 22 s,
+13–28 s each, 42–105K input tokens.
+
+| Inputs | Edits |
+|---|---|
+| Normal (6) | certificate category changed (3); payments split; a PO unsigned and a payment moved; a receipt moved; spreadsheet re-saves (Indian commas, a renamed column) |
+| Hard (6) | objection emails within 15 days, rectified (2) and never rectified (1); a blank receipt date; a duplicated invoice; an invoice booked to an unknown supplier |
+
+Without a model, the simulator's inputs were checked over 20 seeds (`tests/test_rehearse.py`): every invoice of a
+supplier the first pass does not flag matches the answer key, and every miss belongs to a supplier sent to the model.
+
+A final confirmation run on the v7 build was stopped after 2 cases (both exact) to stay within the day's credit
+budget. Credits to date: $20.38 of $50.

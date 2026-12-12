@@ -26,7 +26,8 @@ NAMES = {"truefoundry/deepseek-v4-1-flash": "DeepSeek V4.1 Flash", "truefoundry/
 
 
 def suite(case: str) -> str:
-    return "15 small" if case.split("/")[0] in ("samples", "judge") else case
+    top = case.split("/")[0]
+    return "15 small" if top in ("samples", "judge") else "12 random" if top == "rehearse" else case
 
 
 def table(rows: list[dict]) -> list[dict]:
@@ -35,7 +36,7 @@ def table(rows: list[dict]) -> list[dict]:
         groups[(NAMES.get(r.get("model"), r.get("model") or "?"), suite(r["case_name"]))].append(r)
     out = []
     order = list(NAMES.values())
-    suites = ["15 small", "base", "hard"]
+    suites = ["15 small", "12 random", "base", "hard"]
     for (model, s), rs in sorted(groups.items(), key=lambda kv: (order.index(kv[0][0]) if kv[0][0] in order else 99,
                                                                  suites.index(kv[0][1]) if kv[0][1] in suites else 9)):
         cost = [r["cost_usd"] for r in rs if r.get("cost_usd") is not None]
