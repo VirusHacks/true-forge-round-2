@@ -88,3 +88,14 @@ def test_start_case_again_keeps_the_work(server):
     assert "recorded" in call(server, "record_facts", entity_id="V04", facts_json=json.dumps(draft))
     again = json.loads(call(server, "start_case"))
     assert again["already_started"] is True and again["recorded"] == ["V04"]
+
+
+def test_record_facts_refuses_what_verification_would_refuse(server):
+    # Hard run v1: a table citation without a row passed record_facts and failed verify_findings four times.
+    server.open_case("samples/G2/case")
+    pack = call(server, "get_context_pack", entity_id="V04")
+    marker = "## Draft facts from the first pass (check and correct)\n"
+    draft = json.loads(pack.split(marker)[1].split("\n\n## Flags")[0])
+    draft["certificate"]["cite"] = [{"doc_id": "vendor_master.csv"}]
+    out = call(server, "record_facts", entity_id="V04", facts_json=json.dumps(draft))
+    assert out.startswith("Rejected") and "a table citation needs a row" in out

@@ -18,7 +18,8 @@ def check_citation(case: CaseData, cite: dict) -> str | None:
     if doc_id in case.tables:
         row = cite.get("row")
         if row is None:
-            return f"{doc_id}: a table citation needs a row"
+            example = next((r["_row"] for r in case.tables[doc_id]), "...")
+            return f'{doc_id}: a table citation needs a row, e.g. {{"doc_id": "{doc_id}", "row": "{example}"}}'
         return None if any(r["_row"] == row for r in case.tables[doc_id]) else f"{doc_id}: no row {row!r}"
     doc = case.documents.get(doc_id)
     if doc is None:

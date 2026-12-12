@@ -198,6 +198,15 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         facts["vendor_id"] = entity_id
         facts["source"] = "agent"
         errors = run.plugin.validate_facts(run.case, entity_id, facts)
+        if not errors:
+            # Run verify_findings' citation check now, on this entity's results, so anything verification would
+            # refuse is refused here, to the subagent that can fix it (a late refusal cost a respawn per round).
+            _, trial = run.plugin.compute(run.case, run.facts() | {entity_id: facts}, run.anomalies)
+            for inv in trial["invoices"]:
+                if inv["vendor_id"] == entity_id:
+                    errors += [f"{inv['invoice_no']}: {p}" for c in inv["citations"]
+                               if (p := check_citation(run.case, c)) is not None]
+            errors = list(dict.fromkeys(errors))[:15]
         if errors:
             out = "Rejected; nothing recorded:\n" + "\n".join(f"- {e}" for e in errors)
             run.log("record_facts", {"entity_id": entity_id, "ok": False}, out, t)
@@ -224,7 +233,8 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         pending = [e for e in run.flagged() if e not in run.recorded]
         run.stage = "computed"
         out = _dump({"result": summary, "flagged_not_yet_recorded": pending,
-                     "next": "verify_findings" if not pending else "record facts for the pending entities first"})
+                     "next": "verify_findings" if not pending else
+                     "start one subagent per pending entity, all at once, then call compute_review again"})
         run.log("compute_review", {}, out, t)
         return out
 
