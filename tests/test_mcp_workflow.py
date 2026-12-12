@@ -119,7 +119,8 @@ def test_a_purchase_order_cannot_be_dropped():
 
 def _draft(server, vendor):
     pack = call(server, "get_context_pack", entity_id=vendor)
-    return json.loads(pack.split("## Draft facts from the first pass (check and correct)\n")[1].split("\n\n## Flags")[0])
+    marker = "## Draft facts from the first pass (check and correct)\n"
+    return json.loads(pack.split(marker)[1].split("\n\n## Flags")[0])
 
 
 def test_another_suppliers_document_is_refused(server):
