@@ -20,7 +20,7 @@
 3. **Keep `harness/` 100% domain-agnostic.** Zero MSME strings, tax laws, or `msme_43bh` imports inside `harness/`. Domain specifics belong in `domains/msme_43bh/` and `domain.yaml`.
 4. **Keep `domains/msme_43bh/rules.py` and `domains/msme_43bh/oracle/oracle.py` strictly independent.** Zero shared helper functions or imports between them. Every rule change must be implemented independently in both and verified by `tests/test_oracle_agreement.py` and `tests/test_mutation.py`.
 5. **Never produce a silent wrong figure, negative total, or uncaught crash.** Every data problem or evidence conflict becomes a named hold with a resolution action.
-6. **Follow [CONTRIBUTING.md](CONTRIBUTING.md):** branch from `main` or active feature branch (`feat/prod-hardening-v4`), atomic Conventional Commits (`feat(...)`, `fix(...)`, `docs(...)`, `test(...)`), and pass `uv run ruff check .` + `uv run pytest -q` before every commit.
+6. **Follow [CONTRIBUTING.md](CONTRIBUTING.md):** branch from `main` or active feature branch (`feat/harness-architecture-v5`, stacked on `feat/prod-hardening-v4`), atomic Conventional Commits (`feat(...)`, `fix(...)`, `perf(...)`, `docs(...)`, `test(...)`), and pass `uv run ruff check .` + `uv run pytest -q` (currently **635 tests**) before every commit.
 
 ---
 
@@ -103,7 +103,7 @@ uv run python -m harness.eval.spend    # inspect gateway token/USD spend across 
 
 ## 6. Remaining Pre-Freeze Checklist (Before 16 Dec 2026, 11:00 IST)
 
-1. **Merge & PR:** Review `feat/prod-hardening-v4` commits, push, and open PR into `feat/harness-v1` / `main`.
+1. **Merge & PR:** Review `feat/prod-hardening-v4` and `feat/harness-architecture-v5` commits, push, and open stacked PRs (or one PR from `feat/harness-architecture-v5`) into `feat/harness-v1` / `main`.
 2. **Live TrueForge Re-Registration:** Register updated `msme-review` (plus `--with-watch` for `msme-due-watch`, and benchmark `--deferred` token savings).
 3. **Repeatability & Multi-Model Evaluation (paid runs — user-triggered):**
    - Run `n = 3` on `G1`, `G2`, `G3`, `J01–J12`, `base`, and `hard` on harness v4; record raw JSONL in `runs/` and update [docs/EVALUATION.md](docs/EVALUATION.md).

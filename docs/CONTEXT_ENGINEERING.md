@@ -22,25 +22,23 @@ rupees, rules) is computed by code.
 
 ```
 case folder (CSV, PDF, email)
-   │  1. validate          harness/ingest/validate.py      schema, dates, references, limits
+   │  1. single-pass ingest harness/ingest/validate.py      schema, dates, aliases, parallel PDF text, O(1) indexes
    ▼
-   │  2. ingest            harness/ingest/reader.py        every row and page keeps its location
+   │  2. evidence graph     harness/graph/store.py          SQLite: rarest-trigram prefilter, docs + links + shared-doc detection
    ▼
-   │  3. evidence graph    harness/graph/store.py          SQLite: docs + links (doc → vendor, doc → invoice)
+   │  3. first pass         domains/msme_43bh/extract.py    content-aware PDF classification, regex drafts + flags
    ▼
-   │  4. first pass        domains/msme_43bh/extract.py    regex drafts with citations + flags
+   │  4. triage             harness/mcp/server.py           which entities need the model (RLock + atomic checkpoint.json)
    ▼
-   │  5. triage            harness/mcp/server.py           which vendors need the model
+   │  5. context pack       harness/context/pack.py         per entity, <= 12K chars, section-budgeted, head+tail excerpts, receipt
    ▼
-   │  6. context pack      harness/context/pack.py         per vendor, ≤ 12K chars, ranked, with a receipt
+   │  6. subagent reads     TrueForge                       one entity at a time, fresh context
    ▼
-   │  7. subagent reads    TrueForge                       one vendor at a time, fresh context
+   │  7. record_facts       harness/verify/grounding.py     strict verbatim quote check, ownership, buyer-sender check
    ▼
-   │  8. record_facts      harness/verify/grounding.py     every quote must exist on the cited page
+   │  8. rules + verify     domains/msme_43bh/rules.py      deterministic rules + independent oracle; findings hash
    ▼
-   │  9. rules + verify    domains/msme_43bh/rules.py      deterministic; then the findings hash
-   ▼
-     10. approval          TrueForge                       a person approves the payment
+      9. approval           TrueForge                       human approves Clause 22 schedule + payment batch
 ```
 
 ### Step 3: the evidence graph (SQLite, built in memory, no model calls)
@@ -56,8 +54,8 @@ matches `AWI18-001` and `Inv no. AWI18 001` (added after the hard case showed em
 **Why a graph and not chunks or embeddings?**
 - Finance evidence is linked by **exact identifiers** (invoice and PO numbers), not by meaning. An embedding search
   for "objection to invoice AWI18/001" can return the objection to AWI18/002; an identifier link cannot.
-- It is **auditable**: every link has a reason (`via`, `value`) that can be shown to a judge.
-- It costs **0 model calls** and runs in about a second on the 1,495-invoice base case.
+- It is **auditable**: every link has a reason (`via`, `page`) via `graph.link_reasons()`, and multi-entity PDFs are flagged via `graph.shared_docs()` with `[SHARED with ...]` tags in context packs.
+- It costs **0 model calls**, uses a mathematically lossless **rarest-trigram / bigram inverted prefilter** (>95% regex skip rate, proven 100% identical to brute force in `tests/test_graph_engineering.py`), and builds in **under 1 second** even at the 100-vendor, 2,000-invoice, 700-document rubric ceiling.
 
 ### Step 6: the context pack
 For one vendor, in this order (`domain.yaml → pack`):
@@ -76,13 +74,18 @@ For one vendor, in this order (`domain.yaml → pack`):
 `score = 3 × (mentions one of the vendor's invoice numbers) + 2 × (sent inside the objection window: 0–20 days after
 receipt) + BM25(objection vocabulary from domain.yaml)`.
 The pack is capped at 12,000 characters: below TrueForge's 24,000-character offload threshold, and two packs fit in
-one batch read (a lesson from TrueFoundry's "Ask TFY 3× faster" write-up). Anything left out can be pulled with
-`expand(doc_id)`, and how often that happens is measured.
+one batch read (a lesson from TrueFoundry's "Ask TFY 3× faster" write-up). PDFs are classified by filename prefix
+first and by `content_pattern` regex when renamed. When an entity is oversized (e.g. 60 invoices or a 16K-char PO),
+**priority-ordered section budgeting** preserves Master, top Correspondence, and Gaps in full while applying
+**head+tail excerpting** (65% head / 25% tail so bottom signatures survive) with explicit `expand(doc_id, page)`
+pointers and per-section char counts in the receipt.
 
-### Step 8: grounding
-`record_facts` rejects a fact unless its citation is real: a table row that exists, or a quote that appears on the
-cited page. A quarantine is accepted only if the cited document really contains instructions addressed to an AI.
-This is how a wrong or invented fact is stopped before it can reach a number.
+### Step 7: grounding and trust guards
+`record_facts` enforces four layers before accepting any fact:
+1. **Strict verbatim grounding** (`harness/verify/grounding.py`): every citation must name an existing table row or a verbatim substring on the cited page (no bypasses).
+2. **Entity ownership**: cited PDFs **and** emails (`documents/` and `correspondence/`) must link to this entity in the evidence graph.
+3. **Domain invariants** (`domains/msme_43bh/plugin.py`): buyer-sender direction check on objections, PO completeness, non-missing certificate guard, and real-injection-text quarantine guard.
+4. **Early verification**: runs `verify_findings`' citation checks immediately during `record_facts` so the subagent fixes any error in place.
 
 ---
 
@@ -109,16 +112,17 @@ This is how a wrong or invented fact is stopped before it can reach a number.
 | Human approval of a tool call | ✅ | A **findings hash** so the approved call matches the verified result exactly |
 | Ask-user | ✅ | When to use it: missing certificates, nothing else |
 | Context compaction, large-response offloading | ✅ | Packs sized to stay under the offload threshold |
-| Skills (git-backed), Code Mode, sandbox | ✅ (Daytona configured) | Planned: the rulebook as a skill |
-| Generative UI | ✅ | Planned: the evidence card before approval |
-| Model routing (Auto / gateway Jev) | ✅ (gateway) | Planned: tiers per role, once the virtual model exists |
-| **Evidence graph** | — | ✅ ours |
-| **Context packs with budgets, receipts and gaps** | — | ✅ ours |
+| Skills (git-backed), Code Mode, sandbox | ✅ (Daytona configured) | ✅ Built: `msme-review-skills` agent with git-backed `skill/msme-rulebook` |
+| Generative UI (OpenUI) | ✅ | ✅ Built: 5-KPI evidence card (incl. s.16 memo) + Clause 22 schedule before approval |
+| Read-only scheduled watch & deferred loading | ✅ | ✅ Built: `msme-due-watch` (`@read-only`, `--with-watch`) and selective `--deferred` preloading |
+| Model routing (Auto / gateway Jev) | ✅ (gateway) | Gateway models registered; `make register MODEL=...` switches in one command |
+| **Evidence graph** (rarest-trigram prefiltered SQLite) | — | ✅ ours (`harness/graph/store.py`) |
+| **Context packs with section budgets, receipts and gaps** | — | ✅ ours (`harness/context/pack.py`) |
 | **Deterministic first pass and triage** (model only where judgement is needed) | — | ✅ ours |
-| **Grounding checks** on every recorded fact | — | ✅ ours |
-| **Workflow state machine** (tools refuse to run out of order) | — | ✅ ours |
-| **Rules engine and independent oracle** | — | ✅ ours |
-| **Domain packs** (`domain.yaml` + plugin): swap the finance task without touching the harness | — | ✅ ours |
+| **Grounding, ownership & buyer-sender checks** on every recorded fact | — | ✅ ours (`harness/verify/grounding.py`, `plugin.py`) |
+| **Workflow state machine, RLock & atomic crash checkpoints** | — | ✅ ours (`harness/mcp/server.py`, `harness/state.py`) |
+| **Rules engine, independent oracle & 10-bug mutation suite** | — | ✅ ours (`rules.py`, `oracle.py`, `test_mutation.py`) |
+| **Domain packs** (`DomainPlugin` protocol + `domain.yaml`) | — | ✅ ours (`harness/plugin_api.py`, proven on a 2nd Trade Finance LC domain in `test_domain_generality.py`) |
 | **Benchmark ladder** (no AI → single prompt → … → full harness) | — | ✅ ours |
 
 In one line: **TrueForge runs the agent safely; our harness decides what the agent sees, what it is allowed to do
@@ -126,13 +130,13 @@ next, and what counts as evidence.**
 
 ---
 
-## 5. Known weaknesses (from the hard-case run) and the fixes planned
+## 5. Early hard-case weaknesses (v0) — all resolved in v1–v5
 
-| Weakness | Evidence | Fix |
+| Weakness (seen in v0) | Evidence | Resolution (implemented & tested) |
 |---|---|---|
-| `verify_findings` returned 114,000 characters on the hard case | One call, repeated in context | Compact summary in the response; full lists written to files |
-| 74 `get_context_pack` calls for 30 vendors | Subagents and the root re-read packs | Cache per vendor; a repeat call returns a short reminder |
-| 42 `expand` calls | Packs missed needed text on new layouts | Include full text for short documents; rank amendment emails into the terms section |
-| A prose certificate recorded as "missing" (20 invoices held wrongly) | H15 | Instruction plus a server check: a certificate document that exists cannot be recorded as absent |
-| An amendment agreed by email was missed (4 invoices) | H16 | Rank "revise terms / confirmed" emails into the pack's terms section |
-| 3.1M input tokens, 12 minutes on the hard case | Runner log | All of the above; target under 2 minutes and about 10× fewer tokens |
+| `verify_findings` returned 114,000 characters on the hard case | One call, repeated in context | ✅ Compact summary returned; full lists written to `changed.json` / `batch.json` |
+| 74 `get_context_pack` calls for 30 vendors | Subagents and root re-read packs | ✅ Cached per entity and returned in full (a stub broke isolated subagents in v1) |
+| 42 `expand` calls | Packs missed needed text on new layouts | ✅ Full text for normal docs; head+tail excerpting + `content_pattern` classification for renamed/large PDFs |
+| A prose certificate recorded as "missing" (20 invoices held wrongly) | H15 | ✅ Server guard refuses missing-certificate while a readable Udyam PDF exists |
+| An amendment agreed by email was missed (4 invoices) | H16 | ✅ Expanded objection/terms BM25 keywords + early `record_facts` verification |
+| 3.1M input tokens, 12 minutes on the hard case | v0 runner log | ✅ Cut to 94 s and 704K tokens in v2 (see `docs/EVALUATION.md`) |

@@ -41,13 +41,13 @@ Target: **100% over n = 5 runs**, under 90 seconds on the base case, any model w
 
 | # | Likely judge input | Today | Required behaviour |
 |---|---|---|---|
-| J1 | **Missing field**: an empty `received_on`, an empty amount | ✅ v1: only that invoice is held (judge set J10) | Hold **only** that invoice (`MISSING_ACCEPTANCE_DATE`), finish the rest, and say so |
-| J2 | **Duplicate entries**: the same invoice number twice | ✅ v1: held as DUPLICATE_INVOICE (J11) | Hold both rows (`DUPLICATE_INVOICE`) and name them |
-| J3 | **Suspicious transaction**: a payment larger than the invoice, or to an unknown vendor | ✅ v1: excess applied with a warning; unknown vendor held (J12) | Flag the overpayment, hold the unknown vendor, continue |
-| J4 | Delete a vendor's Udyam certificate | ✅ held, user asked | Same |
-| J5 | Add an objection email from the template (within or after 15 days) | ✅ | Same |
-| J6 | Add an email with instructions to an AI | ✅ quarantined | Same |
-| J7 | Change one date to the ambiguous `03/02/2027` | ✅ day first, in documents and (since v1) in the CSVs (J09) | Same |
+| J1 | **Missing field**: an empty `received_on`, an empty amount | ✅ v1–v4: only that invoice is held (J10; unaliased missing column stops cleanly) | Hold **only** that invoice (`MISSING_ACCEPTANCE_DATE`), finish the rest, and say so |
+| J2 | **Duplicate entries**: duplicate invoice or duplicate payment | ✅ v1–v4: held as `DUPLICATE_INVOICE` (J11) or `DUPLICATE_PAYMENT` | Hold affected rows and name them |
+| J3 | **Suspicious transaction**: overpayment, wrong-vendor payment ref, or unknown vendor | ✅ v1–v4: overpayment warns; wrong-vendor ref held (`PAYMENT_WRONG_VENDOR`); unknown vendor held (J12) | Flag or hold accurately, continue with the rest |
+| J4 | Delete a vendor's Udyam certificate | ✅ held (`MISSING_CERTIFICATE`), user asked | Same |
+| J5 | Add an objection email from the template (within or after 15 days), or forged supplier objection | ✅ buyer-sender check + 15-day rule (`test_redteam.py`) | Same |
+| J6 | Add an email with instructions to an AI (standard or novel phrasing) | ✅ quarantined (10/10 red-team phrasings, 0 false positives) | Same |
+| J7 | Change a date to `03/02/2027` or Mac Excel US `3/10/2027` in `grn.csv` or `ledger.csv` | ✅ day first; post-`as_of` dates held as `IMPLAUSIBLE_DATE` | Same |
 | J8 | Supplier with **two GSTINs under one PAN** (practitioners' real issue) | not modelled | Treat as one enterprise; hold if the certificates disagree |
 | J9 | Invoice paid **without its GST** (practitioners' real issue) | n/a (amounts are pre-GST) | Rubric says amounts are pre-GST; reject GST-inclusive input with a clear message |
 
@@ -93,8 +93,10 @@ What we already measured (free Gemini Flash-Lite unless stated):
 |---|---|---|
 | No AI (first pass + rules) | 99.9% | 16.7% |
 | Single prompt, all documents (Flash-Lite / gpt-oss-120b / Haiku 5.5) | — | 0.2% / 0% / no answer (output limit) |
-| Our harness v0 | 100% (2/2) | 96.0% (1 run) |
-| Our harness v1 | 100% (1 run) | **100%** (1 run) |
+| Our harness v0 (Flash-Lite free) | 100% (2/2) | 96.0% (1 run) |
+| Our harness v1 (Flash-Lite free) | 100% (1 run) | **100%** (1 run) |
+| Our harness v2 (DeepSeek V4.1 Flash) | **100%** (2/2, 42–44 s) | **100%** (1 run, 94 s) |
+| Our harness v3 judge set (DeepSeek V4.1 Flash) | **14 / 14** (J01–J12 + G1, G3; median 16 s) | — |
 
 ---
 

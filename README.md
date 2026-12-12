@@ -1,6 +1,6 @@
 # MSE Liability Investigator
 
-A TrueForge agent that investigates what a company owes its micro and small suppliers. It rebuilds each legal due date from the source documents instead of trusting the ledger. It then computes the year-end tax disallowance under s.37(2)(g) of the Income-tax Act 2025 (formerly s.43B(h)) and prepares an approval-gated payment plan.
+A TrueForge agent built on a **domain-agnostic financial investigation harness** (`harness/`) plus an MSME domain pack (`domains/msme_43bh/`). It rebuilds each legal due date from source PDFs and emails instead of trusting the ledger, computes the year-end tax disallowance under s.37(2)(g) of the Income-tax Act 2025 (formerly s.43B(h)) with an MSMED s.16 interest memo, and gates both the Clause 22 tax-audit schedule and payment batch behind TrueForge human approval. Verified by **635 automated tests** (oracle agreement, 10-bug mutation suite, adversarial red-team trust probes, second-domain generality on Trade Finance LCs, ceiling-scale graph & pack stress tests, concurrency, and crash recovery).
 
 ## Run it
 

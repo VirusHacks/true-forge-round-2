@@ -37,8 +37,9 @@ Everyone with collaborator access works on **branches in this repository**. That
 
 ## Rules that matter for this project
 
-- **The rubric is the contract.** A change to the rules goes into `docs/PROBLEM.md` and `docs/RUBRIC.md` first, with a line in the change log, then into `engine/` **and** `eval/oracle.py`.
-- **`engine/` and `eval/oracle.py` never share code.** The oracle is the independent check on the engine.
+- **The rubric is the contract.** A change to the rules goes into `docs/PROBLEM.md` and `docs/RUBRIC.md` first, then independently into `domains/msme_43bh/rules.py` **and** `domains/msme_43bh/oracle/oracle.py`.
+- **`rules.py` and `oracle/oracle.py` never share code.** The oracle is the independent check on the engine (verified by `tests/test_mutation.py`).
+- **Keep `harness/` domain-agnostic.** Never hardcode domain field names inside `harness/`; verify with `tests/test_domain_generality.py`.
 - **No secrets.** Keys go in `.env`, which is gitignored. Update `.env.example` when you add a setting.
 - **Synthetic data only.** No real company, supplier or person data.
 - **Claim only what fires.** If a TrueForge feature is mentioned in docs or slides, link the session where it fired in `docs/JUDGES.md`.

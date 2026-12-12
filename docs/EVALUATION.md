@@ -108,3 +108,19 @@ Raw records: `runs/bench-v3-judge.jsonl`.
 
 One run each: this shows breadth, not repeatability. Next: n = 3 on the cases we expect judges to build.
 Credits to date: $0.83.
+
+## v4 & v5: production hardening, red-team, generality and scale (12 Dec 2026 — no-model verification)
+
+No additional paid model calls were run during v4/v5 hardening (total gateway spend remains $0.83). Every invariant
+below is verified deterministically in CI (**635 / 635 tests passing**, `uv run ruff check .` clean):
+
+| Verification suite | Result | What it proves |
+|---|---|---|
+| Oracle agreement (`tests/test_oracle_agreement.py`) | **405 / 405** | `rules.py` and zero-shared-code `oracle.py` agree across randomized cards + post-`as_of` CN & same-date amendment edges |
+| Oracle mutation (`tests/test_mutation.py`) | **10 / 10 bugs caught** | 10 planted legal/arithmetic rule bugs are each caught by the independent oracle |
+| Red-team trust (`tests/test_redteam.py`) | **17 / 17** | Parenthesis grounding bypass closed, cross-supplier PDF/email blocked, forged supplier objection & same-sender raise+remove blocked, 10/10 injection phrasings caught (0 false positives on G1/G2/base/hard), path traversal blocked |
+| Break-it & judge anomalies (`tests/test_breakit.py`, `tests/test_app_api.py`) | **40+ probes passing** | Column aliases, clean stop on missing unaliased column, flat ZIP upload, US slash dates in GRN & ledger, duplicate payments, wrong-vendor refs, renamed PDFs, credit > invoice |
+| Domain generality (`tests/test_domain_generality.py`) | **3 / 3** | Formal `DomainPlugin` contract runs a second domain (**Trade Finance LC Discrepancy, UCP 600**) end-to-end through `harness/` with zero harness edits and zero MSME leaks |
+| Graph exactness & ceiling scale (`tests/test_graph_engineering.py`, `tests/test_scale_and_recovery.py`) | **9 / 9** | Rarest-trigram prefilter matches brute-force graph 100% across G1–G3 and `base` (>95% skip); 100 vendors / 2,000 invoices / 700 docs builds sub-second (>97% skip); oversized 60-invoice + 16K-char PO pack preserves signatures, objection email & Gaps; parallel subagent `record_facts` thread-safe; mid-review server restart restores cleanly from `checkpoint.json` |
+
+**Next (live model runs, user-triggered):** `n = 3` repeatability on `G1–G3`, `J01–J12`, `base`, and `hard` on v5, a 3-model comparison table (DeepSeek V4.1 Flash, Claude Haiku 5.5, GLM 5.3 Flash), and a held-out `hard-2` set.
