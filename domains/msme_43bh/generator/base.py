@@ -128,7 +128,8 @@ def build_base_card(seed: int = 7) -> dict:
             inv = {"invoice_no": inv_no, "vendor": v["id"], "date": received,
                    "amount": rng.randint(10, 800) * 1000, "po_no": po["po_no"], "received_on": received}
             if v["id"] == "V12":                                   # straddle the ambiguous date
-                inv["received_on"] = inv["date"] = date(2027, 2, 4) + timedelta(days=k % 20)
+                received = date(2027, 2, 4) + timedelta(days=k % 20)
+                inv["received_on"] = inv["date"] = received
             invoices.append(inv)
             due = received + timedelta(days=min(days, 45))
             if received > date(2027, 3, 20) and rng.random() < 0.4:

@@ -107,7 +107,7 @@ REMOVALS = [
     "Replacement lot for {ref} delivered this morning; defects rectified as discussed.",
 ]
 DECOYS = [
-    "Inspection of {ref} found minor burrs on a few pieces. We are checking with production and will revert.",
+    "Inspection of {ref} found minor burrs on a few pieces, within tolerance. Material accepted; no action needed.",
     "Good news - no rejection this time on {ref}, quality is fine. Please send the next lot on schedule.",
     "Reminder: the replacement you sent last year for an older order is still pending GRN. No action on {ref}.",
     "Could you share the test certificate for {ref}? Our auditors asked for it; the goods are already accepted.",

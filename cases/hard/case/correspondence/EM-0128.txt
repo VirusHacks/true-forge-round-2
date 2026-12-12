@@ -5,6 +5,6 @@ Subject: About NM25-004
 
 Hello,
 
-Inspection of NM25-004 found minor burrs on a few pieces. We are checking with production and will revert.
+Inspection of NM25-004 found minor burrs on a few pieces, within tolerance. Material accepted; no action needed.
 
 Thanks
