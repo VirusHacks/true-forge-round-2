@@ -1,4 +1,4 @@
-.PHONY: setup test lint samples base case score mcp register run trueforge web up demo-check bench-smoke bench-regression bench-release bench-models report testset configure
+.PHONY: setup test lint samples base case score mcp register run trueforge web up demo-check bench-smoke bench-regression bench-release bench-models report testset configure rehearse
 
 setup:   ## install dependencies (Python into .venv, the web app's node_modules)
 	uv sync --all-extras && cd web && npm install --silent
@@ -73,3 +73,8 @@ testset:          ## the test set: 15 cases with expected answers, run live by t
 configure:        ## once TrueForge and the harness are running: model provider (TFY_API_KEY), MCP server, agents
 	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m agent.setup_trueforge && \
 	uv run python -m agent.register --with-watch
+
+rehearse:         ## judge simulator: a random normal + hard input (SEED=n), run live and scored, e.g. make rehearse SEED=7
+	uv run python -m domains.msme_43bh.generator rehearse --seed $(SEED) && \
+	$(BENCH) rehearse/s$(SEED)/S$(SEED)N:1 rehearse/s$(SEED)/S$(SEED)H:1 --out runs/rehearse-$(STAMP).jsonl && \
+	uv run python -m harness.eval.report runs/rehearse-$(STAMP).jsonl

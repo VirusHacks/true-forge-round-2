@@ -15,10 +15,10 @@ CASES = sorted(p.name for p in (ROOT / "cases/judge").glob("J*"))
 NEEDS_THE_MODEL = {"J05"}          # an objection email: the first pass flags it, the model must judge it
 
 
-def _floor(case: str) -> tuple[dict, dict]:
+def _floor_in(cases_root: Path, case_rel: str) -> tuple[dict, dict]:
     """start_case, keep every first-pass draft as it is, compute and verify: what the harness does with no model."""
-    server = build_server(ROOT / "domains/msme_43bh/domain.yaml", ROOT / "cases")
-    start = json.loads(server.open_case(f"judge/{case}/case"))
+    server = build_server(ROOT / "domains/msme_43bh/domain.yaml", cases_root)
+    start = json.loads(server.open_case(f"{case_rel}/case"))
 
     def call(name, **args):
         return "".join(getattr(c, "text", "") for c in asyncio.run(server.call_tool(name, args)).content)
@@ -28,10 +28,12 @@ def _floor(case: str) -> tuple[dict, dict]:
         draft = pack.split("## Draft facts from the first pass (check and correct)\n")[1].split("\n\n## Flags")[0]
         assert not call("record_facts", entity_id=vid, facts_json=draft).startswith("Rejected")
     call("compute_review")
-    call("verify_findings")
-    run_dir = max((ROOT / "runs").glob(f"{case}-*"), key=lambda p: p.stat().st_mtime)
-    result = json.loads((run_dir / "result.json").read_text())
-    return start, result
+    verified = json.loads(call("verify_findings"))
+    return start, json.loads(Path(verified["result_file"]).read_text())
+
+
+def _floor(case: str) -> tuple[dict, dict]:
+    return _floor_in(ROOT / "cases", f"judge/{case}")
 
 
 def test_the_set_exists():

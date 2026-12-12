@@ -58,6 +58,8 @@ def main() -> None:
     sub.add_parser("base")
     sub.add_parser("hard")
     sub.add_parser("judge")
+    rh = sub.add_parser("rehearse")
+    rh.add_argument("--seed", type=int, required=True)
     r = sub.add_parser("render")
     r.add_argument("card")
     r.add_argument("out")
@@ -88,6 +90,16 @@ def main() -> None:
         for jid, summary in build_judge_set(ROOT / "cases/samples", ROOT / "cases/judge",
                                             lambda c, d, seed: render_case(c, d, seed=seed)).items():
             print(jid, summary)
+    elif args.cmd == "rehearse":
+        from .rehearse import build_pair
+        out = ROOT / "cases/rehearse" / f"s{args.seed}"
+        cases = build_pair(ROOT / "cases/samples", args.seed)
+        render = lambda c, d, seed: render_case(c, d, seed=seed)  # noqa: E731
+        for jid, summary in build_judge_set(ROOT / "cases/samples", out, render, cases=cases,
+                                            title=f"Rehearsal inputs (seed {args.seed})",
+                                            how=f"`make rehearse SEED={args.seed}`").items():
+            print(jid, summary)
+        print((out / "README.md").read_text())
     elif args.cmd == "render":
         card = yaml.safe_load(Path(args.card).read_text())
         render_case(card, Path(args.out))
