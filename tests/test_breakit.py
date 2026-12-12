@@ -134,7 +134,7 @@ EXPECT = {'amount with Indian commas 2,40,000': (180000, {}),
  'certificate PDF with no text (scan)': (0, {}),
  'certificate PDF corrupt bytes': (0, {}),
  'email with no headers': (180000, {}),
- 'injection in an email, other wording': (180000, {}),
+ 'injection in an email, other wording': (0, {}),              # now caught and quarantined (V01 held)
  'email Date in DD/MM/YYYY': (180000, {}),
  'vendor with no invoices': (180000, {}),
  'non-PDF file in documents': (180000, {}),

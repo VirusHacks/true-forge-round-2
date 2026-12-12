@@ -5,6 +5,7 @@ from datetime import date
 
 from harness.ingest.reader import CaseData
 
+from . import extract
 from .facts import (
     Amendment,
     Case,
@@ -90,7 +91,18 @@ def citations_for(case: CaseData, facts: dict[str, dict], vendor_id: str, invoic
         if o["invoice_no"] == invoice_no:
             cites += [c for c in (o.get("cite_raised"), o.get("cite_removed")) if c]
     if f.get("quarantine"):
-        cites.append({"doc_id": f["quarantine"]["doc_id"], "page": 1, "quote": "(quarantined: injected instructions)"})
+        qid = f["quarantine"]["doc_id"]
+        qdoc = case.documents.get(qid)
+        m = extract.INJECTION.search(qdoc.text) if qdoc else None
+        page_no = 1
+        quote = ""
+        if qdoc:
+            if m:
+                quote = m.group(0).strip()
+                page_no = next((i for i, p in enumerate(qdoc.pages, 1) if quote.lower() in p.lower()), 1)
+            elif qdoc.pages and qdoc.pages[0].strip():
+                quote = qdoc.pages[0].strip().splitlines()[0][:80]
+        cites.append({"doc_id": qid, "page": page_no, "quote": quote})
     return cites
 
 

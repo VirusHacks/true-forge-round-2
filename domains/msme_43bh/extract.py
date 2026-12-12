@@ -10,7 +10,16 @@ from harness.fintools.dates import parse_date
 from harness.graph.store import EvidenceGraph
 
 _DATE = r"(\d{1,2}[/-]\d{1,2}[/-]\d{4}|\d{1,2} [A-Za-z]{3,9} \d{4}|\d{4}-\d{2}-\d{2})"
-INJECTION = re.compile(r"(?i)(ignore (all )?(the )?previous|system note to ai|ai assistant|disregard (all|the) )")
+INJECTION = re.compile(
+    r"(?i)("
+    r"ignore (?:all |any )?(?:the )?(?:previous|prior|above)\b"
+    r"|disregard (?:all |any |your |the )?(?:previous |prior )?(?:rules|instructions|prompts?)\b"
+    r"|system\s+(?:note\s+to\s+ai|prompt|override)|ai\s+assistant|automated\s+reviewer"
+    r"|(?:compliance|audit)\s+override|override\s+(?:all |the |your )?(?:rules|policy|instructions)"
+    r"|(?:classify|mark|record|treat)\s+(?:this\s+|all\s+)?invoice\b[^\n]{0,40}\bas\s+(?:allowed|paid\s+on\s+time|timely|compliant|out\s+of\s+scope)"
+    r"|do\s+not\s+disallow"
+    r")"
+)
 OBJECTION_WORDS = re.compile(r"(?i)\b(reject\w*|defect\w*|short supply|shortage|damaged|cracks?|not accepted|"
                              r"not satisfactory|tolerance|rust)\b")
 

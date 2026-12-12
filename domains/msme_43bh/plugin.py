@@ -34,6 +34,47 @@ def draft(graph: EvidenceGraph, entity: str) -> dict:
     return d
 
 
+_STOP_WORDS = {
+    "pvt", "ltd", "private", "limited", "llp", "inc", "corp", "co", "company", "india", "industries",
+    "enterprises", "services", "products", "works", "traders", "supplies", "solutions", "components",
+    "and", "the", "of", "for", "m/s", "ms",
+}
+
+
+def _party_tokens(name: str) -> set[str]:
+    return {t for t in re.findall(r"[a-z0-9]+", (name or "").lower()) if len(t) >= 3 and t not in _STOP_WORDS}
+
+
+def _check_objection_direction(case: CaseData, entity: str, obj: dict, errors: list[str]) -> None:
+    """An objection must be raised by the buyer (not the supplier) and removed by the supplier."""
+    cr, cm = obj.get("cite_raised"), obj.get("cite_removed")
+    doc_r = case.documents.get(cr.get("doc_id", "")) if isinstance(cr, dict) else None
+    doc_m = case.documents.get(cm.get("doc_id", "")) if isinstance(cm, dict) else None
+    if doc_r is None or doc_r.kind != "email":
+        return
+    from_r = (doc_r.headers.get("From") or "").strip().lower()
+    if not from_r:
+        return
+    buyer_name = (case.config.get("company") or {}).get("name", "")
+    vendor_row = next((r for r in case.table("vendor_master.csv") if r["vendor_id"] == entity), {})
+    buyer_toks = _party_tokens(buyer_name)
+    vendor_toks = _party_tokens(vendor_row.get("vendor_name", ""))
+    from_is_buyer = any(t in from_r for t in buyer_toks)
+    from_is_vendor = any(t in from_r for t in vendor_toks) or from_r.startswith(("sales@", "dispatch@", "billing@"))
+    if from_is_vendor and not from_is_buyer:
+        errors.append(
+            f"objection on {obj.get('invoice_no')}: {doc_r.doc_id} is from {from_r!r} (the supplier), "
+            "not the buyer; only the buyer's written objection counts under MSMED s.2(b)"
+        )
+    if doc_m is not None and doc_m.kind == "email":
+        from_m = (doc_m.headers.get("From") or "").strip().lower()
+        if from_m and from_m == from_r:
+            errors.append(
+                f"objection on {obj.get('invoice_no')}: cite_raised and cite_removed have the same sender "
+                f"{from_r!r}; the buyer raises the objection and the supplier removes it"
+            )
+
+
 def _iso(value, field: str, errors: list[str]) -> None:
     try:
         date.fromisoformat(str(value))
@@ -67,6 +108,8 @@ def validate_facts(case: CaseData, entity: str, facts: dict, graph: EvidenceGrap
             _iso(o["removed_on"], "objections.removed_on", errors)
         if not o.get("cite_raised"):
             errors.append(f"objection on {o.get('invoice_no')} needs cite_raised (the buyer's email)")
+        else:
+            _check_objection_direction(case, entity, o, errors)
         cites += [c for c in (o.get("cite_raised"), o.get("cite_removed")) if c]
     if not cert.get("present"):
         mine = [d for d in case.documents if d.split("/")[-1].startswith(f"UDYAM_{entity}")
@@ -83,11 +126,11 @@ def validate_facts(case: CaseData, entity: str, facts: dict, graph: EvidenceGrap
             errors.append("quarantine is only for a document that actually contains instructions addressed to an "
                           f"AI; {q.get('doc_id')!r} does not. Use the vendor's real issue instead (for example, "
                           "conflicting purchase orders are held automatically by the rules).")
-    if graph is not None:              # a document of another supplier can't supply this supplier's terms
+    if graph is not None:              # another supplier's PDFs or emails can't supply this supplier's facts
         own_docs = set(graph.docs_for_entity(entity))
         for c in cites:
             d = c.get("doc_id", "")
-            if d.startswith("documents/") and d in case.documents and d not in own_docs:
+            if d.startswith(("documents/", "correspondence/")) and d in case.documents and d not in own_docs:
                 errors.append(f"{d} belongs to another supplier, not {entity}; cite this supplier's own documents")
     for c in cites:
         problem = check_citation(case, c)
