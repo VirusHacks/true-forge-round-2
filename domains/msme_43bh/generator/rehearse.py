@@ -126,7 +126,16 @@ def build_pair(samples: Path, seed: int) -> list[JudgeCase]:
         card = yaml.safe_load((samples / sample / "card.yaml").read_text())
         noise = rng.random() < 0.4
         if kind == "normal":
-            edits = [normal_edit(card, rng) for _ in range(rng.choice([1, 2]))]
+            edits, touched = [], set()
+            for _ in range(rng.choice([1, 2])):
+                for _try in range(10):                       # two edits never touch the same item
+                    text_o = normal_edit(card, rng)
+                    keys = {k for part in ("invoices", "vendors") for k in text_o[1].get(part, {})}
+                    keys |= set(text_o[1].get("remove_payments", []))
+                    if not keys & touched:
+                        break
+                touched |= keys
+                edits.append(text_o)
             overlay: dict = {}
             for _, o in edits:
                 overlay = _merge_overlay(overlay, o)
