@@ -218,6 +218,26 @@ export default function Register({ caseKey }: { caseKey: string }) {
             </li>
           </ul>
 
+          {run.result && run.result.invoices.length <= 40 && (
+            <>
+              <h3>Answer sheet: every invoice</h3>
+              <ul className="ruled sheet">
+                {[...run.result.invoices].sort((x, y) => x.invoice_no.localeCompare(y.invoice_no)).map((r) => (
+                  <li key={r.invoice_no}>
+                    <button className="linkish" onClick={() => setQuery(r.invoice_no)}>{r.invoice_no}</button>
+                    <span className="label">
+                      <small>
+                        {r.vendor_id} · {r.status}{r.reason ? ` (${r.reason.replace(/_/g, " ").toLowerCase()})` : ""}
+                        {r.due_date ? ` · due ${r.due_date}` : ""}
+                      </small>
+                    </span>
+                    <span className={`fig st-${r.status}`}>₹{r.disallowed_amount.toLocaleString("en-IN")}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
           <h3>Check one invoice</h3>
           <div className="lookup">
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Invoice number, e.g. D1"

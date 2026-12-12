@@ -129,3 +129,6 @@ button { font: inherit; cursor: pointer; }
 .lineage .node.k-evidence { color: var(--ink-soft); }
 .lineage .rule { display: block; color: var(--ink-soft); font-size: 0.75rem; padding-left: 12px;
   border-left: 2px solid var(--rule); margin: 3px 0; }
+.sheet li { align-items: center; }
+.linkish { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline;
+  text-decoration-color: var(--rule); font-weight: 600; min-width: 5.5em; text-align: left; }
