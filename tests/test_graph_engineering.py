@@ -63,3 +63,47 @@ def test_link_reasons_provide_auditable_provenance():
     graph = EvidenceGraph(case, DOMAIN)
     reasons = graph.link_reasons("V01", "documents/UDYAM_V01.pdf")
     assert reasons and any(r["via"] in ("udyam_number", "vendor_name", "gstin") for r in reasons)
+
+
+def _brute_force_edges(case, domain: dict) -> set[tuple[str, int, str, str | None, str]]:
+    """Reference O(Pages * Identifiers) matcher used to prove the trigram prefilter is 100% lossless."""
+    import re
+
+    g = domain["graph"]
+    patterns = []
+    for ident in g["identifiers"]:
+        for row in case.table(ident["table"]):
+            if not all(row.get(k) == v for k, v in (ident.get("where") or {}).items()):
+                continue
+            value = (row.get(ident["column"]) or "").strip()
+            if len(value) < ident.get("min_length", 2):
+                continue
+            entity = row[ident.get("entity_column", g["entity_key"])]
+            record = row[ident["record_column"]] if ident.get("record_column") else None
+            flags = re.IGNORECASE if ident.get("ignore_case") or ident.get("loose") else 0
+            if ident.get("loose"):
+                body = r"[\s/\-_.]*".join(re.escape(p) for p in re.findall(r"[A-Za-z0-9]+", value))
+            else:
+                body = re.escape(value)
+            patterns.append((re.compile(rf"(?<![\w/-]){body}(?![\w/-])", flags), entity, record, ident["column"]))
+    edges: set[tuple[str, int, str, str | None, str]] = set()
+    for doc in case.documents.values():
+        for page_no, text in enumerate(doc.pages, 1):
+            for pat, entity, record, via in patterns:
+                if pat.search(text):
+                    edges.add((doc.doc_id, page_no, entity, record, via))
+    return edges
+
+
+def test_trigram_prefilter_matches_bruteforce_exactly_and_skips_95pct_on_base():
+    for rel in ("cases/samples/G1/case", "cases/samples/G2/case", "cases/samples/G3/case", "cases/base/case"):
+        case = load_case(ROOT / rel, DOMAIN)
+        graph = EvidenceGraph(case, DOMAIN)
+        got = set(graph.db.execute("SELECT doc_id, page, entity, record, via FROM links").fetchall())
+        expected = _brute_force_edges(case, DOMAIN)
+        assert got == expected, f"Graph mismatch on {rel}: missing={expected - got}, extra={got - expected}"
+    # On base (50 vendors, 1,495 invoices, 304 docs), prefilter should skip >95% of regex checks.
+    assert graph.total_pairs > 100_000
+    assert graph.regex_checks / graph.total_pairs < 0.05
+    assert graph.stats()["prefilter_skips"] > 0
+
