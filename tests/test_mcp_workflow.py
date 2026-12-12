@@ -201,7 +201,8 @@ def test_record_facts_is_typed_and_refusals_are_errors(server):
     facts = _draft(server, "V04")
     ok = asyncio.run(server.call_tool("record_facts", {"entity_id": "V04", "facts": facts}))
     assert not ok.is_error
-    bad = asyncio.run(server.call_tool("record_facts", {"entity_id": "V04", "facts": {"certificate": {"present": False}}}))
+    bad_facts = {"certificate": {"present": False}}
+    bad = asyncio.run(server.call_tool("record_facts", {"entity_id": "V04", "facts": bad_facts}))
     assert bad.is_error and "Rejected" in bad.content[0].text
     early = asyncio.run(server.call_tool("release_payment_batch", {"findings_hash": "x"}))
     assert early.is_error
