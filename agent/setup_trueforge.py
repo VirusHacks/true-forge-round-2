@@ -24,8 +24,8 @@ MODELS = {  # name in TrueForge -> gateway model id
 }
 # Auto model routing: TrueForge 0.189.0 standalone reports its own auto_model_routing as "not_supported", but the
 # gateway's virtual model works as an ordinary model name: `make register MODEL=truefoundry/msme-review-router
-# AGENT=msme-review-routed` (2 of 2 exact on 13 Dec). The judged agent stays on DeepSeek V4.1 Flash: the router sent
-# nearly every agent call to Sonnet (about $0.26 a case against $0.005).
+# AGENT=msme-review-routed` (4 of 4 exact on 13 Dec). The judged agent stays on DeepSeek V4.1 Flash: the router sent
+# every agent call to Sonnet (24 of 24 measured; it routes on the task, which is multi-step), about $0.3 a case.
 
 
 def main() -> None:
