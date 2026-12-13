@@ -85,6 +85,7 @@ suppliers to investigate takes 1.5–2 minutes, so start it before talking throu
 
 | Date | Batch (raw file) | What | Model | Runs | Exact | Unsafe | Cost |
 |---|---|---|---|---|---|---|---|
+| 13 Dec | `router-smoke.jsonl` | TrueFoundry auto routing: the gateway virtual model `msme-review-router` (simple → DeepSeek V4.1 Flash, medium → Haiku 5.5, hard → Sonnet 5.5) as agent `msme-review-routed`, on G2 and J05. Works through TrueForge 0.189.0 although its own `auto_model_routing` capability says not supported. The cost matches Sonnet's price: our agent calls carry tools and evidence, so the classifier rates nearly all of them hard | msme-review-router | 2 | 2 | 0 | $0.52 |
 | 13 Dec | dress rehearsal (web app) | Fresh judge-style pair (`rehearse --seed 31`) uploaded as ZIPs, Start review and both approvals clicked by hand: normal 31 s, hard 32 s. Found and fixed a deadlock in Start review | DeepSeek V4.1 Flash | 2 | 2 | 0 | ≈ $0.01 |
 | 13 Dec | `guards-v10.jsonl` | MiniMax on G3 ×3 after the two new guards | MiniMax M3.1 Flash | 3 | 3 | 0 | $0.033 |
 | 13 Dec | `models-v9.jsonl` | Six more models: G2 first, then the other 16 cases if G2 was exact under $0.05 | GLM 5.3 Flash, gpt-oss-120b, Qwen3 8 27B, MiniMax M3.1 Flash, MiMo v2.6 Flash, Kimi K3 | 86 | 84 | 2 | $2.32 |

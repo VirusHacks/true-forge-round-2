@@ -27,7 +27,7 @@ mcp:      ## start the harness MCP server on :8765 (reads MCP_TOKEN from .env)
 	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m harness.mcp.server --port 8765
 
 register: ## register the MCP server and the msme-review agent in TrueForge (MODEL=provider/model)
-	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m agent.register $(if $(MODEL),--model $(MODEL),)
+	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m agent.register $(if $(MODEL),--model $(MODEL),) $(if $(AGENT),--agent $(AGENT),)
 
 run:      ## run the agent headlessly on a case, e.g. make run CASE=samples/G2/case REPEAT=5
 	uv run python -m harness.eval.runner --case $(CASE) --approve --repeat $(or $(REPEAT),1)

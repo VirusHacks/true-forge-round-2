@@ -18,9 +18,14 @@ MODELS = {  # name in TrueForge -> gateway model id
     "claude-opus-5-5": "tfy-managed/claude-opus-5-5",
     "glm-5-3-flash": "tfy-managed/glm-5.3-flash",
     "gpt-oss-120b": "tfy-managed/gpt-oss-120b",
+    # TrueFoundry gateway virtual model (auto routing), set up for our team on 13 Dec: simple -> DeepSeek V4.1 Flash,
+    # medium -> Haiku 5.5, hard -> Sonnet 5.5. It exists only on our tenant.
+    "msme-review-router": "msme-review-router/msme-review-router",
 }
-# Auto model routing: checked 13 Dec on TrueForge 0.189.0 in standalone mode: /api/v1/capabilities reports
-# auto_model_routing "not_supported", so agents use a fixed model (DeepSeek V4.1 Flash; Haiku 5.5 as fallback).
+# Auto model routing: TrueForge 0.189.0 standalone reports its own auto_model_routing as "not_supported", but the
+# gateway's virtual model works as an ordinary model name: `make register MODEL=truefoundry/msme-review-router
+# AGENT=msme-review-routed` (2 of 2 exact on 13 Dec). The judged agent stays on DeepSeek V4.1 Flash: the router sent
+# nearly every agent call to Sonnet (about $0.26 a case against $0.005).
 
 
 def main() -> None:
