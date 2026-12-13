@@ -93,3 +93,17 @@ def test_hard2_answer_key_matches_the_oracle():
     from domains.msme_43bh.oracle import expected_answers
     ans = expected_answers(ROOT / "cases/hard-2/card.yaml")
     assert (ans["disallowed_total"], ans["tax_effect"]) == (610000, 153525)      # cases/hard-2/ANSWERS.csv
+
+
+def test_amendment_agreed_by_both_sides_cannot_be_recorded_as_not_agreed():
+    """gpt-oss-120b on hard H15 cited the buyer's proposal and the supplier's "we agree to 45 days" yet recorded the
+    amendment as not agreed: 30 days applied and NBI15/003 was wrongly disallowed. The record is now refused."""
+    case = load_case(ROOT / "cases/hard/case", DOMAIN)
+    cite = [{"doc_id": "correspondence/EM-0084.txt", "page": 1, "quote": "we propose"},
+            {"doc_id": "correspondence/EM-0002.txt", "page": 1, "quote": "we agree"}]
+    amendment = {"po_no": "PO-15-26", "effective": "2026-12-01", "credit_days": 45, "cite": cite}
+    refused = plugin._unrecorded_purchase_orders(case, "H15", {"amendments": [{**amendment, "signed": False}]})
+    assert any("both the buyer and the supplier" in e for e in refused)
+    for ok in ({**amendment, "signed": True}, {**amendment, "signed": False, "cite": cite[:1]}):
+        assert not any("both the buyer" in e for e in plugin._unrecorded_purchase_orders(case, "H15",
+                                                                                         {"amendments": [ok]}))

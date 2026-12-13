@@ -111,6 +111,22 @@ def _address(header: str | None) -> str:
     return m.group(0).lower() if m else (header or "").strip().lower()
 
 
+def _sender_party(case: CaseData, entity: str, doc) -> str | None:  # noqa: ANN001 - a case document
+    """"buyer", "supplier" or None for an email, judged by the sender's DOMAIN: a mailbox name like quality@ or
+    purchase@ says nothing about which party sent it (a buyer's quality@ is not "Apex Quality Tools")."""
+    sender = _address((getattr(doc, "headers", None) or {}).get("From"))
+    if not sender or "@" not in sender:
+        return None
+    vendor_row = next((r for r in case.table("vendor_master.csv") if r["vendor_id"] == entity), {})
+    local, _, domain = sender.partition("@")
+    if any(t in domain for t in _party_tokens((case.config.get("company") or {}).get("name", ""))):
+        return "buyer"
+    if any(t in domain for t in _party_tokens(vendor_row.get("vendor_name", ""))) or local in (
+            "sales", "dispatch", "billing"):
+        return "supplier"
+    return None
+
+
 def _check_objection_direction(case: CaseData, entity: str, obj: dict, errors: list[str]) -> None:
     """An objection must be raised by the buyer (not the supplier) and removed by the supplier."""
     cr, cm = obj.get("cite_raised"), obj.get("cite_removed")
@@ -121,17 +137,7 @@ def _check_objection_direction(case: CaseData, entity: str, obj: dict, errors: l
     from_r = _address(doc_r.headers.get("From"))
     if not from_r:
         return
-    buyer_name = (case.config.get("company") or {}).get("name", "")
-    vendor_row = next((r for r in case.table("vendor_master.csv") if r["vendor_id"] == entity), {})
-    buyer_toks = _party_tokens(buyer_name)
-    vendor_toks = _party_tokens(vendor_row.get("vendor_name", ""))
-    # Judge by the sender's DOMAIN: a mailbox name like quality@ or purchase@ says nothing about which party sent it
-    # (a buyer's quality@ must not be mistaken for "Apex Quality Tools").
-    local, _, domain = from_r.partition("@")
-    from_is_buyer = any(t in domain for t in buyer_toks)
-    from_is_vendor = any(t in domain for t in vendor_toks) or (
-        local in ("sales", "dispatch", "billing") and not from_is_buyer)
-    if from_is_vendor and not from_is_buyer:
+    if _sender_party(case, entity, doc_r) == "supplier":
         errors.append(
             f"objection on {obj.get('invoice_no')}: {doc_r.doc_id} is from {from_r!r} (the supplier), "
             "not the buyer; only the buyer's written objection counts under MSMED s.2(b)"
@@ -231,6 +237,18 @@ def _unrecorded_purchase_orders(case: CaseData, entity: str, facts: dict) -> lis
             if doc is not None and doc.kind == "pdf" and extract.doc_kind(d, doc.text) == "po":
                 errors.append(f"{d} is a purchase order, not an amendment: record it under purchase_orders. When "
                               "two purchase orders disagree, record both; the rules hold conflicting terms.")
+    # An amendment recorded as NOT agreed while citing emails from both sides (seen with gpt-oss-120b on hard H15:
+    # "we agree to 45 days" cited, yet signed false, so 30 days applied and an invoice was wrongly disallowed). The
+    # model must decide: the reply agrees (signed true) or it does not (cite only the proposal).
+    for a in facts.get("amendments", []):
+        if a.get("signed"):
+            continue
+        parties = {_sender_party(case, entity, case.documents[c["doc_id"]]) for c in a.get("cite", [])
+                   if c.get("doc_id") in case.documents and case.documents[c["doc_id"]].kind == "email"}
+        if {"buyer", "supplier"} <= parties:
+            errors.append(f"amendment to {a.get('po_no')} cites emails from both the buyer and the supplier but is "
+                          "recorded as not agreed. If the reply agrees to the new terms in writing, set signed true; "
+                          "if it does not, cite only the proposal and keep signed false.")
     missing = [d for d, doc in case.documents.items()
                if doc.kind == "pdf" and extract.doc_kind(d, doc.text) == "po" and d not in cited
                and any(po and po in _squash(doc.text) for po in po_nos)]

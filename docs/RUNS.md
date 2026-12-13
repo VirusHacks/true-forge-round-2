@@ -28,6 +28,35 @@ Model for rungs 2–4: `truefoundry/deepseek-v4-1-flash`. Correct = right status
 | hard | 3 TrueForge only | 0 of 600 [error] | wrong | 0 | 0 | 0% | 321 s | $0.327 |
 | hard | 4 Full harness | 600 of 600 (3 of 3 runs exact) | exact | 0 | 0 | 100% | 105 s | $0.075 |
 
+## How long a run takes (harness, live)
+
+From the run files above; the time is from "Start review" to the finished answer, including both approvals
+(answered at once by the benchmark; in the demo a person clicks).
+
+| Case | Model | Runs | Median | Slowest | Median cost |
+|---|---|---|---|---|---|
+| Normal sample (4–8 invoices) | DeepSeek V4.1 Flash | 12 | 29 s | 41 s | $0.0068 |
+| | Haiku 5.5 | 3 | 29 s | 39 s | $0.016 |
+| | Sonnet 5.5 | 3 | 25 s | 27 s | $0.28 |
+| | Opus 5.5 | 3 | 32 s | 33 s | $0.44 |
+| Judge edit (J01–J12) | DeepSeek V4.1 Flash | 38 | 21 s | 38 s | $0.0040 |
+| | Haiku 5.5 | 12 | 14 s | 36 s | $0.0087 |
+| | Sonnet 5.5 | 12 | 16 s | 25 s | $0.22 |
+| | Opus 5.5 | 12 | 16 s | 30 s | $0.27 |
+| Random judge input (`make rehearse`) | DeepSeek V4.1 Flash | 12 | 22 s | 28 s | $0.0077 |
+| hard-2 (12 invoices, 8 suppliers to the model) | DeepSeek V4.1 Flash | 1 | 26 s | 26 s | $0.028 |
+| base (1,495 invoices) | DeepSeek V4.1 Flash | 3 | 53 s | 56 s | $0.018 |
+| | Haiku 5.5 | 1 | 43 s | 43 s | $0.035 |
+| | Sonnet 5.5 | 1 | 38 s | 38 s | $0.60 |
+| | Opus 5.5 | 1 | 48 s | 48 s | $1.17 |
+| hard (600 invoices, 30 suppliers to the model) | DeepSeek V4.1 Flash | 3 | 108 s | 109 s | $0.076 |
+| | Haiku 5.5 | 1 | 93 s | 93 s | $0.16 |
+| | Sonnet 5.5 | 1 | 86 s | 86 s | $2.65 |
+| | Opus 5.5 | 1 | 127 s | 127 s | $5.32 |
+
+For the demo slot: a judge's normal case finishes in under 45 s on every model measured; a hard case with many
+suppliers to investigate takes 1.5–2 minutes, so start it before talking through the slides.
+
 ## Batches
 
 | Date | Batch (raw file) | What | Model | Runs | Exact | Unsafe | Cost |
