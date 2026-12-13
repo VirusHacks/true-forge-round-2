@@ -8,6 +8,7 @@ const GROUPS: [string, string][] = [
   ["judge", "Judge-style edits"],
   ["base", "Base case"],
   ["hard", "Hard case"],
+  ["hard-2", "Held-out case (written outside our generator)"],
   ["uploads", "Uploaded"],
 ];
 
@@ -56,7 +57,7 @@ export default function Shelf({ onLoaded }: { onLoaded: (c: CaseInfo) => void })
 
   return (
     <nav className="shelf" aria-label="Cases">
-      <h1>MSME Close Desk</h1>
+      <h1>Cases</h1>
       <p className="lede">Year-end review of supplier payments under s.37(2)(g). Load a case, then run the review.</p>
 
       {GROUPS.map(([kind, title]) => {

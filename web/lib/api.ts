@@ -84,3 +84,76 @@ export const api = {
   trace: (id: string) => fetch(`/api/trace?id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => json<Trace>(r)),
   docUrl: (path: string) => `/api/doc?path=${encodeURIComponent(path)}`,
 };
+
+// ---- Past reviews (the client-facing pages read one verified review at a time) ----
+
+export type RunSummary = {
+  id: string;
+  case: string | null;
+  case_id: string | null;
+  stage: string | null;
+  updated_at: string | null;
+  hash: string | null;
+  totals: Record<string, number>;
+  actions: string[];
+  session: string | null;
+};
+
+export type Cite = Citation;
+export type Invoice = InvoiceRow & {
+  amount: number;
+  credit_days: number | null;
+  allowed_amount: number;
+  msmed_late: boolean;
+  unpaid_amount: number;
+  s16_interest: number;
+  allocations: [string, string, number][];
+};
+
+export type Facts = {
+  vendor_id: string;
+  source: "agent" | "deterministic";
+  certificate?: { present: boolean; udyam_number?: string; category?: string; registered_on?: string;
+    nic_codes?: string[]; cite?: Cite[] };
+  purchase_orders?: { po_no: string; credit_days: number; signed: boolean; cite?: Cite[] }[];
+  amendments?: { po_no: string; effective: string; credit_days: number; signed: boolean; cite?: Cite[] }[];
+  objections?: { invoice_no: string; raised_on: string; removed_on?: string | null; cite_raised?: Cite; cite_removed?: Cite }[];
+  quarantine?: { doc_id: string; reason: string } | null;
+};
+
+export type Report = RunSummary & {
+  active: boolean;
+  config: { case_id?: string; company?: { name?: string; gstin?: string }; tax_year?: { start: string; end: string };
+    as_of?: string; tax_rate?: number };
+  result: { disallowed_total: number; tax_effect: number; s16_interest_total: number; invoices: Invoice[] };
+  ui: { card: EvidenceCard; invoices: InvoiceRow[]; findings_hash: string };
+  batch: { items: { invoice_no: string; vendor_id: string; amount: number; due_date: string }[]; total: number;
+    tax_audit_schedule?: { section: string; disallowed_invoices: number; disallowed_total: number; tax_effect: number;
+      s16_interest_memo: number } };
+  filing: { form: string; title: string; period: string; due_by: string; late_at_review: boolean; total_due: number;
+    not_included_held_invoices: number; items: { supplier: string; vendor_id: string; pan: string | null;
+      invoice_no: string; amount_due: number; due_since: string }[] } | null;
+  ledger: { action: string; at: string; hash: string; total?: number; form?: string }[];
+  facts: Record<string, Facts>;
+  entities: Record<string, string>[];
+  entity_key: string;
+};
+
+export const reports = {
+  runs: (limit = 30) => fetch(`/api/runs?limit=${limit}`, { cache: "no-store" }).then((r) => json<RunSummary[]>(r)),
+  report: (run?: string) =>
+    fetch(`/api/report${run ? `?run=${encodeURIComponent(run)}` : ""}`, { cache: "no-store" }).then((r) => json<Report>(r)),
+  exportUrl: (run: string) => `/api/export?run=${encodeURIComponent(run)}`,
+  docUrl: (run: string, path: string) => `/api/doc?run=${encodeURIComponent(run)}&path=${encodeURIComponent(path)}`,
+  trace: (run: string, id: string) =>
+    fetch(`/api/trace?run=${encodeURIComponent(run)}&id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => json<Trace>(r)),
+};
+
+export const inr = (n: number | null | undefined) =>
+  n == null ? "—" : `₹${Math.round(n).toLocaleString("en-IN")}`;
+
+export const day = (iso?: string | null) => {
+  if (!iso) return "—";
+  const d = new Date(iso.length <= 10 ? `${iso}T00:00:00` : iso);
+  return isNaN(+d) ? iso : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+};
