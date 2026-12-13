@@ -1,0 +1,10 @@
+case_id: HARD-2
+company:
+  name: Sahyadri Engineering Ltd
+  gstin: 27AAACS8811K1Z2
+tax_year:
+  start: '2026-04-01'
+  end: '2027-03-31'
+mode: year_end_review
+as_of: '2027-05-15'
+tax_rate: '0.25168'

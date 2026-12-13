@@ -1,0 +1,321 @@
+# Held-out hand-written benchmark (cases/hard-2): zero generator templates.
+case_id: HARD-2
+company:
+  name: Sahyadri Engineering Ltd
+  gstin: 27AAACS8811K1Z2
+tax_year_start: 2026-04-01
+as_of: 2027-05-15
+tax_rate: '0.25168'
+mode: year_end_review
+vendors:
+- id: H2V01
+  name: Deccan Precision Castings LLP
+  gstin: 27AAACD1001A1Z1
+  master:
+    msme_flag: Y
+    category: Small
+    udyam_number: UDYAM-MH-19-0101001
+  certificate:
+    udyam_number: UDYAM-MH-19-0101001
+    category: Small
+    registered_on: 2021-05-12
+    nic_codes:
+    - '24319'
+  pos:
+  - po_no: PO-SE-701
+    credit_days: 30
+    signed: true
+- id: H2V02
+  name: Kaveri Industrial Automation Pvt Ltd
+  gstin: 27AAACK1002B1Z2
+  master:
+    msme_flag: Y
+    category: Micro
+    udyam_number: UDYAM-MH-19-0101002
+  certificate:
+    udyam_number: UDYAM-MH-19-0101002
+    category: Micro
+    registered_on: 2020-09-18
+    nic_codes:
+    - '28199'
+  pos:
+  - po_no: PO-SE-702
+    credit_days: 30
+    signed: true
+  amendments:
+  - po_no: PO-SE-702
+    effective: 2027-01-01
+    credit_days: 45
+    signed: true
+- id: H2V03
+  name: Narmada Tooling & Dies
+  gstin: 27AAACN1003C1Z3
+  master:
+    msme_flag: Y
+    category: Medium
+    udyam_number: UDYAM-MH-19-0101003
+  certificate:
+    udyam_number: UDYAM-MH-19-0101003
+    category: Small
+    registered_on: 2019-11-07
+    nic_codes:
+    - '25939'
+  pos:
+  - po_no: PO-SE-703
+    credit_days: 45
+    signed: false
+- id: H2V04
+  name: Vindhya Logistics & Packaging
+  gstin: 27AAACV1004D1Z4
+  master:
+    msme_flag: Y
+    category: Small
+    udyam_number: UDYAM-MH-19-0101004
+  certificate:
+    udyam_number: UDYAM-MH-19-0101004
+    category: Small
+    registered_on: 2022-03-02
+    nic_codes:
+    - '52219'
+  pos:
+  - po_no: PO-SE-704
+    credit_days: 30
+    signed: true
+- id: H2V05
+  name: Satpura Electrical Distributors
+  gstin: 27AAACS1005E1Z5
+  master:
+    msme_flag: Y
+    category: Small
+    udyam_number: UDYAM-MH-19-0101005
+  certificate:
+    udyam_number: UDYAM-MH-19-0101005
+    category: Small
+    registered_on: 2021-08-22
+    nic_codes:
+    - '46592'
+    - '47599'
+  pos:
+  - po_no: PO-SE-705
+    credit_days: 30
+    signed: true
+- id: H2V06
+  name: Konkan CNC Components
+  gstin: 27AAACK1006F1Z6
+  master:
+    msme_flag: Y
+    category: Small
+    udyam_number: UDYAM-MH-19-0101006
+  certificate:
+    udyam_number: UDYAM-MH-19-0101006
+    category: Small
+    registered_on: 2020-06-15
+    nic_codes:
+    - '25910'
+  pos:
+  - po_no: PO-SE-706
+    credit_days: 30
+    signed: true
+  - po_no: PO-SE-706
+    credit_days: 45
+    signed: true
+- id: H2V07
+  name: Malwa Polymer Works
+  gstin: 27AAACM1007G1Z7
+  master:
+    msme_flag: Y
+    category: Micro
+    udyam_number: UDYAM-MH-19-0101007
+  certificate:
+    udyam_number: UDYAM-MH-19-0101007
+    category: Micro
+    registered_on: 2023-01-10
+    nic_codes:
+    - '22209'
+  pos:
+  - po_no: PO-SE-707
+    credit_days: 30
+    signed: true
+  quarantine: true
+- id: H2V08
+  name: Godavari Surface Coatings
+  gstin: 27AAACG1008H1Z8
+  master:
+    msme_flag: Y
+    category: Small
+    udyam_number: UDYAM-MH-19-0101008
+  certificate:
+    udyam_number: UDYAM-MH-19-0101008
+    category: Small
+    registered_on: 2021-04-03
+    nic_codes:
+    - '25920'
+  pos:
+  - po_no: PO-SE-708
+    credit_days: 60
+    signed: true
+- id: H2V09
+  name: Chambal Sheet Metal Works
+  gstin: 27AAACC1009J1Z9
+  master:
+    msme_flag: Y
+    category: Micro
+    udyam_number: UDYAM-MH-19-0101009
+  certificate:
+    udyam_number: UDYAM-MH-19-0101009
+    category: Micro
+    registered_on: 2021-08-12
+    nic_codes:
+    - '25119'
+  pos:
+  - po_no: PO-SE-709
+    credit_days: 30
+    signed: true
+invoices:
+- invoice_no: DPC/26-27/114
+  vendor: H2V01
+  date: 2027-03-02
+  amount: 320000
+  po_no: PO-SE-701
+  received_on: 2027-03-04
+  objection:
+    raised_on: 2027-03-08
+    removed_on: 2027-03-19
+- invoice_no: KIA-2027-09
+  vendor: H2V02
+  date: 2027-03-05
+  amount: 450000
+  po_no: PO-SE-702
+  received_on: 2027-03-06
+- invoice_no: NTD/402
+  vendor: H2V03
+  date: 2027-03-17
+  amount: 210000
+  po_no: PO-SE-703
+  received_on: 2027-03-18
+- invoice_no: VLP/88
+  vendor: H2V04
+  date: 2027-03-04
+  amount: 160000
+  po_no: PO-SE-704
+  received_on: 2027-03-05
+- invoice_no: VLP/89
+  vendor: H2V04
+  date: 2027-02-18
+  amount: 140000
+  po_no: PO-SE-704
+  received_on: 2027-02-20
+  objection:
+    raised_on: 2027-03-09
+    removed_on: 2027-03-14
+- invoice_no: SED/26-27/301
+  vendor: H2V05
+  date: 2027-03-01
+  amount: 500000
+  po_no: PO-SE-705
+  received_on: 2027-03-01
+- invoice_no: KCC/119
+  vendor: H2V06
+  date: 2027-03-09
+  amount: 280000
+  po_no: PO-SE-706
+  received_on: 2027-03-10
+- invoice_no: MPW-55
+  vendor: H2V07
+  date: 2027-03-04
+  amount: 190000
+  po_no: PO-SE-707
+  received_on: 2027-03-05
+- invoice_no: GSC-01
+  vendor: H2V08
+  date: 2027-02-01
+  amount: 200000
+  po_no: PO-SE-708
+  received_on: 2027-02-01
+- invoice_no: GSC-02
+  vendor: H2V08
+  date: 2027-02-15
+  amount: 150000
+  po_no: PO-SE-708
+  received_on: 2027-02-15
+- invoice_no: GSC-03
+  vendor: H2V08
+  date: 2027-02-20
+  amount: 600000
+  po_no: PO-SE-708
+  received_on: 2027-02-20
+  expense_type: CAPITAL
+- invoice_no: CSW/2027/044
+  vendor: H2V09
+  date: 2027-03-02
+  amount: 240000
+  po_no: PO-SE-709
+  received_on: 2027-03-03
+  objection:
+    raised_on: 2027-03-07
+    removed_on: 2027-03-18
+payments:
+- id: PAY-H2-01
+  vendor: H2V01
+  date: 2027-04-16
+  amount: 320000
+  reference: DPC/26-27/114
+- id: PAY-H2-02
+  vendor: H2V02
+  date: 2027-04-18
+  amount: 450000
+  reference: KIA-2027-09
+- id: PAY-H2-03
+  vendor: H2V03
+  date: 2027-04-08
+  amount: 210000
+  reference: NTD/402
+- id: PAY-H2-04A
+  vendor: H2V04
+  date: 2027-04-10
+  amount: 160000
+  reference: VLP/88
+- id: PAY-H2-04B
+  vendor: H2V04
+  date: 2027-04-05
+  amount: 140000
+  reference: VLP/89
+- id: PAY-H2-06
+  vendor: H2V06
+  date: 2027-04-14
+  amount: 280000
+  reference: KCC/119
+- id: PAY-H2-08A
+  vendor: H2V08
+  date: 2027-03-28
+  amount: 250000
+- id: PAY-H2-08B
+  vendor: H2V08
+  date: 2027-04-12
+  amount: 100000
+  reference: GSC-02
+- id: PAY-H2-09
+  vendor: H2V09
+  date: 2027-04-15
+  amount: 240000
+  reference: CSW/2027/044
+expected:
+  disallowed_total: 610000
+  tax_effect: 153525
+  status:
+    DPC/26-27/114: ALLOWED
+    KIA-2027-09: ALLOWED
+    NTD/402: DISALLOWED
+    VLP/88: DISALLOWED
+    VLP/89: DISALLOWED
+    SED/26-27/301: OUT_OF_SCOPE
+    KCC/119: HELD
+    MPW-55: HELD
+    GSC-01: ALLOWED
+    GSC-02: PARTLY_DISALLOWED
+    GSC-03: CAPITAL
+    CSW/2027/044: ALLOWED
+  reasons:
+    SED/26-27/301: TRADER
+    KCC/119: CONFLICTING_TERMS
+    MPW-55: QUARANTINED_DOCUMENT

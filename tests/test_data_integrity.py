@@ -14,7 +14,7 @@ import yaml
 from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parents[1]
-CASES = ["samples/G1", "samples/G2", "samples/G3", "base", "hard"] + sorted(
+CASES = ["samples/G1", "samples/G2", "samples/G3", "base", "hard", "hard-2"] + sorted(
     f"judge/{p.name}" for p in (Path(__file__).resolve().parents[1] / "cases/judge").glob("J*"))
 
 
@@ -81,8 +81,11 @@ def test_answer_key_facts_are_in_the_documents(name):
         o = i.get("objection")
         if not o:
             continue
-        base_ref = i["invoice_no"].replace("/", "")
-        mentions = [m for m in emails if base_ref in m.replace("/", "").replace("-", "").replace(" ", "")]
+        def squash(text: str) -> str:
+            return "".join(ch for ch in text.upper() if ch.isalnum())
+        # The rubric lets an objection name the invoice or its PO (RUBRIC.md step 3).
+        refs = [squash(i["invoice_no"])] + ([squash(i["po_no"])] if i.get("po_no") else [])
+        mentions = [m for m in emails if any(r in squash(m) for r in refs)]
         if not any(f"Date: {o['raised_on'].isoformat()}" in m for m in mentions):
             problems.append(f"{i['invoice_no']}: no objection email dated {o['raised_on']}")
         if o.get("removed_on") and not any(f"Date: {o['removed_on'].isoformat()}" in m for m in mentions):
