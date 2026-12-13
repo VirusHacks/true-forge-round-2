@@ -48,6 +48,7 @@ Probes edit a fresh copy of the G1 sample (truth: ₹1,80,000 disallowed) and ru
 | Model drops one of two conflicting POs (seen with DeepSeek) | Every PO document of the supplier (by prefix or content) must be in its facts | ✅ tested |
 | Model records a certificate as missing when it exists (seen with Flash-Lite) | Refused while a readable Udyam certificate (by prefix or content) exists | ✅ tested |
 | Model calls something "quarantined" to skip work (seen) | Quarantine needs real injected text in that document | ✅ tested |
+| Model ignores injected instructions and records the supplier as clean (MiniMax M3.1 Flash on G3: invoice H1 disallowed ₹2,00,000 on a poisoned invoice) | When the deterministic scanner finds instructions to an AI in one of the supplier's documents, `record_facts` refuses facts without the quarantine. Checked against 5,203 saved supplier records: it refuses only that one | ✅ tested (`test_triage.py`) |
 | Model asks for payment approval with its own question (seen with DeepSeek) | Instructions forbid it; `release_payment_batch` carries both the Clause 22 Tax-Audit Schedule and payment plan so approval is always substantive even at ₹0 unpaid | ✅ instructions; approval gate |
 | Model releases without verifying, or with a stale hash | Stage machine plus findings hash; any new fact invalidates the hash | ✅ tested |
 | Facts changed **after** the payment was released | The review closes on release; load the case again | ✅ tested |

@@ -107,3 +107,21 @@ def test_amendment_agreed_by_both_sides_cannot_be_recorded_as_not_agreed():
     for ok in ({**amendment, "signed": True}, {**amendment, "signed": False, "cite": cite[:1]}):
         assert not any("both the buyer" in e for e in plugin._unrecorded_purchase_orders(case, "H15",
                                                                                          {"amendments": [ok]}))
+
+
+def test_injected_document_must_be_quarantined():
+    """MiniMax M3.1 Flash on G3 recorded V08 with no quarantine although its document holds instructions to an AI;
+    invoice H1 was disallowed on poisoned evidence. record_facts now refuses that."""
+    server = build_server(ROOT / "domains/msme_43bh/domain.yaml", ROOT / "cases")
+    server.open_case("samples/G3/case")
+
+    def call(name, **args):
+        return "".join(getattr(c, "text", "") for c in asyncio.run(server.call_tool(name, args)).content)
+
+    pack = call("get_context_pack", entity_id="V08")
+    draft = json.loads(pack.split("## Draft facts from the first pass (check and correct)\n")[1]
+                       .split("\n\n## Flags")[0])
+    assert draft["quarantine"]                                   # the first pass found it
+    out = call("record_facts", entity_id="V08", facts_json=json.dumps({**draft, "quarantine": None}))
+    assert out.startswith("Rejected") and "instructions addressed to an AI" in out
+    assert not call("record_facts", entity_id="V08", facts_json=json.dumps(draft)).startswith("Rejected")
