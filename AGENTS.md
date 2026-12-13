@@ -116,5 +116,5 @@ Open:
 2. **Rehearse the slot** three times with [DEMO.md](docs/DEMO.md) (`make rehearse SEED=n` for fresh inputs) and
    record one backup video from the frozen build.
 3. **Held-out `hard-2`:** built and verified without a model (EVALUATION.md, v8; it found a triage gap, now fixed).
-   Still open: one live run (DeepSeek, with the user's OK), and blind labels from a teammate for ~30 planted items.
+   Live on DeepSeek: 12 of 12 exact ($0.03). Still open: blind labels from a teammate for ~30 planted items.
 4. **Upstream bonus:** issues #1674 and #1675 and docs PR #1676 await maintainers; ask the user before posting.

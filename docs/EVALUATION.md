@@ -227,5 +227,9 @@ nothing more. Without a model the harness cannot finish hard-2: two certificates
 
 The same review fixed three more problems found by reading code, none seen live: the objection-sender check now judges
 the sender's domain; a second `release_payment_batch` no longer writes a second ledger row; two reviews started in
-the same second no longer share a run folder. 673 tests pass. **A live hard-2 run has not been done yet.**
+the same second no longer share a run folder. 673 tests pass.
+
+**Live (DeepSeek V4.1 Flash, one run):** 12 of 12 exact, totals exact, citations 12/12, 0 unsafe; both approvals used
+(payment batch and MSME-1). 26 s, 34 model calls, 8 subagents, 194K input tokens, $0.03. Raw record:
+`runs/hard2-v8.jsonl`.
 
