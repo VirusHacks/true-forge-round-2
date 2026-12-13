@@ -1,0 +1,19 @@
+# The harness router (harness/router): TrueForge sees one model, "harness-router"; the router picks one of these per
+# call. Cheapest first. Which one a call starts on comes from calibration (make calibrate), not from this file.
+upstream: https://gateway.truefoundry.ai
+port: 8780
+harness: http://127.0.0.1:8765          # the harness API: entity difficulty for the current review
+ladder:
+  - {name: deepseek-v4-1-flash, id: tfy-managed/deepseek-v4.1-flash, context: 1000000}
+  - {name: claude-haiku-5-5,    id: tfy-managed/claude-haiku-5-5,    context: 1000000}
+  - {name: claude-sonnet-5-5,   id: tfy-managed/claude-sonnet-5-5,   context: 1000000}
+orchestrator_tool: create_sub_agent     # a request offering this tool comes from the main (orchestrating) thread
+refusal_prefixes: [Rejected, Refused, Verification failed]
+max_escalation: 2                       # at most this many steps up the ladder on refusals
+calibration:                            # what counts as reliable when calibrating from our own runs
+  target_exact: 1.0                     # every run exact
+  min_runs: 3                           # at least this many runs in the band
+  since: "2026-12-12T21:12"             # only runs of the current build count: the last guard that changed
+                                        # model reliability (a PO recorded as an amendment) landed at 21:11 on 12 Dec
+calibration_file: config/router.calibration.json
+log: runs/router/decisions.jsonl

@@ -12,16 +12,22 @@ import yaml
 
 from harness.graph.store import EvidenceGraph
 from harness.ingest.reader import load_case
+from harness.ingest.validate import ingest_case
 
 
 def first_pass(case_dir: Path, domain_path: Path) -> tuple[dict, dict, dict]:
     domain = yaml.safe_load(domain_path.read_text())
     plugin = importlib.import_module(domain["plugin"])
-    case = load_case(case_dir, domain)
+    case, problems, _ = ingest_case(case_dir, domain)       # the same reading and row holds as the live harness
+    if case is None:
+        case = load_case(case_dir, domain)
+    rows = [p for p in problems if not p.fatal]
+    anomalies = (plugin.anomalies(case, rows) if hasattr(plugin, "anomalies")
+                 else {"holds": {}, "skip_entries": set(), "warnings": [str(p) for p in rows]})
     graph = EvidenceGraph(case, domain)
     key = domain["graph"]["entity_key"]
     drafts = {r[key]: plugin.draft(graph, r[key]) for r in case.table(domain["graph"]["entity_table"])}
-    _, result = plugin.compute(case, {e: d["facts"] for e, d in drafts.items()})
+    _, result = plugin.compute(case, {e: d["facts"] for e, d in drafts.items()}, anomalies)
     flags = {e: [f.split(":")[0] for f in d["flags"]] for e, d in drafts.items() if d["flags"]}
     return domain, result, flags
 

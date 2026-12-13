@@ -48,6 +48,15 @@ def main() -> None:
         "base_url": os.environ.get("TFY_GATEWAY_BASE_URL", "https://gateway.truefoundry.ai"),
         "auth": {"api_key": key}, "models": list(models.values())}})
     print(f"model provider truefoundry: {len(models)} models ({', '.join(MODELS)} included)")
+    # Our own router (harness/router): TrueForge sees one model, harness/harness-router; the router picks the gateway
+    # model per call from the harness's signals and our calibration, and forwards it with this same key.
+    api("PUT", "/api/v1/settings/model-providers", {"manifest": {
+        "type": "custom", "name": "harness",
+        "base_url": os.environ.get("ROUTER_URL", "http://127.0.0.1:8780"),
+        "auth": {"api_key": key},
+        "models": [{"model_id": "harness-router", "name": "harness-router",
+                    "properties": {"context_length": 1000000, "max_output_tokens": 16384}}]}})
+    print("model provider harness: harness-router (start it with make router)")
     sys.argv = [sys.argv[0], "--mcp-url", args.mcp_url, *rest]
     register()
 
