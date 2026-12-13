@@ -83,6 +83,7 @@ Codex and Gemini (Antigravity), with every change reviewed and tested.
 | [docs/RUBRIC.md](docs/RUBRIC.md) | How judges build a case and work out the answer |
 | [docs/EVALUATION.md](docs/EVALUATION.md) | Benchmark results, including failures, per harness version |
 | [docs/RUNS.md](docs/RUNS.md) | Every live batch: model, result and cost; the four-rung ladder |
+| [docs/RUN_IT_YOURSELF.md](docs/RUN_IT_YOURSELF.md) | Step by step: start the three services, load or upload a case, approve, read the results |
 | [docs/BENCHMARK.md](docs/BENCHMARK.md) | What we measure, the suites, the tiers and their gates |
 | [docs/JUDGES.md](docs/JUDGES.md) | Each judging criterion, the evidence, and where to see it |
 | [docs/DEMO.md](docs/DEMO.md) | The 12-minute demo runbook and likely questions |
