@@ -28,7 +28,7 @@ import time
 import urllib.request
 import uuid
 import zipfile
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -41,6 +41,7 @@ from harness.ingest.validate import validate_case
 from harness.plugin_api import plugin_record_citations, plugin_record_id, plugin_records, plugin_ui_result
 from harness.router.difficulty import band as difficulty_band
 from harness.router.difficulty import score as difficulty_score
+from harness.router.log import decisions_for
 
 TRUEFORGE = os.environ.get("TRUEFORGE_BASE_URL", "http://localhost:8790")
 MAX_UPLOAD = 50 * 1024 * 1024
@@ -133,28 +134,6 @@ def run_summary(d: Path) -> dict:
             "updated_at": cp.get("updated_at"), "hash": cp.get("hash"), "totals": totals,
             "actions": [a.get("action") for a in _jsonl(d / "actions.jsonl")],
             "session": (cp.get("session") or {}).get("id")}
-
-
-def routing_for(d: Path, case: str | None, updated_at: str | None) -> list[dict]:
-    """The model router's decisions for one review: same case, between the run's start and its last checkpoint."""
-    log = RUNS_ROOT / "router" / "decisions.jsonl"
-    m = re.search(r"(\d{8})-(\d{6})(?:-\d+)?$", d.name)
-    if not (log.exists() and m and case):
-        return []
-    start = datetime.strptime(m[1] + m[2], "%Y%m%d%H%M%S")
-    try:
-        end = datetime.fromisoformat(str(updated_at)) if updated_at else datetime.max
-    except ValueError:
-        end = datetime.max
-    out = []
-    for rec in _jsonl(log):
-        try:
-            at = datetime.fromisoformat(rec.get("at", ""))
-        except ValueError:
-            continue
-        if rec.get("case") == case and (start - timedelta(seconds=30)) <= at <= (end + timedelta(seconds=180)):
-            out.append(rec)
-    return out[:1000]
 
 
 def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer and harness Run
@@ -347,7 +326,8 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             value, codes = difficulty_score(run.drafts[e]["flags"], cfg)
             ents[e] = {"score": value, "band": difficulty_band(value, cfg), "reasons": codes,
                        "recorded": e in run.recorded}
-        return JSONResponse({"case": run.active_case, "stage": run.stage, "entities": ents, "bands": cfg.get("bands")})
+        return JSONResponse({"case": run.active_case, "stage": run.stage, "entities": ents, "bands": cfg.get("bands"),
+                             "run": run.run_dir.name if run.run_dir else None})
 
     @server.custom_route("/api/runs", methods=["GET"])
     async def runs(request: Request):
@@ -383,7 +363,7 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             "batch": batch, "filing": _json(d / "filing.json", cp.get("filing")), "ledger": _jsonl(d / "actions.jsonl"),
             "facts": _json(d / "facts.json", {}), "entities": case.table(ent_table),
             "entity_key": run.domain["graph"]["entity_key"], "case_dir": str(case_dir.relative_to(root)),
-            "routing": routing_for(d, cp.get("case"), cp.get("updated_at")),
+            "routing": decisions_for(RUNS_ROOT / "router" / "decisions.jsonl", d, cp.get("case"), cp.get("updated_at")),
         }, default=str)))
 
     @server.custom_route("/api/export", methods=["GET"])

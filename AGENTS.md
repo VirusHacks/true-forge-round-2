@@ -37,6 +37,7 @@
 | `harness/mcp/server.py` | Thread-safe (`RLock`) FastMCP server (`/mcp`, Bearer `$MCP_TOKEN`), stage machine, atomic checkpointing, `restore_run`, `timings_ms`, review close on release |
 | `harness/app_api.py` | Domain-agnostic REST API (`GET /api/health`, `/api/cases`, flat & nested ZIP upload, `/api/run`, `/api/doc`, `/api/start-review`) |
 | `harness/fintools/money.py` | Exact rupee arithmetic (`Decimal`, half-up) and MSMED s.16 monthly-compounded interest memo |
+| `harness/router/` | Our model router: relay between TrueForge and the gateway; difficulty from domain `routing:` weights, calibration from our runs (`make calibrate`), decision log shown in the audit pack; config in `config/router.yaml` |
 | `harness/eval/` | Headless benchmark runner (`runner.py`), no-AI floor (`first_pass.py`), single-prompt L0 baseline (`single_prompt.py`), gateway spend tracker (`spend.py`) |
 | `domains/msme_43bh/domain.yaml` | Declarative schema: CSV columns + spreadsheet aliases, `content_pattern` PDF classifiers, pack budgets |
 | `domains/msme_43bh/rules.py` | Deterministic MSMED s.15 + IT Act 2025 s.37(2)(g) rule engine |

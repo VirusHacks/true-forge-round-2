@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import threading
 import time
@@ -77,6 +78,11 @@ def make_handler(cfg: dict, calibration: dict, log_path: Path):  # noqa: ANN201
         def do_POST(self):  # noqa: N802
             raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
             body = json.loads(raw or b"{}")
+            dump = os.environ.get("ROUTER_DUMP_DIR")      # debugging: keep a few requests that carry tool results
+            if dump and any(m.get("role") == "tool" for m in body.get("messages") or []):
+                Path(dump).mkdir(parents=True, exist_ok=True)
+                if len(list(Path(dump).iterdir())) < 6:
+                    (Path(dump) / f"req{len(list(Path(dump).iterdir())) + 1}.json").write_bytes(raw)
             state = harness_state(cfg.get("harness", "http://127.0.0.1:8765"))
             d: Decision = decide(body, ladder, calibration, state, cfg)
             if state.get("unreachable"):
@@ -118,7 +124,6 @@ def make_handler(cfg: dict, calibration: dict, log_path: Path):  # noqa: ANN201
                 tail = (tail + chunk)[-20000:]
                 self.wfile.write(f"{len(chunk):x}\r\n".encode() + chunk + b"\r\n")
                 self.wfile.flush()
-            self.wfile.write(b"0\r\n\r\n")
             text = tail.decode("utf-8", "ignore")
             served = json.loads(resp.headers.get("x-tfy-applied-rules") or "{}").get("routing_config", {})
             num = lambda key: re.findall(rf'"{key}"\s*:\s*([0-9.eE+-]+)', text)  # noqa: E731
@@ -128,8 +133,9 @@ def make_handler(cfg: dict, calibration: dict, log_path: Path):  # noqa: ANN201
                 "prompt_tokens": int(float(num("prompt_tokens")[-1])) if num("prompt_tokens") else None,
                 "completion_tokens": int(float(num("completion_tokens")[-1])) if num("completion_tokens") else None,
                 "cost_usd": float(num("costInUSD")[-1]) if num("costInUSD") else None,
-                "seconds": round(time.time() - started, 2), "case": state.get("case"),
+                "seconds": round(time.time() - started, 2), "case": state.get("case"), "run": state.get("run"),
             })
+            self.wfile.write(b"0\r\n\r\n")              # after the log line: a finished reply means a logged decision
 
     return Router
 

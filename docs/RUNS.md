@@ -52,6 +52,20 @@ Model for rungs 2–4: `truefoundry/deepseek-v4-1-flash`. Correct = right status
 - **Choice:** DeepSeek V4.1 Flash stays the default (fast, $0.18 for all 17, 0 errors over 51 runs); GLM 5.3 Flash is
   as good and slightly cheaper on one run each, so it is the second open-weight option; Haiku 5.5 is the fallback.
 
+## Routing: three ways to pick the model (the same model family, measured per call)
+
+| | Exact | Unsafe | Calls on DeepSeek | Cost per case | How it decides |
+|---|---|---|---|---|---|
+| Fixed DeepSeek V4.1 Flash (`msme-review`) | 120 of 120 runs | 0 | all | $0.004 – $0.076 | one model for everything |
+| TrueFoundry gateway router (`msme-review-routed`) | 5 of 5 | 0 | 0 of 24 with our instructions; 36 of 64 with one-step wording | $0.17 – $0.50 | a classifier reads the wording of each request |
+| **Our router** (`msme-review-graph-routed`) | **18 of 18** | **0** | **334 of 334** | **$0.004 – $0.076** (same as fixed) | the harness's signals (entity difficulty, refused facts, context size) and calibration from our own runs |
+
+Our router's calibration (`make calibrate`, `config/router.calibration.json`) found DeepSeek reliable in every difficulty band on
+the current build (72 of 72 runs exact, 0 unsafe), so it starts every call there and steps up the ladder (Haiku, then
+Sonnet) only on evidence: a refused fact in that thread, a context too long, or a provider error. None occurred in the
+18-case run, so no call stepped up; the escalation paths are covered by `tests/test_router.py`, including the exact
+form in which TrueForge passes a refusal on.
+
 ## How long a run takes (harness, live)
 
 From the run files above; the time is from "Start review" to the finished answer, including both approvals
@@ -85,6 +99,8 @@ suppliers to investigate takes 1.5–2 minutes, so start it before talking throu
 
 | Date | Batch (raw file) | What | Model | Runs | Exact | Unsafe | Cost |
 |---|---|---|---|---|---|---|---|
+| 14 Dec | `graph-router-v2.jsonl`, `router/decisions.jsonl` | **Our router** (`harness/router`, agent `msme-review-graph-routed`) on the full test set: 3 samples, J01–J12, hard-2, base, hard. Every call logged with the model it was routed to, why, and what the gateway served and charged | harness-router → DeepSeek V4.1 Flash on all 334 calls (calibrated) | 18 | 18 | 0 | $0.193 |
+| 14 Dec | `graph-router-full.jsonl` | First full run of our router: 18 of 18 exact, but it found a bug: TrueForge passes a refused tool result as `{"error": [...]}`, which the router did not count as a refusal (1 refusal on hard-2, recovered by DeepSeek itself). Fixed and re-run above | harness-router | 18 | 18 | 0 | $0.248 |
 | 14 Dec | `router-start.jsonl`, `route-log3.jsonl` | Auto routing with simple wording: instruction "Start." and one-line subagent tasks (`agent/instructions_routed.md`), every call logged at the gateway. G2, J05, hard-2 all exact. 36 of 64 calls to DeepSeek (nearly all subagent calls), 7 to Haiku, 21 to Sonnet (the main agent's late steps: compute, verify, evidence card, release, file, on a 13–39K-token conversation). Sonnet was 96% of the $0.85; per case $0.17 / $0.19 / $0.50 against $0.007 / $0.006 / $0.028 on DeepSeek alone | msme-review-router | 3 | 3 | 0 | $0.85 |
 | 13 Dec | `router-smoke.jsonl` | TrueFoundry auto routing: the gateway virtual model `msme-review-router` (simple → DeepSeek V4.1 Flash, medium → Haiku 5.5, hard → Sonnet 5.5) as agent `msme-review-routed`, on G2 and J05. Works through TrueForge 0.189.0 although its own `auto_model_routing` capability says not supported. Measured again with a logging relay in front of the gateway (`router-measured.jsonl`, 2 of 2 exact): **24 of 24 agent calls were routed to Sonnet 5.5** (the gateway's own `x-tfy-applied-rules` header), $0.36 for G2 and $0.25 for J05 by the gateway's `costInUSD`. Replaying a captured request part by part: the same 4,200-token system prompt with all 13 tools goes to DeepSeek when the question is "Say ok.", and to Sonnet when it is our review instruction or a subagent's task; the classifier routes on the task, and every call of an agent loop carries a multi-step task | msme-review-router | 4 | 4 | 0 | $1.15 |
 | 13 Dec | dress rehearsal (web app) | Fresh judge-style pair (`rehearse --seed 31`) uploaded as ZIPs, Start review and both approvals clicked by hand: normal 31 s, hard 32 s. Found and fixed a deadlock in Start review | DeepSeek V4.1 Flash | 2 | 2 | 0 | ≈ $0.01 |

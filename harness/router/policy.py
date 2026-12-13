@@ -35,9 +35,23 @@ def _text(content) -> str:  # noqa: ANN001 - OpenAI content is a string or a lis
     return ""
 
 
+def is_refusal(content, prefixes: tuple[str, ...]) -> bool:  # noqa: ANN001 - a tool result's content
+    """A tool result the harness marked as an error. TrueForge passes a tool's isError result on as the JSON string
+    {"error": [{"type": "text", "text": "Rejected; …"}]} (seen 14 Dec on hard-2); a plain refusal text counts too."""
+    text = _text(content).lstrip()
+    if text.startswith("{"):
+        try:
+            parsed = json.loads(text)
+        except ValueError:
+            parsed = None
+        if isinstance(parsed, dict) and "error" in parsed:
+            return True
+    return text.startswith(prefixes)
+
+
 def refusals_in(messages: list[dict], prefixes: tuple[str, ...]) -> int:
-    """Tool results that the harness marked as refusals ("Rejected…", "Refused…"): measured failures, not guesses."""
-    return sum(1 for m in messages if m.get("role") == "tool" and _text(m.get("content")).lstrip().startswith(prefixes))
+    """Tool results that the harness marked as refusals: measured failures, not guesses."""
+    return sum(1 for m in messages if m.get("role") == "tool" and is_refusal(m.get("content"), prefixes))
 
 
 def entity_of(messages: list[dict], known: list[str]) -> str | None:

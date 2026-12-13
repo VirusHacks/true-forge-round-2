@@ -56,6 +56,12 @@ def test_policy_routes_on_signals():
 def test_only_marked_refusals_escalate():
     msgs = body("t", [], ("Rejected; nothing recorded", "Recorded V04", "Refused: hash", "all fine"))["messages"]
     assert refusals_in(msgs, ("Rejected", "Refused")) == 2
+    # exactly how TrueForge 0.189.0 passed a refused record_facts on (hard-2, 14 Dec): the isError result as JSON
+    wrapped = json.dumps({"error": [{"type": "text", "text": "Rejected; nothing recorded:\n- objection names "
+                                                             "'PO-SE-709', which is not an invoice of H2V09"}]})
+    ok_json = json.dumps({"recorded": "H2V09", "changes_from_first_pass": "none"})
+    msgs = body("t", [], (wrapped, ok_json))["messages"]
+    assert refusals_in(msgs, ("Rejected",)) == 1
 
 
 def test_calibration_picks_the_cheapest_reliable_model_per_band():

@@ -288,3 +288,28 @@ gpt-oss-120b reached the approvals in only 8 of 17 runs (it often stops after ve
 small case and was not run further. DeepSeek V4.1 Flash stays the default; GLM 5.3 Flash is the second open-weight
 option; Haiku 5.5 the fallback.
 
+## v11: model routing, measured per call (13–14 Dec 2026)
+
+**TrueFoundry's gateway router** (`msme-review-router`: simple → DeepSeek V4.1 Flash, medium → Haiku 5.5, hard →
+Sonnet 5.5) works through TrueForge 0.189.0 although TrueForge reports its own auto routing as not supported. A logging
+relay in front of the gateway recorded its routing header and cost for every call: with our instructions **24 of 24
+calls went to Sonnet**. Replaying a captured request part by part showed why: the classifier routes on the task's
+wording (the same 4,200-token request goes to DeepSeek when it asks "Say ok."), and an agent loop always carries a
+multi-step task. One-step wording moved most subagent calls to DeepSeek, but the main agent's long late steps stayed on
+Sonnet (96% of the cost). Accuracy was never affected (5 of 5 exact); cost was 18–50× DeepSeek alone.
+
+**Our own router** (`harness/router`): TrueForge sees one model, `harness/harness-router`; every call still goes
+through TrueForge. For each call the router asks the harness how hard the entity is (first-pass flags weighted in
+`domain.yaml`), applies a calibration computed from our own runs (`make calibrate`: the cheapest ladder model with
+every run exact and 0 unsafe in that difficulty band, current build only, a harder band never cheaper), steps up only
+on evidence (a refused fact in that thread, context size, a provider error), and logs the decision with what the
+gateway served and charged. The audit pack shows which model did each step.
+
+Full test set (18 cases): **18 of 18 exact, 0 unsafe, $0.193**, the same cost as fixed DeepSeek ($0.195), all 334
+calls on DeepSeek as calibrated. The first full run found a real bug: TrueForge passes a refused tool result on as
+`{"error": [...]}`, which the router did not count, so a retry on hard-2 would not have stepped up (DeepSeek recovered
+on its own and the case was exact). Fixed, tested with the exact string, and re-run. The no-AI baseline tool also
+stopped crashing on cases with row problems (it now applies the same holds as the harness).
+
+The fixed-DeepSeek times above come from the 12 Dec (v6) runs; the router's shorter times are not a routing effect.
+
