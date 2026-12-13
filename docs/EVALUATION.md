@@ -233,3 +233,40 @@ the same second no longer share a run folder. 673 tests pass.
 (payment batch and MSME-1). 26 s, 34 model calls, 8 subagents, 194K input tokens, $0.03. Raw record:
 `runs/hard2-v8.jsonl`.
 
+## v9: the ladder on one model (13 Dec 2026)
+
+Four rungs, same model (DeepSeek V4.1 Flash), same rulebook, same scorer
+(`python -m harness.eval.ladder samples/G2 hard-2 hard`; raw answers in `runs/l0/`, `runs/l1/`; batch log in
+[RUNS.md](RUNS.md)). Rung 3 is new: `harness/eval/bare.py` gives a TrueForge agent its own subagents and a plain
+file reader, and none of our harness.
+
+Model for rungs 2–4: `truefoundry/deepseek-v4-1-flash`. Correct = right status and amount; unsafe = a definite answer that is wrong (silent error); held = sent to a person, not answered; cited = share of answers that point to a file, page or row.
+
+| Case | Rung | Correct | Totals | Unsafe | Held | Cited | Time | Cost |
+|---|---|---|---|---|---|---|---|---|
+| samples/G2 | 1 No AI | 3 of 4 | wrong | 1 | 0 | 100% |  | $0.000 |
+| samples/G2 | 2 Pure AI (one prompt) | 4 of 4 | exact | 0 | 0 | 0% | 10 s | $0.003 |
+| samples/G2 | 3 TrueForge only | 4 of 4 | exact | 0 | 0 | 0% | 20 s | $0.007 |
+| samples/G2 | 4 Full harness | 4 of 4 (3 of 3 runs exact) | exact | 0 | 0 | 100% | 38 s | $0.006 |
+| hard-2 | 1 No AI | 7 of 12 | wrong | 3 | 2 | 100% |  | $0.000 |
+| hard-2 | 2 Pure AI (one prompt) | 12 of 12 | exact | 0 | 0 | 0% | 10 s | $0.004 |
+| hard-2 | 3 TrueForge only | 11 of 12 | wrong | 1 | 0 | 0% | 30 s | $0.010 |
+| hard-2 | 4 Full harness | 12 of 12 (1 of 1 runs exact) | exact | 0 | 0 | 100% | 26 s | $0.028 |
+| hard | 1 No AI | 100 of 600 | wrong | 2 | 498 | 100% |  | $0.000 |
+| hard | 2 Pure AI (one prompt) | 0 of 600 | wrong | 0 | 0 | 0% | 75 s | $0.033 |
+| hard | 3 TrueForge only | 0 of 600 [error] | wrong | 0 | 0 | 0% | 321 s | $0.327 |
+| hard | 4 Full harness | 600 of 600 (3 of 3 runs exact) | exact | 0 | 0 | 100% | 105 s | $0.075 |
+
+What it shows:
+- **Small cases do not need a harness to get the numbers right.** One prompt is exact on G2 and hard-2, and cheaper.
+  What it cannot do is show where any figure came from (0% cited), which the brief requires.
+- **TrueForge alone slips on arithmetic.** On hard-2 it got the reasoning right but disallowed ₹1,50,000 on GSC-02
+  instead of ₹1,00,000 (a partial payment), with no warning: a silent error of ₹50,000. In our harness every rupee
+  comes from code.
+- **At 600 invoices both plain approaches fail completely.** One prompt (148K input tokens) ran out of output at
+  32K tokens; with 64K and our 128K context setting TrueForge compressed the prompt and the model said it had no
+  data; with the full context it wrote 25K tokens of analysis and stopped before the answer. TrueForge alone read
+  3.1M tokens for 5 minutes and hit the same 60-step limit our agent has, with no answer ($0.33). The harness is exact
+  in 105 s for $0.075.
+- **No AI is safe but useless on real evidence:** it holds 498 of 600 invoices for a person.
+
