@@ -200,3 +200,32 @@ supplier the first pass does not flag matches the answer key, and every miss bel
 
 A final confirmation run on the v7 build was stopped after 2 cases (both exact) to stay within the day's credit
 budget. Credits to date: $20.38 of $50.
+
+## v8: held-out `hard-2` (13 Dec 2026, no model)
+
+`cases/hard-2/` was written outside our generator (by a separate coding agent, disclosed): 9 suppliers, 12 invoices,
+21 PDFs, 10 emails in ordinary office English. The independent oracle reproduces its answer key (disallowed
+₹6,10,000, tax effect ₹1,53,525) and `validate_case` accepts it.
+
+**What it found.** The first pass's email triage only sent an email to the model if it used our generator's words
+("rejected", "defective") and named an invoice. On hard-2 that left three suppliers unflagged, so their answers came
+from the rules alone and were wrong with no warning: a human-worded inspection hold (H2V01), a credit period changed
+by email (H2V02) and an objection naming only the purchase order (H2V09); ₹10,10,000 disallowed that should not be.
+
+**Fix.** Triage now fails safe: an email is skipped only if it is routine and has no objection or credit-terms words;
+otherwise the supplier goes to the model with the email named (`OBJECTION_CANDIDATE`, `TERMS_CANDIDATE`,
+`CORRESPONDENCE`). A certificate with a classification history is flagged (`CERTIFICATE_HISTORY`).
+
+| | Suppliers flagged on hard-2 | Unflagged suppliers with a wrong answer |
+|---|---|---|
+| Before | 5 of 9 | 3 (H2V01, H2V02, H2V09) |
+| After | 8 of 9 | 0 |
+
+Flagged counts on every other case are unchanged (G1 0, G2 1, G3 2, base 6, hard 30, J01–J12), so normal cases cost
+nothing more. Without a model the harness cannot finish hard-2: two certificates are unreadable by the first pass, and
+`verify_findings` refuses until they are recorded, so no figure leaves it. Tests: `tests/test_triage.py`.
+
+The same review fixed three more problems found by reading code, none seen live: the objection-sender check now judges
+the sender's domain; a second `release_payment_batch` no longer writes a second ledger row; two reviews started in
+the same second no longer share a run folder. 673 tests pass. **A live hard-2 run has not been done yet.**
+

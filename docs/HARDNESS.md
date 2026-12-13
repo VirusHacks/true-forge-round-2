@@ -83,7 +83,7 @@ codes at 2, 4 and 5 digits.
 | B. L0 per vendor | Scale or reasoning? | One prompt per vendor, no tools. ~100% means the difficulty is scale (still a harness problem); failing decoys and late objections means reasoning | To build |
 | C. Cross-model calibration | Are answers unambiguous? | Items that every model misses get audited; items none miss are "easy" | To run |
 | D. Blind human labelling | Is the ground truth fair? | A teammate labels ~30 planted items from documents only | Team is doing it |
-| E. Held-out set | Did we overfit? | Freeze the harness; build `hard-2` with phrasing written by someone else (or another LLM, disclosed) | To build |
+| E. Held-out set | Did we overfit? | Freeze the harness; build `hard-2` with phrasing written by someone else (or another LLM, disclosed) | Built (`cases/hard-2`, written by a separate coding agent). It found a triage gap, now fixed (EVALUATION.md, v8); live run pending |
 | F. Realism | Does it look like real accounts work? | Layouts modelled on real Udyam certificates; a CA reviews 5 samples | Partly done |
 | G. Decoy controls | Do shortcuts fail? | Decoys defeat "any rejection word"; late objections defeat "any objection"; unconfirmed amendments defeat "any email amendment" | ✅ built in |
 

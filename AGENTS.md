@@ -20,7 +20,7 @@
 3. **Keep `harness/` 100% domain-agnostic.** Zero MSME strings, tax laws, or `msme_43bh` imports inside `harness/`. Domain specifics belong in `domains/msme_43bh/` and `domain.yaml`.
 4. **Keep `domains/msme_43bh/rules.py` and `domains/msme_43bh/oracle/oracle.py` strictly independent.** Zero shared helper functions or imports between them. Every rule change must be implemented independently in both and verified by `tests/test_oracle_agreement.py` and `tests/test_mutation.py`.
 5. **Never produce a silent wrong figure, negative total, or uncaught crash.** Every data problem or evidence conflict becomes a named hold with a resolution action.
-6. **Follow [CONTRIBUTING.md](CONTRIBUTING.md):** branch from `main` or active feature branch (`feat/harness-architecture-v5`, stacked on `feat/prod-hardening-v4`), atomic Conventional Commits (`feat(...)`, `fix(...)`, `perf(...)`, `docs(...)`, `test(...)`), and pass `uv run ruff check .` + `uv run pytest -q` (currently **663 tests**) before every commit.
+6. **Follow [CONTRIBUTING.md](CONTRIBUTING.md):** branch from `main` or active feature branch (`feat/harness-architecture-v5`, stacked on `feat/prod-hardening-v4`), atomic Conventional Commits (`feat(...)`, `fix(...)`, `perf(...)`, `docs(...)`, `test(...)`), and pass `uv run ruff check .` + `uv run pytest -q` (currently **673 tests**) before every commit.
 
 ---
 
@@ -51,7 +51,7 @@
 | `agent/demo_check.py` | Pre-demo go/no-go check (services, auth, and full deterministic + red-team + mutation test gate) |
 | `skills/msme-rulebook/` | Git-backed TrueForge skill (`VirusHacks/forge`, branch `skill/msme-rulebook`) |
 | `web/` | Next.js **MSME Close Desk**: case shelf, ZIP upload, embedded TrueForge iframe, live register sheet with page citations |
-| `cases/` | `samples/G1–G3`, `base` (50 vendors, 1,495 invoices), `hard` (30 vendors, 600 invoices), `judge/J01–J12`, `templates/` |
+| `cases/` | `samples/G1–G3`, `base` (50 vendors, 1,495 invoices), `hard` (30 vendors, 600 invoices), `hard-2` (held-out, 9 vendors, written outside the generator), `judge/J01–J12`, `templates/` |
 | `docs/` | Consolidated docs: [PROBLEM.md](docs/PROBLEM.md), [PLAN.md](docs/PLAN.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [RUBRIC.md](docs/RUBRIC.md), [CONTEXT_ENGINEERING.md](docs/CONTEXT_ENGINEERING.md), [HARDNESS.md](docs/HARDNESS.md), [FAILURE_MODES.md](docs/FAILURE_MODES.md), [EVALUATION.md](docs/EVALUATION.md) |
 
 ---
@@ -70,6 +70,7 @@ Run `uv run ruff check .` and `uv run pytest -q` after every change.
 | `tests/test_scale_and_recovery.py` | Full-ceiling scale test (100 vendors, 2,000 invoices, 700 docs), oversized-pack preservation, concurrent subagent thread safety, crash recovery from `checkpoint.json`, and `/api/health` telemetry |
 | `tests/test_graph_engineering.py` | Content-based PDF classification, multi-entity `[SHARED with ...]` tagging, auditable `link_reasons()`, and 100% lossless brute-force equivalence proof for trigram prefiltering |
 | `tests/test_app_api.py` | Flat ZIP upload, back-to-back upload collision safety, normalized invoice counting |
+| `tests/test_triage.py` | Fail-safe triage on held-out `hard-2`: every wrong answer belongs to a supplier sent to the model; routine mail not flagged; sender judged by domain |
 | `tests/test_judge_set.py` | End-to-end in-process MCP workflow on `J01–J12` judge cases |
 | `tests/test_agent_spec.py` | TrueForge agent spec validation (`msme-review`, `--with-watch`, `--deferred`) |
 | `tests/test_docs_links.py` | Every local relative link in `README.md` and `AGENTS.md` resolves to an existing file |
@@ -114,5 +115,6 @@ Open:
    `VirusHacks/true-forge-round-2` public, tag `finale` before 11:00 IST on 16 Dec.
 2. **Rehearse the slot** three times with [DEMO.md](docs/DEMO.md) (`make rehearse SEED=n` for fresh inputs) and
    record one backup video from the frozen build.
-3. **Held-out `hard-2`** with email phrasing written by a teammate, and blind labels for ~30 planted items.
+3. **Held-out `hard-2`:** built and verified without a model (EVALUATION.md, v8; it found a triage gap, now fixed).
+   Still open: one live run (DeepSeek, with the user's OK), and blind labels from a teammate for ~30 planted items.
 4. **Upstream bonus:** issues #1674 and #1675 and docs PR #1676 await maintainers; ask the user before posting.

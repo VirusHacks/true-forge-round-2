@@ -25,7 +25,7 @@
 | `judge` | J01–J12: edits a judge can make in six minutes | The judges' own inputs (normal and hard) |
 | `base` | 50 suppliers, 1,495 invoices, 119 PDFs, 185 emails | Scale on clean data |
 | `hard` | 30 suppliers, 600 invoices, hard layouts and phrasing, decoys | Real-world difficulty |
-| `hard-2` (pending) | Phrasing written by a teammate, not our generator | Held-out: did we overfit our own generator? |
+| `hard-2` | 9 suppliers, 12 invoices, 21 PDFs, 10 emails written outside our generator (by a separate coding agent, disclosed) | Held-out: did we overfit our own generator? No-model triage verified; live run pending |
 
 ## 3. Tiers: when to run what
 

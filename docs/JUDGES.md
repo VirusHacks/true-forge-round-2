@@ -11,7 +11,7 @@ from run files in `runs/` and are re-scored by `python -m harness.eval.report <f
 | Uses tools through MCP | Our MCP server `msme-harness` (`harness/mcp/server.py`): `start_case`, `get_context_pack`, `expand`, `record_facts`, `compute_review`, `verify_findings`, `trace_figure`, `release_payment_batch`, `file_return` |
 | A person approves anything consequential | `require_approval_for_tools: [release_payment_batch, file_return]` (`agent/register.py`); both pause in the session for Approve or Deny. They also need the findings hash from `verify_findings` |
 | Shows where numbers come from | Every invoice in `result.json` carries citations (file, page and quote, or table row). The app's citation tabs open the PDF or email; "How this was worked out" (`trace_figure`) shows the chain from evidence to figure |
-| Works on unseen input | [RUBRIC.md](RUBRIC.md) for building a case; `make rehearse SEED=n` generates random rubric-valid inputs; ZIP upload in the app |
+| Works on unseen input | [RUBRIC.md](RUBRIC.md) for building a case; `make rehearse SEED=n` generates random rubric-valid inputs; held-out `cases/hard-2` written outside our generator (EVALUATION.md, v8); ZIP upload in the app |
 
 ## Scoring criteria
 
