@@ -68,6 +68,7 @@ class Run:
             self.batch: dict | None = None
             self.filing: dict | None = None       # the domain's statutory return, built at verification
             self.filed: dict | None = None        # the ledger entry once filed (idempotent)
+            self.released: dict | None = None     # the release once made (idempotent: never a second payment)
             self.run_dir: Path | None = None
             self.anomalies: dict | None = None
             self.pack_cache: dict[str, str] = {}
@@ -98,6 +99,7 @@ class Run:
             "batch": self.batch,
             "filing": self.filing,
             "filed": self.filed,
+            "released": self.released,
             "timings": self.timings,
         })
 
@@ -136,6 +138,7 @@ class Run:
             self.batch = cp.get("batch")
             self.filing = cp.get("filing")
             self.filed = cp.get("filed")
+            self.released = cp.get("released")
             self.run_dir = Path(run_dir)
             self.timings = {**ingest_metrics, **(cp.get("timings") or {})}
             self.last_activity = time.time()
@@ -263,8 +266,15 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         run.provisional = run.plugin.statuses(result)
         run.stage = "started"
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        run.run_dir = ROOT / "runs" / f"{run.case.config['case_id']}-{stamp}"
-        run.run_dir.mkdir(parents=True, exist_ok=True)
+        base = ROOT / "runs" / f"{run.case.config['case_id']}-{stamp}"
+        base.parent.mkdir(parents=True, exist_ok=True)
+        for n in range(1, 1000):                  # two reviews started in the same second never share a ledger
+            run.run_dir = base if n == 1 else base.with_name(f"{base.name}-{n}")
+            try:
+                run.run_dir.mkdir()
+                break
+            except FileExistsError:
+                continue
         run.checkpoint()
         flagged = {e: run.drafts[e]["flags"] for e in run.flagged()}
         out = _dump({
@@ -493,12 +503,14 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                 return err
             if findings_hash != run.hash:
                 return "Refused: the findings hash does not match the latest verification. Call verify_findings again."
-            entry = ActionLedger(run.run_dir).record("release_payment_batch", {"hash": run.hash, **run.batch})
-            run.stage = "released"
-            run.checkpoint()
-            out = _dump({"released": True, "items": len(run.batch["items"]), "total": run.batch["total"],
-                         **plugin_batch_extras(run.batch),
-                         "ledger": str(run.run_dir / "actions.jsonl"), "at": entry["at"]})
+            if run.released is None:              # a second call returns the first release; it never pays twice
+                entry = ActionLedger(run.run_dir).record("release_payment_batch", {"hash": run.hash, **run.batch})
+                run.released = {"released": True, "items": len(run.batch["items"]), "total": run.batch["total"],
+                                **plugin_batch_extras(run.batch),
+                                "ledger": str(run.run_dir / "actions.jsonl"), "at": entry["at"]}
+                run.stage = "released"
+                run.checkpoint()
+            out = _dump(run.released)
             run.log("release_payment_batch", {"hash": findings_hash}, out, t)
             return out
 

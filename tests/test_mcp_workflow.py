@@ -139,7 +139,11 @@ def test_the_review_closes_on_release(server):
     call(server, "compute_review")
     h = json.loads(call(server, "verify_findings"))["findings_hash"]
     first = call(server, "release_payment_batch", findings_hash=h)
+    import time
+    time.sleep(1.1)                                   # a later second, so a second ledger row would show
     assert call(server, "release_payment_batch", findings_hash=h) == first          # idempotent
+    ledger = Path(json.loads(first)["ledger"]).read_text().splitlines()
+    assert sum('"release_payment_batch"' in line for line in ledger) == 1               # paid once
     after = call(server, "record_facts", entity_id="V04", facts_json=facts)
     assert after.startswith("Refused: this review is closed")
 
