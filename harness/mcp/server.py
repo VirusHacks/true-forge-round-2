@@ -101,6 +101,7 @@ class Run:
             "filed": self.filed,
             "released": self.released,
             "timings": self.timings,
+            "session": getattr(self, "session", None),      # the TrueForge session that ran this review, if any
         })
 
     def restore(self, run_dir: Path, cases_root: Path) -> dict:

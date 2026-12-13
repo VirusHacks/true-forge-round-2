@@ -7,12 +7,18 @@
   GET  /api/doc?path=...          a document or email of the active case, for citation links
   POST /api/start-review          {"agent": "<domain-agent>"}: open a TrueForge session on the loaded case and send
                                   the instruction; the app then shows that live session (approval happens there)
+  GET  /api/runs?limit=30         past reviews with a verified result, newest first
+  GET  /api/report?run=<id>       everything about one review: result, display card, action batch, filing, action
+                                  ledger, recorded facts, the entity table and the case settings
+  GET  /api/export?run=<id>       the review's records as CSV (one row per record, with its sources)
+  ?run=<id> on /api/doc and /api/trace serves a past review instead of the active one
 """
 
 import csv
 import io
 import json
 import os
+import re
 import shutil
 import time
 import urllib.request
@@ -26,13 +32,16 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
 from harness.ingest.normalize import read_table
+from harness.ingest.reader import load_case
 from harness.ingest.validate import validate_case
-from harness.plugin_api import plugin_ui_result
+from harness.plugin_api import plugin_record_citations, plugin_record_id, plugin_records, plugin_ui_result
 
 TRUEFORGE = os.environ.get("TRUEFORGE_BASE_URL", "http://localhost:8790")
 MAX_UPLOAD = 50 * 1024 * 1024
 MAX_UNPACKED = 200 * 1024 * 1024     # a ZIP bomb is refused before anything is written
 MAX_FILES = 2000
+RUNS_ROOT = Path(os.environ.get("HARNESS_RUNS_DIR", Path(__file__).resolve().parents[1] / "runs"))
+RUN_ID = re.compile(r"^[A-Za-z0-9._-]+$")
 
 
 def _case_dirs(cases_root: Path, config_file: str = "case.yaml") -> list[Path]:
@@ -92,6 +101,32 @@ def session_usage(session: dict | None, ended: float | None = None) -> dict | No
     return {"session_id": session["id"], "seconds": round((ended or time.time()) - session["started"]),
             "input_tokens": sum(x.get("total_input_tokens") or 0 for x in m),
             "cost_usd": round(sum(x.get("total_cost_in_usd") or 0 for x in m), 4)}
+
+
+def _jsonl(path: Path) -> list[dict]:
+    return [json.loads(x) for x in path.read_text().splitlines() if x.strip()] if path.exists() else []
+
+
+def _json(path: Path, default=None):  # noqa: ANN001, ANN202
+    return json.loads(path.read_text()) if path.exists() else default
+
+
+def run_dirs(limit: int = 30) -> list[Path]:
+    """Past reviews that reached a verified result, newest first."""
+    if not RUNS_ROOT.is_dir():
+        return []
+    dirs = [d for d in RUNS_ROOT.iterdir() if d.is_dir() and (d / "result.json").exists()]
+    return sorted(dirs, key=lambda d: (d / "result.json").stat().st_mtime, reverse=True)[:limit]
+
+
+def run_summary(d: Path) -> dict:
+    cp = _json(d / "checkpoint.json", {}) or {}
+    result = _json(d / "result.json", {}) or {}
+    totals = {k: v for k, v in result.items() if isinstance(v, int | float) and not isinstance(v, bool)}
+    return {"id": d.name, "case": cp.get("case"), "case_id": result.get("case_id"), "stage": cp.get("stage"),
+            "updated_at": cp.get("updated_at"), "hash": cp.get("hash"), "totals": totals,
+            "actions": [a.get("action") for a in _jsonl(d / "actions.jsonl")],
+            "session": (cp.get("session") or {}).get("id")}
 
 
 def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer and harness Run
@@ -225,16 +260,119 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
 
     @server.custom_route("/api/trace", methods=["GET"])
     async def trace_route(request: Request):
-        out = server.trace(request.query_params.get("id", ""))
+        rid = request.query_params.get("id", "")
+        try:
+            d = past_run(request)
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=404)
+        if d is not None:
+            if not hasattr(run.plugin, "lineage"):
+                return JSONResponse({"error": "this domain has no lineage"}, status_code=404)
+            case, _ = case_of(d)
+            rec = next((r for r in plugin_records(run.plugin, _json(d / "result.json", {}))
+                        if plugin_record_id(run.plugin, r, run.domain) == rid), None)
+            if rec is None:
+                return JSONResponse({"error": f"Unknown record {rid!r}."}, status_code=404)
+            return JSONResponse(run.plugin.lineage(case, _json(d / "facts.json", {}), rec))
+        out = server.trace(rid)
         if isinstance(out, str):
             return JSONResponse({"error": out}, status_code=404 if out.startswith("Unknown") else 409)
         return JSONResponse(out)
 
+    def past_run(request: Request) -> Path | None:
+        """The run folder named by ?run=, or None when the request is about the active review."""
+        rid = request.query_params.get("run")
+        if not rid:
+            return None
+        d = RUNS_ROOT / rid
+        if not RUN_ID.match(rid) or not (d / "result.json").exists():
+            raise ValueError(f"no review {rid!r}")
+        return d
+
+    case_cache: dict[str, object] = {}
+
+    def case_of(d: Path):  # noqa: ANN202 - CaseData
+        rel = (_json(d / "checkpoint.json", {}) or {}).get("case")
+        target = (root / str(rel)).resolve()
+        if not rel or root not in target.parents:
+            raise ValueError("this review's case folder is not available")
+        if rel not in case_cache:
+            case_cache.clear()
+            case_cache[rel] = load_case(target, run.domain)
+        return case_cache[rel], target
+
+    @server.custom_route("/api/runs", methods=["GET"])
+    async def runs(request: Request):
+        limit = min(int(request.query_params.get("limit", 30) or 30), 200)
+        return JSONResponse([run_summary(d) for d in run_dirs(limit)])
+
+    def report_dir(request: Request) -> Path:
+        d = past_run(request)
+        if d is not None:
+            return d
+        if run.run_dir and run.stage in ("verified", "released") and (run.run_dir / "result.json").exists():
+            return run.run_dir
+        latest = run_dirs(1)
+        if not latest:
+            raise ValueError("no review has been verified yet")
+        return latest[0]
+
+    @server.custom_route("/api/report", methods=["GET"])
+    async def report(request: Request):
+        try:
+            d = report_dir(request)
+            case, case_dir = case_of(d)
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=404)
+        result = _json(d / "result.json", {})
+        cp = _json(d / "checkpoint.json", {}) or {}
+        batch = _json(d / "batch.json", cp.get("batch") or {"items": [], "total": 0})
+        ent_table = run.domain["graph"]["entity_table"]
+        return JSONResponse(json.loads(json.dumps({
+            **run_summary(d), "active": bool(run.run_dir and run.run_dir.resolve() == d.resolve()),
+            "config": case.config, "result": result,
+            "ui": plugin_ui_result(run.plugin, result, _json(d / "changed.json", []), batch, cp.get("hash")),
+            "batch": batch, "filing": _json(d / "filing.json", cp.get("filing")), "ledger": _jsonl(d / "actions.jsonl"),
+            "facts": _json(d / "facts.json", {}), "entities": case.table(ent_table),
+            "entity_key": run.domain["graph"]["entity_key"], "case_dir": str(case_dir.relative_to(root)),
+        }, default=str)))
+
+    @server.custom_route("/api/export", methods=["GET"])
+    async def export(request: Request):
+        try:
+            d = report_dir(request)
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=404)
+        records = plugin_records(run.plugin, _json(d / "result.json", {}))
+        cols = [k for k in dict.fromkeys(k for r in records for k, v in r.items()
+                                         if not isinstance(v, list | dict))]
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow([*cols, "sources"])
+        for r in records:
+            cites = plugin_record_citations(run.plugin, r)
+            srcs = sorted({f"{c.get('doc_id')}{' p' + str(c['page']) if c.get('page') else ''}"
+                           f"{' ' + str(c['row']) if c.get('row') else ''}" for c in cites})
+            w.writerow([r.get(c, "") for c in cols] + ["; ".join(srcs)])
+        from starlette.responses import Response
+        return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="{d.name}.csv"'})
+
     @server.custom_route("/api/doc", methods=["GET"])
     async def doc(request: Request):
-        if not run.active_case:
+        try:
+            d = past_run(request)
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=404)
+        if d is not None:
+            try:
+                base = case_of(d)[1]
+            except ValueError as e:
+                return JSONResponse({"error": str(e)}, status_code=404)
+        elif not run.active_case:
             return JSONResponse({"error": "no case loaded"}, status_code=400)
-        base = (root / run.active_case).resolve()
+        else:
+            base = (root / run.active_case).resolve()
         target = (base / request.query_params.get("path", "")).resolve()
         if base not in target.parents or not target.is_file():
             return JSONResponse({"error": "not a file of the active case"}, status_code=404)
