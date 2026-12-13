@@ -120,6 +120,8 @@ def badge(x, y, col, glyph) -> str:
                 f'<path d="M{x - 6},{y - 3} v-5 a6,6 0 0 1 12,0 v5" fill="none" stroke="{col}" stroke-width="3.5"/>',
         "rupee": f'<text x="{x}" y="{y + 8}" text-anchor="middle" font-family="Inter" font-weight="800" '
                  f'font-size="23" fill="{col}">₹</text>',
+        "hash": f'<text x="{x}" y="{y + 8}" text-anchor="middle" font-family="Inter" font-weight="800" '
+                f'font-size="23" fill="{col}">#</text>',
     }[glyph]
     return (f'<circle cx="{x}" cy="{y}" r="22" fill="#fff" stroke="{light(col, .55)}" stroke-width="2" '
             f'filter="url(#sh)"/>{g}')
@@ -257,6 +259,35 @@ def icon(kind: str, cx: float, base: float, s: float = 27) -> str:
         g.plate(-1.2, -1.2, 2.4, 2.4)
         g.box(-0.6, -0.6, 0.18, 1.2, 1.2, 1.1, VIOLET)
         g.box(-0.42, -0.42, 1.28, 0.84, 0.84, 0.07, "#FFFFFF", top="#FFFFFF", edge="#E6E2F6")
+    elif kind == "monitor":
+        g.box(-0.5, -0.5, 0, 1.0, 1.0, 0.12, "#C9C3EE", top="#E9E6FA")
+        g.box(-0.12, -0.12, 0.12, 0.24, 0.24, 0.55, "#8F87C9")
+        g.box(-1.3, -0.1, 0.67, 2.6, 0.2, 1.65, "#2B2660", top="#4A4390")
+        for k, (frac, c) in enumerate([(0.8, VIOLET), (0.55, PINK), (0.7, GREEN), (0.45, AMBER), (0.65, BLUE)]):
+            a, b = g.p(-1.1, 0.12, 2.1 - k * 0.27), g.p(-1.1 + 2.2 * frac, 0.12, 2.1 - k * 0.27)
+            g.parts.append(f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="{c}" '
+                           f'stroke-width="5" stroke-linecap="round"/>')
+    elif kind == "pack":
+        g.sheets(-0.85, -0.62, 0, 4, BLUE)
+    elif kind == "rules":
+        g.plate(-1.35, -1.35, 2.7, 2.7)
+        g.box(-0.7, -0.7, 0.18, 1.4, 1.4, 1.3, AMBER)
+        badges = [("right", dark(AMBER, .3), "rupee")]
+    elif kind == "guard":
+        g.plate(-1.35, -1.35, 2.7, 2.7)
+        g.box(-0.7, -0.7, 0.18, 1.4, 1.4, 1.3, BLUE)
+        badges = [("right", GREEN, "check")]
+    elif kind == "verify":
+        g.plate(-1.35, -1.35, 2.7, 2.7)
+        g.box(-0.7, -0.7, 0.18, 1.4, 1.4, 1.3, GREEN)
+        badges = [("right", dark(GREEN, .2), "hash")]
+    elif kind == "lineage":
+        g.plate(-1.7, -1.7, 3.4, 3.4)
+        chain = [(-1.0, 1.0, AMBER), (-0.35, 0.35, VIOLET), (0.35, -0.35, BLUE), (1.0, -1.0, GREEN)]
+        for (x0, y0, _), (x1, y1, _) in zip(chain, chain[1:], strict=False):
+            g.link((x0, y0, 0.5), (x1, y1, 0.5), "#B9B2E8", 3.5)
+        for x, y, c in sorted(chain, key=lambda n: n[0] + n[1]):
+            g.sphere(x, y, 0.5, 11, c)
     elif kind == "models":
         for i, c in enumerate((VIOLET, PINK, GREEN)):
             g.cylinder(-0.9 + i * 0.9, 0.9 - i * 0.9, 0, 0.42, 1.1 + i * 0.12, c)
@@ -299,14 +330,14 @@ def workflow() -> str:
             icon("graph", cx[3], BOT - 10), icon("triage", cx[4], BOT - 10), icon("check", cx[6], BOT - 10),
             icon("files", 180, 700, 31), icon("output", 1740, 404, 31), icon("models", 1376, 214, 18)]
     body = [
-        '<div class="abs kick">Architecture 1 of 2 &middot; the review, end to end</div>',
+        '<div class="abs kick">Architecture 1 of 3 &middot; the review, end to end</div>',
         '<h1 style="font-size:45px">From a case folder to an approved, traceable answer</h1>',
         '<div class="abs sub">The model reads the evidence. Code computes every rupee. A person approves every action.</div>',
         keys(KEYS),
         f'<div class="abs card" style="left:1330px;top:150px;width:530px;height:72px;padding:12px 16px 12px 96px;'
         f'border-left:5px solid {VIOLET}"><div style="font-weight:800;font-size:16px">Any model, through TrueForge</div>'
         '<div style="font-size:13.5px;color:#5A5876;margin-top:3px;white-space:nowrap">TrueFoundry AI Gateway &middot; DeepSeek V4.1 Flash &middot; '
-        '10 models compared</div></div>',
+        '10 compared</div></div>',
         lane_tab(330, 236, 298, VIOLET, "TrueForge", "runs the agents and every model call"),
         lane_tab(330, 556, 298, BLUE, "Our harness &middot; MCP server", "decides what the model sees"),
         f'<div class="abs card" style="left:60px;top:236px;width:240px;height:618px;border-top:4px solid {AMBER};padding:18px">'
@@ -335,18 +366,19 @@ def workflow() -> str:
         card(*c[7], W, H, 7, PINK, "A person approves", "Payment and MSME-1 filing, tied to the checked findings."),
         pill(cx[2], 545, BLUE, "start_case"), pill(cx[5], 545, VIOLET, "flagged suppliers"),
         pill(cx[6], 545, BLUE, "facts with quotes"), pill(cx[7], 545, PINK, "evidence card"),
-        '<div class="abs" style="left:60px;top:890px;right:60px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px">'
-        + "".join(f'<div class="card" style="padding:17px 22px;border-left:5px solid {col}"><div style="font-size:29px;font-weight:800;'
+        '<div class="abs" style="left:60px;top:890px;right:60px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px">'
+        + "".join(f'<div class="card" style="padding:17px 22px;border-left:5px solid {col}"><div style="font-size:27px;font-weight:800;'
                   f'letter-spacing:-.02em;color:{dark(col, .2)}">{big}</div><p style="margin-top:3px">{small}</p></div>'
                   for col, big, small in (
-                      (GREEN, "600 of 600", "invoices right on the hard case, in 105 s for $0.075"),
-                      (VIOLET, "0 silent errors", "on the default model: 51 of 51 runs exact, every figure cited"),
-                      (BLUE, "6 of 50", "suppliers needed the model on the base case; the rest settle by rule")))
+                      (GREEN, "120 of 120", "live runs exact on DeepSeek and the Claude models; 0 silent errors"),
+                      (BLUE, "600 invoices, 105 s", "hard case exact; one prompt and TrueForge alone gave no answer"),
+                      (VIOLET, "$0.004 a case", "median judge-style case on DeepSeek V4.1 Flash, about 20 s"),
+                      (PINK, "100% traceable", "every figure opens its page or row; a person approves every action")))
         + "</div>",
         '<div class="abs foot"><span>Numbers give the order of one review &middot; solid arrows: the review &middot; '
         'dotted: the case files</span><span>Figures from live runs (docs/RUNS.md)</span></div>',
     ]
-    return page("MSME review: architecture 1 of 2", "".join(body), "".join(svg), "".join(over))
+    return page("MSME review: architecture 1 of 3", "".join(body), "".join(svg), "".join(over))
 
 
 # ---------- diagram 2: graph engineering and the agents ----------
@@ -367,118 +399,181 @@ def panel(x, y, w, h, col, n, title, sub) -> tuple[str, str]:
     return rect, head
 
 
-def graph() -> str:
+def zone(x, y, w, h, fill, stroke, label, col) -> tuple[str, str]:
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="22" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>',
+            f'<div class="abs" style="left:{x + 20}px;top:{y + 12}px;font-weight:800;font-size:15.5px;color:{col}">{label}</div>')
+
+
+def node(x, y, w, h, n, col, title, tool, text) -> str:
+    num = f'<span class="n" style="background:{col};width:26px;height:26px;font-size:13.5px">{n}</span>' if n else ""
+    tl = f'<div class="mono" style="font-size:12.5px;color:{dark(col, .15)};margin-top:5px;font-weight:600">{tool}</div>' if tool else ""
+    return (f'<div class="abs card" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;padding:11px 13px;'
+            f'border-top:4px solid {col}"><div class="ch" style="font-size:16px;gap:8px">{num}{title}</div>{tl}'
+            f'<p style="font-size:13.2px;line-height:1.38;margin-top:5px">{text}</p></div>')
+
+
+def architecture() -> str:
     svg, body, over = [], [], []
-    for args in ((60, 236, 590, 618, BLUE, 1, "Evidence graph", "what each agent reads &middot; built with no model"),
-                 (670, 236, 590, 618, VIOLET, 2, "Agents and the workflow graph", "what each agent may do next"),
-                 (1280, 236, 580, 618, GREEN, 3, "Lineage graph", "how every figure was made")):
-        r, h = panel(*args)
-        svg.append(r)
-        body.append(h)
-    # --- 1. evidence graph around supplier H2V09 (hard-2), drawn from the real links ---
-    C = (355, 452)
-    nodes = [((88, 320), AMBER, "Udyam certificate", "UDYAM_H2V09.pdf", "GSTIN, Udyam no.", False),
-             ((440, 320), AMBER, "Purchase order", "PO_PO-SE-709.pdf", "PO-SE-709", False),
-             ((88, 548), AMBER, "Objection email", "names only the PO", "PO-SE-709", True),
-             ((440, 548), AMBER, "Removal email", "M10, from the supplier", "PO-SE-709", False)]
-    for (x, y), col, t, sub, via, strong in nodes:
-        ex, ey = x + 92, y + 26
-        svg.append(f'<line x1="{C[0]}" y1="{C[1]}" x2="{ex}" y2="{ey}" stroke="{light(BLUE, .35)}" stroke-width="3.5" '
-                   f'stroke-linecap="round"/>')
-        mx, my = (C[0] + ex) / 2, (C[1] + ey) / 2
-        body.append(pill(mx, my, BLUE, f'<span class="mono">{via}</span>'))
-        body.append(chip(x, y, 184, col, t, sub, strong))
-    svg.append(f'<line x1="{C[0]}" y1="{C[1]}" x2="{C[0]}" y2="622" stroke="{light(BLUE, .35)}" stroke-width="3.5"/>')
-    body.append(pill(C[0], 590, BLUE, '<span class="mono">vendor id</span>'))
-    body.append(chip(C[0] - 105, 612, 210, AMBER, "Ledger rows", "invoice CSW/2027/044, payments"))
-    svg.append(f'<circle cx="{C[0]}" cy="{C[1]}" r="47" fill="{VIOLET}" filter="url(#sh)"/>'
-               f'<circle cx="{C[0]}" cy="{C[1]}" r="47" fill="none" stroke="{light(VIOLET, .6)}" stroke-width="6" opacity=".6"/>')
-    body.append(f'<div class="abs" style="left:{C[0] - 60}px;top:{C[1] - 20}px;width:120px;text-align:center;color:#fff">'
-                '<div style="font-weight:800;font-size:17px">H2V09</div><div style="font-size:11px;opacity:.85">supplier</div></div>')
-    body.append(f'<div class="abs" style="left:84px;top:688px;width:546px;font-size:14px;line-height:1.45;color:#3E3C5C">'
-                f'<b style="color:{dark(AMBER, .35)}">Why it matters:</b> the objection email never names the supplier or the '
-                'invoice. The graph links it through the PO number, so it reaches the right subagent.</div>')
-    body.append(f'<div class="abs card" style="left:84px;top:748px;width:546px;padding:11px 14px;border-left:5px solid {BLUE}">'
-                '<div style="font-weight:800;font-size:15px">Context pack for H2V09 &middot; under 12K characters</div>'
-                '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'
-                + "".join(f'<span style="font-size:12.5px;font-weight:600;background:{light(BLUE, .9)};color:{dark(BLUE, .3)};'
-                          f'border-radius:7px;padding:3px 8px">{t}</span>'
-                          for t in ("supplier rows", "excerpts with page", "emails, ranked", "gaps", "draft facts",
-                                    "flags", "evidence rules", "receipt"))
-                + "</div></div>")
-    # --- 2. agents (TrueForge) and the workflow graph (our MCP server) ---
-    svg.append(arrow([(630, 800), (652, 800), (652, 635), (698, 635)], BLUE, dotted=True, w=3.5))
-    over.append(icon("agent", 965, 384, 22))
-    body.append(pill(965, 398, VIOLET, "msme-review &middot; orchestrates only"))
-    subs = [(820, "H2V01"), (965, "H2V04"), (1110, "H2V09")]
-    for x, label in subs:
-        svg.append(arrow([(965, 412), (965, 426), (x, 426), (x, 446)], VIOLET, w=3))
-        over.append(icon("cube", x, 500, 19))
-        body.append(pill(x, 516, VIOLET, label))
-    body.append(f'<div class="abs" style="left:1160px;top:470px;font-size:12.5px;color:{MUTED};font-weight:600">+5 more</div>')
-    body.append(f'<div class="abs" style="left:700px;top:540px;width:530px;font-size:13.5px;color:{MUTED};text-align:center">'
-                'One TrueForge subagent per flagged supplier, in parallel; each sees only its pack</div>')
-    steps = [("start_case", "build the graph, triage"), ("get_context_pack", "one supplier's pack"),
-             ("record_facts", "facts with quotes"), ("compute_review", "rules engine"), ("verify_findings", "findings hash"),
-             ("release_payment_batch", "approval"), ("file_return", "approval")]
-    y0 = 584
-    svg.append(f'<line x1="712" y1="{y0 + 14}" x2="712" y2="{y0 + 14 + 6 * 37}" stroke="{light(VIOLET, .55)}" stroke-width="3"/>')
-    for i, (tool, note) in enumerate(steps):
-        y = y0 + i * 37
-        gated = note == "approval"
-        col = PINK if gated else BLUE
-        svg.append(f'<circle cx="712" cy="{y + 14}" r="9" fill="#fff" stroke="{col}" stroke-width="3.5"/>')
-        lock = (f'<span style="margin-left:8px;color:{PINK};font-weight:800">&#128274; person</span>' if gated else
-                f'<span style="margin-left:8px;color:{MUTED}">{note}</span>')
-        body.append(f'<div class="abs" style="left:732px;top:{y + 3}px;font-size:14px;white-space:nowrap">'
-                    f'<span class="mono" style="font-weight:600;color:{INK}">{tool}</span>{lock}</div>')
-    body.append(f'<div class="abs card" style="left:1010px;top:{y0 - 2}px;width:228px;padding:11px 13px;border-left:5px solid {BLUE}">'
-                '<div style="font-weight:800;font-size:14.5px">record_facts refuses</div>'
-                '<div style="font-size:12.8px;line-height:1.5;color:#3E3C5C;margin-top:5px">'
-                "a quote not on its page<br>another supplier's document<br>an objection not from the buyer<br>"
-                "a purchase order left out<br>injected text not quarantined</div></div>")
-    body.append(f'<div class="abs" style="left:1010px;top:{y0 + 168}px;width:228px;font-size:12.8px;line-height:1.45;color:{MUTED}">'
-                'Steps run in order; any new fact changes the findings hash, so approval is asked again.</div>')
-    # --- 3. lineage of invoice GSC-02 (hard-2), from trace_figure ---
-    ev = [("Invoice &#8377;1,50,000", "ledger row H2E16"), ("Received 15 Feb 2027", "grn row H2G10"),
-          ("PO-SE-708: 60 days, signed", "PO page 1"), ("Paid &#8377;50,000 on 28 Mar,<br>&#8377;1,00,000 on 12 Apr", "ledger rows")]
-    body.append(f'<div class="abs" style="left:1304px;top:312px;font-size:13px;font-weight:700;color:{dark(AMBER, .3)}">Evidence &middot; invoice GSC-02</div>')
-    for i, (t, sub) in enumerate(ev):
-        body.append(chip(1304 + (i % 2) * 272, 336 + (i // 2) * 74, 258, AMBER, t, sub))
-    svg.append(arrow([(1570, 486), (1570, 512)], "#9C97C2", w=3.5))
-    body.append(f'<div class="abs" style="left:1304px;top:512px;font-size:13px;font-weight:700;color:{dark(BLUE, .3)}">Rules, in code</div>')
-    rules = [("MSMED s.2", "Small, not a trader: in scope"), ("MSMED s.15", "credit capped at 45 days: due 1 Apr 2027"),
-             ("s.37(2)(g)", "the part paid after the due date and the year end is disallowed")]
-    for i, (law, t) in enumerate(rules):
-        body.append(f'<div class="abs" style="left:1304px;top:{536 + i * 46}px;width:530px;background:#fff;border:1px solid {LINE};'
-                    f'border-radius:11px;padding:9px 12px;font-size:13.5px;box-shadow:0 3px 10px rgba(70,56,190,.06)">'
-                    f'<b style="color:{dark(BLUE, .2)}">{law}</b>&nbsp; {t}</div>')
-    svg.append(arrow([(1570, 676), (1570, 702)], "#9C97C2", w=3.5))
-    body.append(f'<div class="abs card" style="left:1304px;top:706px;width:530px;padding:14px 18px;border-left:6px solid {GREEN}">'
-                f'<div style="font-size:27px;font-weight:800;letter-spacing:-.02em;color:{dark(GREEN, .2)}">&#8377;1,00,000 disallowed</div>'
-                '<div style="font-size:13.5px;color:#5A5876;margin-top:3px">&#8377;50,000 allowed &middot; s.16 interest &#8377;565 '
-                '&middot; every node cites its file, page or row</div></div>')
-    body.append(f'<div class="abs" style="left:1304px;top:810px;width:530px;font-size:13px;color:{MUTED}">'
-                'Opens from any figure in the answer sheet (<span class="mono">trace_figure</span>).</div>')
-    # --- why: the ladder on the hard case, same model ---
-    rows = [("One prompt, everything pasted in", 0, "no answer"), ("TrueForge alone, plain file reader", 0,
-            "no answer after 3.1M tokens"), ("TrueForge + our three graphs", 600, "600 of 600 in 105 s, $0.075")]
-    ladder = "".join(
-        f'<div style="display:grid;grid-template-columns:290px 1fr 220px;align-items:center;gap:14px;margin-top:7px">'
-        f'<span style="font-size:14px;font-weight:600">{t}</span><span style="height:12px;border-radius:6px;background:#EEEDF6;'
-        f'position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:{v / 6:.0f}%;border-radius:6px;'
-        f'background:{GREEN}"></span></span><span style="font-size:13.5px;color:{dark(GREEN, .25) if v else MUTED};'
-        f'font-weight:700">{note}</span></div>' for t, v, note in rows)
-    body.append(f'<div class="abs card" style="left:60px;top:882px;width:1200px;height:142px;padding:14px 22px">'
-                f'<div style="font-weight:800;font-size:16px">Hard case, 600 invoices, same model (DeepSeek V4.1 Flash)</div>{ladder}</div>')
-    body.append(f'<div class="abs card" style="left:1280px;top:882px;width:580px;height:142px;padding:16px 20px;border-left:5px solid {VIOLET}">'
-                '<div style="font-weight:800;font-size:16px">Kept simple</div><p style="margin-top:6px">SQLite links, plain text search '
-                '(BM25) and one MCP server. No vector database. The model reads; code calculates; a person approves.</p></div>')
-    head = ['<div class="abs kick">Architecture 2 of 2 &middot; graph engineering and the agents</div>',
-            '<h1 style="font-size:45px">Three graphs keep cheap models honest</h1>',
-            '<div class="abs sub">TrueForge runs the agents. Our MCP server owns the graphs that decide what they read, '
-            'what they may do, and how each figure is proved.</div>', keys(KEYS)]
-    return page("MSME review: architecture 2 of 2", "".join(head + body), "".join(svg), "".join(over))
+    for z in (zone(60, 200, 370, 270, "#FFF4F8", "#F8D9E6", "You", dark(PINK, .1)),
+              zone(60, 500, 370, 380, "#FFF8EA", "#F6E3B8", "Case files", dark(AMBER, .3)),
+              zone(460, 200, 1400, 270, "#F2EFFF", "#E1DBFB", "", VIOLET),
+              zone(460, 500, 1400, 380, "#EEF4FF", "#D6E5FC", "", BLUE)):
+        svg.append(z[0])
+        body.append(z[1])
+    svg += ['<path d="M482,200 h28 v270 h-28 a22,22 0 0 1 -22,-22 v-226 a22,22 0 0 1 22,-22z" fill="#E7E2FF"/>',
+            '<path d="M482,500 h28 v380 h-28 a22,22 0 0 1 -22,-22 v-336 a22,22 0 0 1 22,-22z" fill="#E0ECFF"/>']
+    body += [lane_tab(452, 200, 270, VIOLET, "TrueForge", "agents and model calls"),
+             lane_tab(452, 500, 380, BLUE, "Our harness &middot; MCP server", "graphs, rules and checks")]
+    TB, HB = 330, 640                                     # icon bases in the TrueForge and harness zones
+    over += [icon("monitor", 245, TB - 6, 24), icon("files", 245, HB - 8, 28),
+             icon("agent", 640, TB, 22), icon("subagents", 960, TB, 22), icon("models", 1240, TB - 4, 17),
+             icon("approve", 1500, TB, 22),
+             icon("graph", 640, HB, 22), icon("pack", 860, HB - 4, 24), icon("guard", 1080, HB, 22),
+             icon("rules", 1290, HB, 22), icon("verify", 1500, HB, 22), icon("lineage", 1720, HB, 21)]
+    svg += [
+        arrow([(410, 396), (519, 396)], PINK),
+        arrow([(410, 752), (534, 752)], AMBER, dotted=True),
+        arrow([(640, 452), (640, 538)], BLUE),
+        arrow([(712, 598), (808, 598)], BLUE),
+        arrow([(860, 552), (860, 485), (930, 485), (930, 458)], VIOLET),
+        arrow([(990, 452), (990, 485), (1080, 485), (1080, 538)], BLUE),
+        arrow([(1150, 598), (1218, 598)], BLUE),
+        arrow([(1360, 598), (1428, 598)], GREEN),
+        arrow([(1500, 538), (1500, 458)], PINK),
+        arrow([(1615, 396), (1720, 396), (1720, 538)], PINK),
+        arrow([(1075, 396), (1129, 396)], "#9C97C2", dotted=True, w=3.5),
+    ]
+    TH, HH = 340, 650
+    body += [
+        node(80, TH, 330, 112, 1, PINK, "MSME Close Desk", "", "Upload the case as a ZIP and press Start review. "
+             "The answer sheet comes back here."),
+        node(80, HH, 330, 112, "", AMBER, "Case folder", "", "Udyam certificates, POs, invoices, emails, ledger and "
+             "goods receipts. Synthetic or the judge's own."),
+        f'<div class="abs" style="left:80px;top:782px;width:330px;font-size:13.5px;line-height:1.45;color:#3E3C5C">'
+        f'<b style="color:{dark(GREEN, .2)}">Unseen inputs:</b> 12 of 12 random judge-style cases exact, plus a held-out '
+        'case written outside our generator.</div>',
+        node(525, TH, 230, 112, 2, VIOLET, "Main agent", "msme-review", "Orchestrates only. One visible session."),
+        node(845, TH, 230, 112, 5, VIOLET, "Subagents", "one per flagged supplier", "In parallel, each with a fresh context."),
+        node(1135, TH, 210, 112, "", "#9C97C2", "Any model", "TrueFoundry AI Gateway", "DeepSeek V4.1 Flash by default."),
+        node(1385, TH, 230, 112, 9, PINK, "A person approves", "release_payment_batch, file_return",
+             "Tied to the findings hash."),
+        node(540, HH, 200, 112, 3, BLUE, "Evidence graph", "start_case", "Every page and row linked to its supplier."),
+        node(760, HH, 200, 112, 4, BLUE, "Context pack", "get_context_pack", "One supplier's evidence, under 12K."),
+        node(980, HH, 200, 112, 6, BLUE, "Guards", "record_facts", "Refuse any fact not quoted from its page."),
+        node(1190, HH, 200, 112, 7, AMBER, "Rules engine", "compute_review", "Every date and rupee, in code."),
+        node(1400, HH, 200, 112, 8, GREEN, "Verify", "verify_findings", "Re-checks every citation; findings hash."),
+        node(1620, HH, 220, 112, 10, GREEN, "Ledger, lineage", "trace_figure", "Each action once; every figure traced."),
+    ]
+    steps = ["start_case", "get_context_pack", "record_facts", "compute_review", "verify_findings",
+             "release_payment_batch", "file_return"]
+    chips = ('<span style="color:#9C97C2;font-weight:800">&rarr;</span>').join(
+        f'<span class="mono" style="background:#fff;border:1.5px solid {light(PINK if i > 4 else BLUE, .45)};border-radius:8px;'
+        f'padding:4px 9px;font-size:12.5px;font-weight:600;color:{dark(PINK if i > 4 else BLUE, .25)}">'
+        f'{"&#128274; " if i > 4 else ""}{t}</span>' for i, t in enumerate(steps))
+    body.append(f'<div class="abs" style="left:484px;top:786px;width:1356px"><div style="font-size:13.5px;font-weight:700;'
+                f'color:{dark(BLUE, .25)}">Workflow graph: the server accepts these calls only in this order; '
+                'any new fact changes the findings hash and approval is asked again</div>'
+                f'<div style="display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:nowrap">{chips}</div></div>')
+    body.append('<div class="abs" style="left:484px;top:852px;font-size:12.5px;color:#7A7896">Stages: new &rarr; started '
+                '&rarr; computed &rarr; verified &rarr; released &middot; checkpointed after each call, so a restart loses nothing</div>')
+    body += ['<div class="abs kick">Architecture 2 of 3 &middot; where each stage runs</div>',
+             '<h1 style="font-size:44px">TrueForge agents on our graph harness</h1>',
+             '<div class="abs sub">TrueForge runs the agents and every model call. Our MCP server holds the graphs, the rules '
+             'and the checks. Numbers follow one review.</div>']
+    body.append('<div class="abs" style="left:60px;top:900px;right:60px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px">'
+                + "".join(f'<div class="card" style="padding:13px 17px;border-left:5px solid {col}"><div style="font-weight:800;'
+                          f'font-size:16.5px">{t}</div><p style="font-size:13.2px;margin-top:4px">{d}</p></div>'
+                          for col, t, d in (
+                              (AMBER, "The model never computes a rupee", "Rules in code, checked by an independent "
+                               "oracle that caught 10 of 10 planted bugs."),
+                              (BLUE, "No fact without its quote", "Quotes must be on the cited page; another supplier's "
+                               "papers and injected text are refused."),
+                              (PINK, "No action without a person", "TrueForge approval on the payment and the MSME-1 "
+                               "filing, tied to the checked findings."),
+                              (GREEN, "Every figure traceable", "Evidence, fact, rule, figure: each with its file, page "
+                               "or row, opened from the answer sheet.")))
+                + "</div>")
+    return page("MSME review: architecture 2 of 3", "".join(body), "".join(svg), "".join(over))
+
+
+def context() -> str:
+    svg, body, over = [], [], []
+    body += ['<div class="abs kick">Architecture 3 of 3 &middot; context engineering</div>',
+             '<h1 style="font-size:44px">Each agent reads only what it needs</h1>',
+             '<div class="abs sub">The hard case is about 167K characters. A subagent reads one supplier\'s pack of about '
+             '12K, with a receipt for anything left out.</div>']
+    for z in (zone(60, 200, 400, 620, "#FFF8EA", "#F6E3B8", "The whole case", dark(AMBER, .3)),
+              zone(500, 200, 760, 620, "#EEF4FF", "#D6E5FC", "Context pack for one supplier &middot; built by our harness", BLUE),
+              zone(1300, 200, 560, 620, "#F2EFFF", "#E1DBFB", "What each agent keeps &middot; TrueForge", VIOLET)):
+        svg.append(z[0])
+        body.append(z[1])
+    over.append(icon("files", 260, 400, 40))
+    body.append('<div class="abs" style="left:88px;top:430px;width:350px">'
+                + "".join(f'<div style="display:flex;justify-content:space-between;border-bottom:1px solid {LINE};padding:9px 0;'
+                          f'font-size:15px"><span style="color:{MUTED}">{k}</span><b>{v}</b></div>'
+                          for k, v in (("Documents and emails", "203"), ("Suppliers", "30"), ("Invoices", "600"),
+                                       ("Text", "&asymp; 167K characters")))
+                + f'<div style="margin-top:18px;font-size:14px;line-height:1.5;color:#3E3C5C"><b style="color:{dark(PINK, .1)}">'
+                'Pasted into one prompt:</b> no answer, 0 of 600. <b style="color:{0}">With a plain file reader:</b> '
+                'no answer after 3.1M tokens.</div></div>'.format(dark(PINK, .1)))
+    bars = [("Whole case", 100, AMBER, "167K"), ("One pack", 7.1, BLUE, "11.8K")]
+    body.append('<div class="abs" style="left:88px;top:700px;width:350px">'
+                f'<div style="font-size:13px;font-weight:700;color:{MUTED};margin-bottom:6px">What one subagent reads</div>'
+                + "".join(f'<div style="display:grid;grid-template-columns:86px 1fr 52px;align-items:center;gap:8px;margin-top:7px;'
+                          f'font-size:13.5px"><span>{t}</span><span style="height:14px;border-radius:7px;background:#F1E7CF;'
+                          f'position:relative"><span style="position:absolute;inset:0 auto 0 0;width:{v}%;border-radius:7px;'
+                          f'background:{c}"></span></span><b style="text-align:right">{n}</b></div>' for t, v, c, n in bars)
+                + "</div>")
+    svg.append(arrow([(460, 495), (520, 495)], BLUE, w=5))
+    body.append(pill(490, 470, BLUE, "graph"))
+    rows = [("Supplier master row", "who the supplier is; always kept", BLUE),
+            ("Ledger and receipt rows", "its invoices and payments in the year", BLUE),
+            ("Document excerpts, with pages", "a long page keeps its start and end, so signatures survive", AMBER),
+            ("Emails, ranked", "linked by the graph, inside the 15-day window, then text search (BM25)", AMBER),
+            ("Gaps", "evidence that should exist but was not found", PINK),
+            ("Draft facts and flags", "the rule pass's answer, for the model to check and correct", GREEN),
+            ("Evidence rules", "subagents get no instructions in TrueForge, so the rules travel in the pack", VIOLET),
+            ("Receipt and document list", "what was included, what was cut, what it may expand", "#9C97C2")]
+    body.append(f'<div class="abs" style="left:524px;top:244px;width:712px">'
+                f'<div style="display:flex;align-items:center;gap:12px;font-size:13.5px;color:{MUTED}">'
+                f'<span style="flex:1;height:12px;border-radius:6px;background:#E4E9F8;position:relative">'
+                f'<span style="position:absolute;left:0;top:0;bottom:0;width:98%;border-radius:6px;background:{BLUE}"></span></span>'
+                '<b style="color:#17143A">11.8K of 12K characters</b> median, hard case</div>'
+                + "".join(f'<div style="display:grid;grid-template-columns:30px 238px 1fr;align-items:center;gap:10px;background:#fff;'
+                          f'border:1px solid {LINE};border-left:5px solid {c};border-radius:11px;padding:9px 12px;margin-top:9px;'
+                          f'box-shadow:0 3px 10px rgba(70,56,190,.05)"><span class="n" style="background:{c};width:24px;height:24px;'
+                          f'font-size:12.5px">{i + 1}</span><b style="font-size:15px">{t}</b>'
+                          f'<span style="font-size:13.5px;color:{MUTED}">{d}</span></div>'
+                          for i, (t, d, c) in enumerate(rows))
+                + '<div style="margin-top:14px;font-size:13.5px;line-height:1.5;color:#3E3C5C"><b>How 12K is shared:</b> the '
+                'master row and gaps always fit; rows, documents and emails share the rest. Anything cut is named in the '
+                'receipt and can be fetched with <span class="mono">expand(doc, page)</span>.</div></div>')
+    svg.append(arrow([(1260, 495), (1320, 495)], VIOLET, w=5))
+    over += [icon("cube", 1420, 330, 20), icon("agent", 1420, 590, 20)]
+    side = [(250, "Subagent, fresh context", "Reads one pack. Calls <span class='mono'>expand(doc, page)</span> only when "
+             "it needs more: 57 page reads on the hard case."),
+            (510, "Main agent", "Sees facts and results, never documents. TrueForge compacts its context past 80K tokens.")]
+    for y, t, d in side:
+        body.append(f'<div class="abs" style="left:1500px;top:{y}px;width:340px"><div style="font-weight:800;font-size:16.5px">{t}</div>'
+                    f'<p style="font-size:14px;line-height:1.45;color:{MUTED};margin-top:5px">{d}</p></div>')
+    svg.append(arrow([(1420, 352), (1420, 470)], BLUE))
+    body.append(pill(1420, 410, BLUE, '<span class="mono">record_facts</span> &middot; quoted facts only'))
+    body.append(f'<div class="abs card" style="left:1324px;top:690px;width:512px;padding:12px 16px;border-left:5px solid {BLUE}">'
+                '<div style="font-weight:800;font-size:15.5px">State lives in the harness, not the chat</div>'
+                '<p style="font-size:13.5px;margin-top:4px">Recorded facts are checkpointed by the server, so compaction or a '
+                'restart loses nothing.</p></div>')
+    body.append('<div class="abs" style="left:60px;top:850px;right:60px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px">'
+                + "".join(f'<div class="card" style="padding:18px 22px;border-left:5px solid {col}"><div style="font-size:28px;'
+                          f'font-weight:800;letter-spacing:-.02em;color:{dark(col, .2)}">{big}</div><p style="margin-top:3px">{small}</p></div>'
+                          for col, big, small in (
+                              (BLUE, "&asymp; 7% of the case", "is what one subagent reads: 11.8K of 167K characters"),
+                              (VIOLET, "30 in parallel", "packs on the hard case: 600 invoices exact in 105 s"),
+                              (GREEN, "0.88M tokens, exact", "against 3.1M tokens and no answer for TrueForge alone"),
+                              (AMBER, "78&ndash;92% cached", "of input tokens, served from the prompt cache")))
+                + "</div>")
+    body.append('<div class="abs foot"><span>Pack built by <span class="mono">harness/context/pack.py</span> from the evidence '
+                'graph; numbers from live runs on the hard case</span><span>docs/RUNS.md</span></div>')
+    return page("MSME review: architecture 3 of 3", "".join(body), "".join(svg), "".join(over))
 
 
 def render(name: str, html: str) -> None:
@@ -492,6 +587,6 @@ def render(name: str, html: str) -> None:
 
 if __name__ == "__main__":
     import sys
-    which = sys.argv[1:] or ["workflow", "graph"]
+    which = sys.argv[1:] or ["workflow", "architecture", "context"]
     for n in which:
         render(n, globals()[n]())
