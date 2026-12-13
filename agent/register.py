@@ -28,7 +28,8 @@ def api(method: str, path: str, body: dict | None = None) -> dict:
         return json.loads(r.read() or b"{}")
 
 
-def spec(model: str, skill_url: str | None = None, deferred: bool = False) -> dict:
+def spec(model: str, skill_url: str | None = None, deferred: bool = False,
+         instructions: str = "instructions.md") -> dict:
     """--skill-url (a public GitHub repo holding skills/msme-rulebook) switches on the sandbox and the skill.
     --deferred enables selective deferred tool loading (core tools preloaded, expand & release loaded on demand)."""
     sandbox = {"enabled": True, "environment_name": "trueforge-sandbox-env"} if skill_url else {"enabled": False}
@@ -36,7 +37,7 @@ def spec(model: str, skill_url: str | None = None, deferred: bool = False) -> di
                  "preload": not deferred, **({"preload_tools": CORE_PRELOAD_TOOLS} if deferred else {})}
     return {
         "model": {"type": "fixed", "name": model, "params": {"temperature": 0.1}},
-        "instructions": (HERE / "instructions.md").read_text(),
+        "instructions": (HERE / instructions).read_text(),
         "mcp_servers": [mcp_entry],
         **({"skills": [{"name": SKILL}]} if skill_url else {}),
         "config": {"sandbox": sandbox, "generative_ui": {"enabled": True},
@@ -85,6 +86,7 @@ def main() -> None:
     ap.add_argument("--agent", default=AGENT, help="agent name (e.g. msme-review-skills for the sandbox variant)")
     ap.add_argument("--deferred", action="store_true", help="defer expand and release_payment_batch tool schemas")
     ap.add_argument("--with-watch", action="store_true", help="also register the read-only msme-due-watch agent")
+    ap.add_argument("--instructions", default="instructions.md", help="instructions file in agent/")
     args = ap.parse_args()
     if args.skill_url:
         api("PUT", "/api/v1/settings/skills", {"manifest": {
@@ -99,7 +101,8 @@ def main() -> None:
                        "deterministic rules, verification and a hash-gated payment action."}})
     existing = {a["name"]: a for a in api("GET", "/api/v1/agents").get("data", [])}
     note = args.model + (", skill + sandbox" if args.skill_url else "") + (", deferred" if args.deferred else "")
-    _upsert_agent(args.agent, DESCRIPTION, spec(args.model, args.skill_url, args.deferred), existing, note)
+    manifest = spec(args.model, args.skill_url, args.deferred, args.instructions)
+    _upsert_agent(args.agent, DESCRIPTION, manifest, existing, note)
     if args.with_watch:
         _upsert_agent(WATCH_AGENT, WATCH_DESCRIPTION, watch_spec(args.model), existing, f"{args.model}, read-only")
         # A weekly due-date watch, registered PAUSED: it would load the shared harness's case, so it must never
