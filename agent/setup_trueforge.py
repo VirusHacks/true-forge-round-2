@@ -35,13 +35,19 @@ def main() -> None:
     key = os.environ.get("TFY_API_KEY")
     if not key:
         sys.exit("Set TFY_API_KEY (a TrueFoundry key) in .env first.")
+    # Keep models already configured (agents may use them: TrueForge refuses to remove a model in use), add ours.
+    providers = api("GET", "/api/v1/settings/model-providers").get("data", [])
+    existing = next((p["manifest"].get("models", []) for p in providers
+                     if p.get("manifest", {}).get("name") == "truefoundry"), [])
+    models = {m["name"]: m for m in existing}
+    for name, mid in MODELS.items():
+        models.setdefault(name, {"model_id": mid, "name": name,
+                                 "properties": {"context_length": 128000, "max_output_tokens": 16384}})
     api("PUT", "/api/v1/settings/model-providers", {"manifest": {
         "type": "custom", "name": "truefoundry",
         "base_url": os.environ.get("TFY_GATEWAY_BASE_URL", "https://gateway.truefoundry.ai"),
-        "auth": {"api_key": key},
-        "models": [{"model_id": mid, "name": name, "properties": {"context_length": 128000, "max_output_tokens": 16384}}
-                   for name, mid in MODELS.items()]}})
-    print("model provider truefoundry:", ", ".join(MODELS))
+        "auth": {"api_key": key}, "models": list(models.values())}})
+    print(f"model provider truefoundry: {len(models)} models ({', '.join(MODELS)} included)")
     sys.argv = [sys.argv[0], "--mcp-url", args.mcp_url, *rest]
     register()
 
