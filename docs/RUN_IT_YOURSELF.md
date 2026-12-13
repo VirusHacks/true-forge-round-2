@@ -32,11 +32,20 @@ the model or the token). Never paste `.env` anywhere; it holds the keys.
 
 ## 3. Every time: start, check, open
 
+Open **four terminal tabs** (Cmd+T). In **each** tab, first go to the repo folder (the Makefile lives there; from
+the parent folder `make` says "No rule to make target"):
+
 ```bash
-make trueforge            # terminal 1
-make mcp                  # terminal 2
-make web                  # terminal 3
-make demo-check           # terminal 4: must end with "GO: 11 of 11 checks passed"
+cd ~/Desktop/Hackathons/iit-true-forge/round2
+```
+
+Then one command per tab. The first three keep running; do not paste them into one tab.
+
+```bash
+make trueforge            # tab 1: wait for "Agent server listening on http://localhost:8790"
+make mcp                  # tab 2: wait for "StreamableHTTP session manager started"
+make web                  # tab 3: wait for "✓ Ready"
+make demo-check           # tab 4: must end with "GO: 11 of 11 checks passed"
 ```
 
 Then open **http://localhost:3000/review** in Chrome. If `demo-check` says NO-GO, it prints which check failed and
