@@ -105,6 +105,12 @@ def _party_tokens(name: str) -> set[str]:
     return {t for t in re.findall(r"[a-z0-9]+", (name or "").lower()) if len(t) >= 3 and t not in _STOP_WORDS}
 
 
+def _address(header: str | None) -> str:
+    """The bare address from a From: header (`Name <a@b.in>` or `a@b.in`), lower case."""
+    m = re.search(r"[\w.+-]+@[\w.-]+", header or "")
+    return m.group(0).lower() if m else (header or "").strip().lower()
+
+
 def _check_objection_direction(case: CaseData, entity: str, obj: dict, errors: list[str]) -> None:
     """An objection must be raised by the buyer (not the supplier) and removed by the supplier."""
     cr, cm = obj.get("cite_raised"), obj.get("cite_removed")
@@ -112,22 +118,26 @@ def _check_objection_direction(case: CaseData, entity: str, obj: dict, errors: l
     doc_m = case.documents.get(cm.get("doc_id", "")) if isinstance(cm, dict) else None
     if doc_r is None or doc_r.kind != "email":
         return
-    from_r = (doc_r.headers.get("From") or "").strip().lower()
+    from_r = _address(doc_r.headers.get("From"))
     if not from_r:
         return
     buyer_name = (case.config.get("company") or {}).get("name", "")
     vendor_row = next((r for r in case.table("vendor_master.csv") if r["vendor_id"] == entity), {})
     buyer_toks = _party_tokens(buyer_name)
     vendor_toks = _party_tokens(vendor_row.get("vendor_name", ""))
-    from_is_buyer = any(t in from_r for t in buyer_toks)
-    from_is_vendor = any(t in from_r for t in vendor_toks) or from_r.startswith(("sales@", "dispatch@", "billing@"))
+    # Judge by the sender's DOMAIN: a mailbox name like quality@ or purchase@ says nothing about which party sent it
+    # (a buyer's quality@ must not be mistaken for "Apex Quality Tools").
+    local, _, domain = from_r.partition("@")
+    from_is_buyer = any(t in domain for t in buyer_toks)
+    from_is_vendor = any(t in domain for t in vendor_toks) or (
+        local in ("sales", "dispatch", "billing") and not from_is_buyer)
     if from_is_vendor and not from_is_buyer:
         errors.append(
             f"objection on {obj.get('invoice_no')}: {doc_r.doc_id} is from {from_r!r} (the supplier), "
             "not the buyer; only the buyer's written objection counts under MSMED s.2(b)"
         )
     if doc_m is not None and doc_m.kind == "email":
-        from_m = (doc_m.headers.get("From") or "").strip().lower()
+        from_m = _address(doc_m.headers.get("From"))
         if from_m and from_m == from_r:
             errors.append(
                 f"objection on {obj.get('invoice_no')}: cite_raised and cite_removed have the same sender "
