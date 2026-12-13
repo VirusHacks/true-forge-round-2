@@ -330,7 +330,7 @@ def workflow() -> str:
             icon("graph", cx[3], BOT - 10), icon("triage", cx[4], BOT - 10), icon("check", cx[6], BOT - 10),
             icon("files", 180, 700, 31), icon("output", 1740, 404, 31), icon("models", 1376, 214, 18)]
     body = [
-        '<div class="abs kick">Architecture 1 of 3 &middot; the review, end to end</div>',
+        '<div class="abs kick">Architecture 1 of 4 &middot; the review, end to end</div>',
         '<h1 style="font-size:45px">From a case folder to an approved, traceable answer</h1>',
         '<div class="abs sub">The model reads the evidence. Code computes every rupee. A person approves every action.</div>',
         keys(KEYS),
@@ -378,7 +378,7 @@ def workflow() -> str:
         '<div class="abs foot"><span>Numbers give the order of one review &middot; solid arrows: the review &middot; '
         'dotted: the case files</span><span>Figures from live runs (docs/RUNS.md)</span></div>',
     ]
-    return page("MSME review: architecture 1 of 3", "".join(body), "".join(svg), "".join(over))
+    return page("MSME review: architecture 1 of 4", "".join(body), "".join(svg), "".join(over))
 
 
 # ---------- diagram 2: graph engineering and the agents ----------
@@ -476,7 +476,7 @@ def architecture() -> str:
                 f'<div style="display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:nowrap">{chips}</div></div>')
     body.append('<div class="abs" style="left:484px;top:852px;font-size:12.5px;color:#7A7896">Stages: new &rarr; started '
                 '&rarr; computed &rarr; verified &rarr; released &middot; checkpointed after each call, so a restart loses nothing</div>')
-    body += ['<div class="abs kick">Architecture 2 of 3 &middot; where each stage runs</div>',
+    body += ['<div class="abs kick">Architecture 2 of 4 &middot; where each stage runs</div>',
              '<h1 style="font-size:44px">TrueForge agents on our graph harness</h1>',
              '<div class="abs sub">TrueForge runs the agents and every model call. Our MCP server holds the graphs, the rules '
              'and the checks. Numbers follow one review.</div>']
@@ -493,12 +493,12 @@ def architecture() -> str:
                               (GREEN, "Every figure traceable", "Evidence, fact, rule, figure: each with its file, page "
                                "or row, opened from the answer sheet.")))
                 + "</div>")
-    return page("MSME review: architecture 2 of 3", "".join(body), "".join(svg), "".join(over))
+    return page("MSME review: architecture 2 of 4", "".join(body), "".join(svg), "".join(over))
 
 
 def context() -> str:
     svg, body, over = [], [], []
-    body += ['<div class="abs kick">Architecture 3 of 3 &middot; context engineering</div>',
+    body += ['<div class="abs kick">Architecture 4 of 4 &middot; context engineering</div>',
              '<h1 style="font-size:44px">Each agent reads only what it needs</h1>',
              '<div class="abs sub">The hard case is about 167K characters. A subagent reads one supplier\'s pack of about '
              '12K, with a receipt for anything left out.</div>']
@@ -573,7 +573,173 @@ def context() -> str:
                 + "</div>")
     body.append('<div class="abs foot"><span>Pack built by <span class="mono">harness/context/pack.py</span> from the evidence '
                 'graph; numbers from live runs on the hard case</span><span>docs/RUNS.md</span></div>')
-    return page("MSME review: architecture 3 of 3", "".join(body), "".join(svg), "".join(over))
+    return page("MSME review: architecture 4 of 4", "".join(body), "".join(svg), "".join(over))
+
+
+# ---------- diagram 3: graph engineering, every node and edge ----------
+KIND = {"supplier": VIOLET, "doc": AMBER, "email": AMBER, "row": "#8C88AE", "evidence": AMBER, "fact": VIOLET,
+        "figure": BLUE, "result": GREEN, "state": BLUE, "refused": "#8C88AE", "action": PINK}
+
+
+class G:
+    """A small graph on the page: HTML nodes with anchors, SVG edges with label pills."""
+
+    def __init__(self):
+        self.nodes: dict[str, tuple[float, float, float, float]] = {}
+        self.svg: list[str] = []
+        self.html: list[str] = []
+
+    def node(self, nid, x, y, w, h, kind, title, sub="", glyph=""):
+        col = KIND[kind]
+        self.nodes[nid] = (x, y, w, h)
+        g = (f'<span style="font-size:10.5px;font-weight:800;color:#fff;background:{col};border-radius:5px;padding:1px 5px;'
+             f'margin-right:6px">{glyph}</span>') if glyph else ""
+        self.html.append(
+            f'<div class="abs" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;background:#fff;border:1.5px solid '
+            f'{light(col, .5)};border-left:5px solid {col};border-radius:11px;padding:6px 10px;box-shadow:0 4px 12px '
+            f'rgba(70,56,190,.08);display:flex;flex-direction:column;justify-content:center">'
+            f'<div style="font-weight:700;font-size:13.5px;white-space:nowrap">{g}{title}</div>'
+            + (f'<div style="font-size:11.5px;color:{MUTED};margin-top:1px;white-space:nowrap">{sub}</div>' if sub else "")
+            + "</div>")
+
+    def circle(self, nid, cx, cy, r, col, title, sub=""):
+        self.nodes[nid] = (cx - r, cy - r, 2 * r, 2 * r)
+        self.svg.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{col}" filter="url(#sh)"/>'
+                        f'<circle cx="{cx}" cy="{cy}" r="{r + 5}" fill="none" stroke="{light(col, .6)}" stroke-width="3"/>')
+        self.html.append(f'<div class="abs" style="left:{cx - 70}px;top:{cy - (16 if sub else 9)}px;width:140px;text-align:center;'
+                         f'color:#fff"><div style="font-weight:800;font-size:14px">{title}</div>'
+                         + (f'<div style="font-size:10.5px;opacity:.9">{sub}</div>' if sub else "") + "</div>")
+
+    def anchor(self, nid, side):
+        x, y, w, h = self.nodes[nid]
+        return {"l": (x, y + h / 2), "r": (x + w, y + h / 2), "t": (x + w / 2, y), "b": (x + w / 2, y + h),
+                "c": (x + w / 2, y + h / 2)}[side]
+
+    def edge(self, a, sa, b, sb, col, label="", dashed=False, bend=0.0, lpos=0.5, arrow_=True, w=2.6, mono=True):
+        (x1, y1), (x2, y2) = self.anchor(a, sa), self.anchor(b, sb)
+        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+        nx, ny = -(y2 - y1), (x2 - x1)
+        ln = max((nx * nx + ny * ny) ** 0.5, 1)
+        cx, cy = mx + nx / ln * bend, my + ny / ln * bend
+        dash = 'stroke-dasharray="7 6"' if dashed else ""
+        mk = f'marker-end="url(#ar{col[1:]})"' if arrow_ else ""
+        self.svg.append(f'<path d="M{x1:.1f},{y1:.1f} Q{cx:.1f},{cy:.1f} {x2:.1f},{y2:.1f}" fill="none" stroke="{col}" '
+                        f'stroke-width="{w}" stroke-linecap="round" {dash} {mk}/>')
+        if label:
+            t = lpos
+            lx = (1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t * t * x2
+            ly = (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t * t * y2
+            txt = f'<span class="mono">{label}</span>' if mono else label
+            self.html.append(f'<div class="abs" style="left:{lx:.0f}px;top:{ly:.0f}px;transform:translate(-50%,-50%);'
+                             f'background:#fff;border:1.5px solid {light(col, .5)};border-radius:999px;padding:2px 9px;'
+                             f'font-size:11.5px;font-weight:600;color:{dark(col, .3)};white-space:nowrap">{txt}</div>')
+
+    def loop(self, nid, col, label, up=True, dx=0.0):
+        x, y, w, h = self.nodes[nid]
+        cx = x + w / 2
+        y0 = y if up else y + h
+        dy = -70 if up else 70
+        self.svg.append(f'<path d="M{cx - 18},{y0 + (4 if up else -4)} C{cx - 60},{y0 + dy} {cx + 60},{y0 + dy} '
+                        f'{cx + 18},{y0 + (4 if up else -4)}" fill="none" stroke="{col}" stroke-width="2.6" '
+                        f'marker-end="url(#ar{col[1:]})"/>')
+        self.html.append(f'<div class="abs" style="left:{cx + dx:.0f}px;top:{y0 + dy * 0.92:.0f}px;transform:translate(-50%,-50%);'
+                         f'background:#fff;border:1.5px solid {light(col, .5)};border-radius:999px;padding:2px 9px;font-size:11.5px;'
+                         f'font-weight:600;color:{dark(col, .3)};white-space:nowrap">{label}</div>')
+
+
+def graphs() -> str:
+    svg, body = [], []
+    for args in ((60, 200, 880, 500, BLUE, 1, "Evidence graph", "what each agent reads &middot; built by "
+                  "<span class='mono'>start_case</span>, no model &middot; supplier H2V09 from hard-2"),
+                 (970, 200, 890, 500, VIOLET, 2, "Workflow graph", "what an agent may do next &middot; states are nodes, "
+                  "tool calls are edges"),
+                 (60, 722, 1800, 330, GREEN, 3, "Lineage graph", "how one figure was made &middot; invoice GSC-02 from "
+                  "hard-2, exactly as <span class='mono'>trace_figure</span> returns it")):
+        r, h = panel(*args)
+        svg.append(r)
+        body.append(h)
+    # 1. evidence graph: the real links of supplier H2V09
+    e = G()
+    e.circle("s", 470, 452, 46, VIOLET, "H2V09", "supplier")
+    e.node("udyam", 92, 300, 214, 50, "doc", "UDYAM_H2V09.pdf", "Udyam certificate &middot; page 1", "PDF")
+    e.node("m09", 92, 432, 214, 50, "email", "M09 objection email", "names only the PO", "EMAIL")
+    e.node("m10", 92, 564, 214, 50, "email", "M10 removal email", "from the supplier", "EMAIL")
+    e.node("po", 644, 300, 214, 50, "doc", "PO_PO-SE-709.pdf", "purchase order &middot; page 1", "PDF")
+    e.node("inv", 644, 432, 214, 50, "row", "Invoice CSW/2027/044", "ledger.csv row", "ROW")
+    e.node("grn", 600, 572, 156, 50, "row", "Goods receipt", "grn.csv row", "ROW")
+    e.node("pay", 776, 572, 150, 50, "row", "Payments", "ledger.csv rows", "ROW")
+    e.edge("udyam", "r", "s", "l", BLUE, "gstin, udyam no., name", bend=-10, arrow_=False)
+    e.edge("m09", "r", "s", "l", BLUE, "PO-SE-709", arrow_=False)
+    e.edge("m10", "r", "s", "l", BLUE, "PO-SE-709, name", bend=10, arrow_=False)
+    e.edge("po", "l", "s", "r", BLUE, "PO-SE-709, name", bend=10, arrow_=False)
+    e.edge("inv", "l", "s", "r", "#8C88AE", "vendor id", arrow_=False)
+    e.edge("inv", "b", "grn", "t", "#8C88AE", "invoice no.", arrow_=False)
+    e.edge("inv", "b", "pay", "t", "#8C88AE", "reference", arrow_=False)
+    svg += e.svg
+    body += e.html
+    body.append(f'<div class="abs" style="left:88px;top:630px;width:830px;font-size:12.8px;line-height:1.5;color:#3E3C5C">'
+                f'<b style="color:{dark(BLUE, .2)}">Blue edge</b>: an identifier found on a page, stored with the page and the '
+                f'identifier. <b style="color:#5E5A86">Grey edge</b>: a table join. Hard case: 1,117 links in 66 ms; a trigram '
+                'prefilter skips 259,807 regex checks and finds the same links as a full scan.</div>')
+    # 2. workflow graph: the server's state machine
+    w = G()
+    Y = 452
+    for nid, cx, t, col in (("new", 1040, "new", "#8C88AE"), ("started", 1215, "started", BLUE),
+                            ("computed", 1410, "computed", BLUE), ("verified", 1605, "verified", GREEN),
+                            ("released", 1790, "released", PINK)):
+        w.circle(nid, cx, Y, 46, col, t)
+    w.edge("new", "r", "started", "l", BLUE, "start_case")
+    w.edge("started", "r", "computed", "l", BLUE, "compute_review")
+    w.edge("computed", "r", "verified", "l", GREEN, "verify_findings")
+    w.edge("verified", "r", "released", "l", PINK, "&#128274; release")
+    w.loop("started", BLUE, '<span class="mono">get_context_pack, record_facts &#10003;</span>', dx=-100)
+    w.edge("verified", "t", "started", "t", "#8C88AE", "a new fact clears the hash", dashed=True, bend=120,
+           lpos=0.5, mono=False)
+    w.node("refused", 1208, 600, 210, 50, "refused", "Refused, reason named", "nothing recorded; fix and resend", "NO")
+    w.edge("started", "b", "refused", "t", "#8C88AE", "record_facts &#10007;", dashed=True, bend=-12, lpos=0.3)
+    w.edge("computed", "b", "refused", "t", "#8C88AE", "verify_findings &#10007;", dashed=True, bend=12, lpos=0.3)
+    w.node("msme1", 1620, 600, 220, 50, "action", "Form MSME-1 filed", "same findings hash", "ACTION")
+    w.edge("verified", "b", "msme1", "t", PINK, "&#128274; file_return", lpos=0.45)
+    svg += w.svg
+    body += w.html
+    body.append('<div class="abs" style="left:996px;top:660px;width:840px;font-size:12.8px;line-height:1.5;color:#3E3C5C">'
+                '&#128274; = TrueForge asks a person. A call out of order gets &ldquo;Not yet: call &hellip; first&rdquo;. '
+                'After release the review is closed. Every transition is checkpointed.</div>')
+    # 3. lineage graph of GSC-02
+    L = G()
+    c1, c2, c3, c4, c5 = 92, 448, 800, 1120, 1478
+    L.node("scope", c1, 818, 232, 46, "fact", "Udyam: Small, NIC 25920", "certificate page 1")
+    L.node("recv", c1, 888, 232, 46, "evidence", "Goods received 15 Feb 2027", "grn.csv row H2G10")
+    L.node("terms", c1, 958, 232, 46, "fact", "PO-SE-708: 60 days, signed", "purchase order page 1")
+    L.node("inv", c2, 818, 232, 46, "evidence", "Invoice GSC-02: &#8377;1,50,000", "ledger.csv row H2E16")
+    L.node("acc", c2, 888, 232, 46, "figure", "Accepted 15 Feb 2027", "computed")
+    L.node("days", c2, 958, 232, 46, "figure", "45 credit days", "computed")
+    L.node("due", c3, 922, 200, 46, "figure", "Due 1 Apr 2027", "accepted + credit days")
+    L.node("p0", c4, 872, 250, 46, "evidence", "Paid &#8377;50,000 on 28 Mar", "ledger row H2E18 &middot; on time")
+    L.node("p1", c4, 972, 250, 46, "evidence", "Paid &#8377;1,00,000 on 12 Apr", "ledger row H2E19 &middot; late")
+    L.node("res", c5, 910, 362, 70, "result", "&#8377;1,00,000 disallowed", "&#8377;50,000 allowed &middot; MSMED s.16 interest &#8377;565")
+    lg = "#9C97C2"
+    L.edge("scope", "r", "inv", "l", lg, "s.2 in scope", mono=False)
+    L.edge("recv", "r", "acc", "l", lg, "no objection", mono=False)
+    L.edge("terms", "r", "days", "l", lg, "s.15: &le; 45 days", mono=False)
+    L.edge("acc", "r", "due", "l", lg, "")
+    L.edge("days", "r", "due", "l", lg, "")
+    L.edge("due", "r", "p0", "l", lg, "by the due date?", mono=False, lpos=0.42)
+    L.edge("due", "r", "p1", "l", lg, "")
+    L.edge("p0", "r", "res", "l", lg, "")
+    L.edge("p1", "r", "res", "l", lg, "s.37(2)(g)", mono=False, lpos=0.45)
+    svg += L.svg
+    body += L.html
+    body.append('<div class="abs" style="left:1420px;top:740px;display:flex;gap:14px;font-size:12.5px;color:#3E3C5C">'
+                + "".join(f'<span style="display:flex;align-items:center;gap:6px"><i style="width:12px;height:12px;border-radius:3px;'
+                          f'background:{c};display:inline-block"></i>{t}</span>' for c, t in
+                          ((AMBER, "evidence"), (VIOLET, "fact, quoted"), (BLUE, "figure, by code"), (GREEN, "result")))
+                + "</div>")
+    head = ['<div class="abs kick">Architecture 3 of 4 &middot; graph engineering</div>',
+            '<h1 style="font-size:44px">Three graphs, every node and edge</h1>',
+            '<div class="abs sub">Our MCP server builds and enforces them. The model never edits a graph; it can only add '
+            'quoted facts, which the graphs check.</div>']
+    return page("MSME review: architecture 3 of 4", "".join(head + body), "".join(svg))
 
 
 def render(name: str, html: str) -> None:
@@ -587,6 +753,6 @@ def render(name: str, html: str) -> None:
 
 if __name__ == "__main__":
     import sys
-    which = sys.argv[1:] or ["workflow", "architecture", "context"]
+    which = sys.argv[1:] or ["workflow", "architecture", "graphs", "context"]
     for n in which:
         render(n, globals()[n]())
