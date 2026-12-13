@@ -270,3 +270,21 @@ What it shows:
   in 105 s for $0.075.
 - **No AI is safe but useless on real evidence:** it holds 498 of 600 invoices for a person.
 
+## v10: ten models, and two guards from their mistakes (13 Dec 2026)
+
+Six more models on the same 17 cases (G2 first; the rest only if G2 was exact for under $0.05). Full table, times and
+costs: [RUNS.md](RUNS.md). Every model gets the answers right through the harness; they differ in speed (a small case
+takes 15–90 s, the 600-invoice case 1.5–21 minutes) and cost ($0.12–$0.78 for all 17 on the open-weight models).
+
+Two silent errors, the first since v6, both from cheap models and both now refused by `record_facts`:
+- MiniMax M3.1 Flash on G3 recorded a supplier as clean although the scanner had found instructions to an AI in its
+  invoice (₹2,00,000 disallowed on poisoned evidence). Guard: such a document must be quarantined. After it, 3 of 3
+  exact; in one run the first record was refused and the model corrected it.
+- gpt-oss-120b on hard H15 cited the supplier's "we agree to 45 days" yet recorded the amendment as not agreed
+  (₹1,09,000 wrongly disallowed). Guard: an unagreed amendment citing emails from both sides is refused.
+Each guard was checked against every saved run: it refuses only the bad record (1 of 5,203 and 1 of 11).
+
+gpt-oss-120b reached the approvals in only 8 of 17 runs (it often stops after verifying). Kimi K3 cost $0.26 for one
+small case and was not run further. DeepSeek V4.1 Flash stays the default; GLM 5.3 Flash is the second open-weight
+option; Haiku 5.5 the fallback.
+

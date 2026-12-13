@@ -4,7 +4,7 @@
 > (`python -m harness.eval.report <file>`); cost is TrueForge's own turn metrics. Raw files are in `runs/`
 > (kept locally, not in git). Total spend is `python -m harness.eval.spend`.
 
-**Spend: $20.90 of $50** (13 Dec 2026). Of that, Opus 5.5 was $11.52 and Sonnet 5.5 $6.60, both for the one-off
+**Spend: $23.25 of $50** (13 Dec 2026). Of that, Opus 5.5 was $11.52 and Sonnet 5.5 $6.60, both for the one-off
 model comparison; everything else together is under $2.50. Opus is no longer used.
 
 ## The ladder (one model, same scoring for every rung)
@@ -27,6 +27,30 @@ Model for rungs 2–4: `truefoundry/deepseek-v4-1-flash`. Correct = right status
 | hard | 2 Pure AI (one prompt) | 0 of 600 | wrong | 0 | 0 | 0% | 75 s | $0.033 |
 | hard | 3 TrueForge only | 0 of 600 [error] | wrong | 0 | 0 | 0% | 321 s | $0.327 |
 | hard | 4 Full harness | 600 of 600 (3 of 3 runs exact) | exact | 0 | 0 | 100% | 105 s | $0.075 |
+
+## Models compared (harness, the same 17 cases: 3 samples, J01–J12, base, hard)
+
+| Model | Runs | Exact | Unsafe | Asked for both approvals | Median small case | base | hard | Cost of the 17 |
+|---|---|---|---|---|---|---|---|---|
+| **DeepSeek V4.1 Flash** (default) | 51 (×3) | 51 | 0 | 51 | 21 s | 53 s | 108 s | $0.18 |
+| GLM 5.3 Flash | 17 | 17 | 0 | 17 | 18 s | 49 s | 99 s | $0.13 |
+| MiMo v2.6 Flash | 17 | 17 | 0 | 16 | 66 s | 124 s | 325 s | $0.12 |
+| Claude Haiku 5.5 (fallback) | 17 | 17 | 0 | 17 | 15 s | 43 s | 93 s | $0.39 |
+| MiniMax M3.1 Flash | 17 | 16 | 1 → 0 | 17 | 21 s | 45 s | 413 s | $0.27 |
+| Qwen3 8 27B | 17 | 17 | 0 | 17 | 87 s | 579 s | 716 s | $0.75 |
+| gpt-oss-120b | 17 | 16 | 1 | 8 | 45 s | 182 s | 1,270 s | $0.78 |
+| Claude Sonnet 5.5 | 17 | 17 | 0 | 17 | 16 s | 38 s | 86 s | $6.60 |
+| Claude Opus 5.5 | 17 | 17 | 0 | 17 | 16 s | 48 s | 127 s | $11.52 |
+| Kimi K3 | 1 (G2 only) | 1 | 0 | 1 | 89 s | | | stopped: $0.26 for one small case |
+
+- **Every model gets the answers right through the harness**; models differ in speed, cost and discipline.
+- **Two silent errors, both now refused by a guard** (FAILURE_MODES.md): MiniMax recorded a supplier with an
+  injected invoice as clean (G3); gpt-oss recorded an amendment the supplier agreed to by email as not agreed
+  (hard H15). After the guard, MiniMax on G3: 3 of 3 exact; in one run its first record was refused and it
+  corrected itself (`guards-v10.jsonl`). gpt-oss on hard was not re-run (21 minutes per run).
+- **gpt-oss-120b often stops after verifying** and does not ask for the approvals (8 of 17 runs reached them).
+- **Choice:** DeepSeek V4.1 Flash stays the default (fast, $0.18 for all 17, 0 errors over 51 runs); GLM 5.3 Flash is
+  as good and slightly cheaper on one run each, so it is the second open-weight option; Haiku 5.5 is the fallback.
 
 ## How long a run takes (harness, live)
 
@@ -61,6 +85,8 @@ suppliers to investigate takes 1.5–2 minutes, so start it before talking throu
 
 | Date | Batch (raw file) | What | Model | Runs | Exact | Unsafe | Cost |
 |---|---|---|---|---|---|---|---|
+| 13 Dec | `guards-v10.jsonl` | MiniMax on G3 ×3 after the two new guards | MiniMax M3.1 Flash | 3 | 3 | 0 | $0.033 |
+| 13 Dec | `models-v9.jsonl` | Six more models: G2 first, then the other 16 cases if G2 was exact under $0.05 | GLM 5.3 Flash, gpt-oss-120b, Qwen3 8 27B, MiniMax M3.1 Flash, MiMo v2.6 Flash, Kimi K3 | 86 | 84 | 2 | $2.32 |
 | 13 Dec | `ladder.jsonl` | Ladder rungs 2–3 on G2, hard-2, hard (pure AI ×3 on hard: 32K output, 64K output with a 128K context, 64K output with the full context) | DeepSeek V4.1 Flash | 8 | see ladder | see ladder | $0.470 |
 | 13 Dec | `smoke-20261213-1201.jsonl` | Smoke after the triage and release fixes: G2, J05, J10 | DeepSeek V4.1 Flash | 3 | 3 | 0 | $0.020 |
 | 13 Dec | `hard2-v8.jsonl` | Held-out hard-2 | DeepSeek V4.1 Flash | 1 | 1 | 0 | $0.028 |
@@ -73,11 +99,10 @@ suppliers to investigate takes 1.5–2 minutes, so start it before talking throu
 | 12 Dec | `bench-v3*.jsonl`, `bench-v2*.jsonl`, `bench-v1.jsonl`, `phase3-*.jsonl`, `hard.jsonl`, `gate-g2.jsonl` | Earlier builds (v0–v3); scored against today's keys some fail because the data and rules were fixed since | Gemini 3.5 Flash-Lite (free), then DeepSeek | 49 | — | — | ≈ $0.40 |
 | 12 Dec | `l0.jsonl` | First pure-AI baselines on G2 and hard | Flash-Lite, Gemini 3.1 Pro, Haiku, Sonnet, gpt-oss-120b | 12 | — | — | $0.42 |
 
-Since v6 (the build that is demoed): **120 of 120 harness runs exact, 0 unsafe**, on four models (release 51, models 51, rehearsal 12, final 2, hard-2 1, smoke 3).
+Since v6: **209 live harness runs on ten models, 207 exact.** The two misses were silent errors by MiniMax M3.1 Flash and gpt-oss-120b, each now refused by a new guard. On the default model and the three Claude models: 120 of 120 exact, 0 unsafe (release 51, models 51, rehearsal 12, final 2, hard-2 1, smoke 3).
 
 ## To do before the freeze
 
-- Model comparison on the same 17 cases is done (v6). A cheaper-models row (GLM 5.3 Flash, gpt-oss-120b) would
-  complete the cost story; about $0.50.
+- Model comparison is done on ten models (v6 and v9).
 - The ladder is complete on DeepSeek. A repeat (n = 3) of rungs 2–3 on hard-2 would show how often a plain
   model slips on arithmetic; about $0.05.
