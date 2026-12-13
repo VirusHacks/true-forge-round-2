@@ -56,7 +56,7 @@ export default function ReviewDesk() {
         </div>
         <div className="chat"><Session sessionId={sessionId} agent={agent} /></div>
       </section>
-      <Register caseKey={`${loaded?.case ?? ""}:${sessionId ?? ""}`} />
+      <Register caseKey={`${loaded?.case ?? ""}:${sessionId ?? ""}`} title={loaded?.case_id ?? undefined} />
     </main>
   );
 }

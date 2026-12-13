@@ -14,12 +14,15 @@
   ?run=<id> on /api/doc and /api/trace serves a past review instead of the active one
 """
 
+import asyncio
+import contextlib
 import csv
 import io
 import json
 import os
 import re
 import shutil
+import threading
 import time
 import urllib.request
 import uuid
@@ -242,19 +245,28 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             return JSONResponse({"error": "this case was already reviewed; load it again for a new review"},
                                 status_code=409)
 
-        def tf(path: str, body: dict) -> dict:
+        def tf(path: str, body: dict, timeout: float = 30) -> dict:
             req = urllib.request.Request(TRUEFORGE + path, data=json.dumps(body).encode(), method="POST",
                                          headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=30) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.loads(r.read() or b"{}")
+
+        # Never block this event loop on TrueForge: the turn makes TrueForge connect back to this same server for its
+        # tools, so a blocking call here deadlocks until both sides time out (found in the 13 Dec dress rehearsal).
         try:
-            session = tf("/api/v1/sessions", {"agent": {"name": agent},
-                                              "metadata": {"case": run.active_case}})
+            session = await asyncio.to_thread(tf, "/api/v1/sessions", {"agent": {"name": agent},
+                                                                      "metadata": {"case": run.active_case}})
             sid = (session.get("data") or session)["id"]
-            tf(f"/api/v1/sessions/{sid}/turns", {"input": [{"type": "user.message", "content": default_instruction}]})
         except Exception as e:  # noqa: BLE001 - report TrueForge being down to the user, plainly
             return JSONResponse({"error": f"TrueForge did not start the session ({e.__class__.__name__}: {e})"},
                                 status_code=502)
+
+        def first_turn() -> None:
+            # The session page shows the turn's own errors; a failure here must not take the server down.
+            with contextlib.suppress(Exception):
+                tf(f"/api/v1/sessions/{sid}/turns",
+                   {"input": [{"type": "user.message", "content": default_instruction}]}, timeout=1800)
+        threading.Thread(target=first_turn, daemon=True).start()
         run.session = {"id": sid, "started": time.time()}
         return JSONResponse({"session_id": sid})
 

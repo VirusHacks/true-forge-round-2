@@ -85,6 +85,7 @@ suppliers to investigate takes 1.5–2 minutes, so start it before talking throu
 
 | Date | Batch (raw file) | What | Model | Runs | Exact | Unsafe | Cost |
 |---|---|---|---|---|---|---|---|
+| 13 Dec | dress rehearsal (web app) | Fresh judge-style pair (`rehearse --seed 31`) uploaded as ZIPs, Start review and both approvals clicked by hand: normal 31 s, hard 32 s. Found and fixed a deadlock in Start review | DeepSeek V4.1 Flash | 2 | 2 | 0 | ≈ $0.01 |
 | 13 Dec | `guards-v10.jsonl` | MiniMax on G3 ×3 after the two new guards | MiniMax M3.1 Flash | 3 | 3 | 0 | $0.033 |
 | 13 Dec | `models-v9.jsonl` | Six more models: G2 first, then the other 16 cases if G2 was exact under $0.05 | GLM 5.3 Flash, gpt-oss-120b, Qwen3 8 27B, MiniMax M3.1 Flash, MiMo v2.6 Flash, Kimi K3 | 86 | 84 | 2 | $2.32 |
 | 13 Dec | `ladder.jsonl` | Ladder rungs 2–3 on G2, hard-2, hard (pure AI ×3 on hard: 32K output, 64K output with a 128K context, 64K output with the full context) | DeepSeek V4.1 Flash | 8 | see ladder | see ladder | $0.470 |
