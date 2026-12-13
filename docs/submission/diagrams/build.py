@@ -25,7 +25,7 @@ def _rgb(h: str) -> tuple[int, int, int]:
 
 def mix(h: str, other: str, t: float) -> str:
     a, b = _rgb(h), _rgb(other)
-    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(a, b))
+    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(a, b, strict=True))
 
 
 def light(h: str, t: float = 0.35) -> str:
@@ -281,10 +281,10 @@ def workflow() -> str:
     c = {2: (418, TOP), 5: (900, TOP), 7: (1300, TOP), 3: (418, BOT), 4: (730, BOT), 6: (1110, BOT)}
     cx = {n: x + W // 2 for n, (x, _) in c.items()}
     my = {n: y + H // 2 for n, (_, y) in c.items()}
-    svg = [f'<rect x="330" y="236" width="1262" height="298" rx="22" fill="#F2EFFF" stroke="#E1DBFB" stroke-width="1.5"/>',
-           f'<rect x="330" y="556" width="1262" height="298" rx="22" fill="#EEF4FF" stroke="#D6E5FC" stroke-width="1.5"/>',
-           f'<path d="M352,236 h46 v298 h-46 a22,22 0 0 1 -22,-22 v-254 a22,22 0 0 1 22,-22z" fill="#E7E2FF"/>',
-           f'<path d="M352,556 h46 v298 h-46 a22,22 0 0 1 -22,-22 v-254 a22,22 0 0 1 22,-22z" fill="#E0ECFF"/>']
+    svg = ['<rect x="330" y="236" width="1262" height="298" rx="22" fill="#F2EFFF" stroke="#E1DBFB" stroke-width="1.5"/>',
+           '<rect x="330" y="556" width="1262" height="298" rx="22" fill="#EEF4FF" stroke="#D6E5FC" stroke-width="1.5"/>',
+           '<path d="M352,236 h46 v298 h-46 a22,22 0 0 1 -22,-22 v-254 a22,22 0 0 1 22,-22z" fill="#E7E2FF"/>',
+           '<path d="M352,556 h46 v298 h-46 a22,22 0 0 1 -22,-22 v-254 a22,22 0 0 1 22,-22z" fill="#E0ECFF"/>']
     svg += [
         arrow([(300, 500), (412, 500)], PINK),                                             # 1 -> 2: start review
         arrow([(300, 820), (412, 820)], AMBER, dotted=True),                               # 1 -> 3: the files
