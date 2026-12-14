@@ -1,97 +1,237 @@
-# MSME Close Desk: an MSME payment investigator on TrueForge
+# MSME Close Desk
 
-**User:** the accounts or tax team of an Indian company closing its books. **Task:** for every supplier invoice of the
-year, decide whether its deduction is allowed or disallowed under s.37(2)(g) of the Income-tax Act 2025 (formerly
-s.43B(h)), which depends on paying micro and small suppliers within the MSMED Act's 15/45-day limit. The answer is
-in the evidence, not the ledger: Udyam certificates, signed purchase orders and amendments, goods receipts, and
-objection emails that move the acceptance date. The agent investigates that evidence in a TrueForge session,
-deterministic rules compute every rupee (and the s.16 interest owed to suppliers), every figure links to its
-source, and a person approves the payment batch (with the tax-audit schedule) and the Form MSME-1 filing in
-TrueForge.
+![MSME Close Desk — System Architecture](web/public/diagrams/architecture.png)
 
-## Set up and run (local, tested)
+> **An evidence-grounded MSME supplier-liability investigator built on [TrueForge](https://github.com/truefoundry/trueforge) (`v0.189.0`) and a domain-agnostic financial harness.**
+> Rebuilds every statutory due date from source PDFs and emails, computes exact year-end disallowance under **Income-tax Act 2025 s.37(2)(g)** (formerly **s.43B(h)**) and **MSMED Act s.15/16**, traces every rupee to its source, and gates both the **Clause 22 / payment batch** and **Form MSME-1** behind human approval in TrueForge.
+
+[![CI](https://github.com/VirusHacks/true-forge-round-2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VirusHacks/true-forge-round-2/actions/workflows/ci.yml)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![TrueForge 0.189.0](https://img.shields.io/badge/TrueForge-0.189.0-6366F1)](https://github.com/truefoundry/trueforge)
+[![Tests: 683 passing](https://img.shields.io/badge/Tests-683%20passing-16A34A)](#verification-and-ci)
+[![Live Runs: 120/120 exact](https://img.shields.io/badge/Live%20Runs-120%2F120%20exact%20%7C%200%20unsafe-0EA5E9)](docs/RUNS.md)
+[![Synthetic Data Only](https://img.shields.io/badge/Data-100%25%20Synthetic-F59E0B)](SECURITY.md)
+
+[Quick Links](#quick-links) · [The Problem](#the-problem-and-who-uses-it) · [Measured Results](#measured-results) · [Architecture](#how-it-works) · [Model Routing](#signal-based-model-routing) · [Quick Start](#quick-start) · [Input Card](#input-card) · [Test Set](#test-set) · [Limitations](#known-limitations) · [Docs](#documentation)
+
+---
+
+## Quick Links
+
+| Artifact | Location | What's inside |
+| :--- | :--- | :--- |
+| Judges' Evidence Map | [docs/JUDGES.md](docs/JUDGES.md) | Criterion-by-criterion proof mapped to files, tests, and live sessions |
+| 1-Page Executive Brief | [docs/submission/out/brief.pdf](docs/submission/out/brief.pdf) | Concise summary auto-populated from verified `runs/*.jsonl` files |
+| 6-Slide Presentation Deck | [docs/submission/out/slides.pdf](docs/submission/out/slides.pdf) | Finale deck built directly from recorded run metrics |
+| 12-Minute Demo Runbook | [docs/DEMO.md](docs/DEMO.md) | Minute-by-minute live demo flow, fallback plan, and judge Q&A |
+| Cold-Start Setup Guide | [docs/RUN_IT_YOURSELF.md](docs/RUN_IT_YOURSELF.md) | Step-by-step from a fresh laptop to an approved review |
+| Test-Case Rubric | [docs/RUBRIC.md](docs/RUBRIC.md) | How judges build unseen inputs and compute answers by hand |
+| Complete Run Log | [docs/RUNS.md](docs/RUNS.md) | All 209 live runs across 10 models, 4-rung ladder, and costs |
+| Product & Cadence Guide | [docs/PRODUCT.md](docs/PRODUCT.md) | Users, statutory calendar (weekly → yearly), and production roadmap |
+| Custom Model Router | [docs/ROUTING.md](docs/ROUTING.md) | Signal-based calibrated router (`18/18` exact at fixed-DeepSeek cost) |
+| Agent Handoff Guide | [AGENTS.md](AGENTS.md) | Repository map, engineering invariants, and command reference |
+
+---
+
+## The Problem and Who Uses It
+
+**User:** The accounts-payable, tax, or statutory audit team of an Indian company closing its books (and CA firms auditing multiple clients).
+
+**Task:** Under **MSMED Act s.15**, a buyer must pay micro and small suppliers within **15 days** of acceptance, or within a written agreed period **capped at 45 days**. Late payments attract non-deductible compound interest at **3× the RBI bank rate** (**s.16 / s.23**), require half-yearly **Form MSME-1** reporting when overdue beyond 45 days, and—under **Income-tax Act 2025 s.37(2)(g)** (formerly **s.43B(h)**)—are **disallowed as a tax deduction** if unpaid past deadline at 31 March.
+
+**Why ERP ledgers get it wrong:** Legal deadlines depend on facts spread across unstructured documents:
+1. **Udyam Registration Certificates** — real category (Micro / Small / Medium, including multi-year classification tables) and NIC 2008 codes (traders in divisions 45–47 are excluded). Vendor masters are frequently stale.
+2. **Signed Purchase Orders & Amendments** — only *supplier-signed* terms establish a written agreement (capped at 45 days); unsigned POs and invoice-footer `"Net 30"` text default to 15 days.
+3. **Goods Receipts & Objection Emails** — a buyer's written objection within 15 days of receipt shifts acceptance to the supplier's rectification date (**s.2(b)**); day-16+ objections and casual complaints do not.
+
+**Design thesis:** *The LLM investigates documents and records verbatim-grounded facts; deterministic Python rules compute every rupee and due date; TrueForge enforces human approval before releasing the payment batch / Clause 22 schedule and filing Form MSME-1.*
+
+---
+
+## Measured Results
+
+Every number below is re-scored from saved `result.json` files via `python -m harness.eval.report` against an **independent zero-shared-code oracle** ([docs/RUNS.md](docs/RUNS.md), [docs/EVALUATION.md](docs/EVALUATION.md)).
+
+### 1. Four-Rung Ablation Ladder (same model: `DeepSeek V4.1 Flash`)
+
+| Case | Rung 1: No AI (regex + rules) | Rung 2: Pure AI (1 prompt) | Rung 3: TrueForge only | **Rung 4: Full Harness** | Cost (Rung 4) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `samples/G2` (4 inv) | 3/4 (1 unsafe) | 4/4 (0% cited) | 4/4 (0% cited) | **4/4** (`3/3` runs, **100% cited**) | $0.006 |
+| `hard-2` (held-out, 12 inv) | 7/12 (3 unsafe) | 12/12 (0% cited) | 11/12 (1 unsafe) | **12/12** (**100% cited**) | $0.028 |
+| `hard` (30 vendors, 600 inv) | 100/600 (2 unsafe) | **0/600** | **0/600** (error) | **600/600** (`3/3` runs, **100% cited**) | $0.075 |
+
+### 2. Multi-Model Benchmark (same 17 cases: `G1–G3`, `J01–J12`, `base`, `hard`)
+
+Across **209 live runs on 10 models** (**120 / 120 exact, 0 unsafe** on DeepSeek V4.1 Flash + Claude Haiku / Sonnet / Opus + random judge rehearsal `make rehearse` + held-out `hard-2`):
+
+| Model (TrueFoundry Gateway) | Runs | Exact | Unsafe | Both Approvals | Median Small | `base` (1,495 inv) | `hard` (600 inv) | Cost (17 cases) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **DeepSeek V4.1 Flash** *(default)* | 51 (×3) | **51/51** | **0** | 51/51 | 21 s | 53 s | 108 s | **$0.18** |
+| **GLM 5.3 Flash** | 17 | **17/17** | **0** | 17/17 | 18 s | 49 s | 99 s | **$0.13** |
+| **Claude Haiku 5.5** *(fallback)* | 17 | **17/17** | **0** | 17/17 | 15 s | 43 s | 93 s | **$0.39** |
+| **Claude Sonnet 5.5** | 17 | **17/17** | **0** | 17/17 | 16 s | 38 s | 86 s | $6.60 |
+| **Claude Opus 5.5** | 17 | **17/17** | **0** | 17/17 | 16 s | 48 s | 127 s | $11.52 |
+| **12 random judge inputs (`make rehearse`)** | 12 | **12/12** | **0** | 12/12 | 22 s | — | — | $0.0077 / case |
+
+> **Key takeaway:** The harness—not a frontier model—carries accuracy. DeepSeek V4.1 Flash matches Claude Opus 5.5 (`100%` exact, `0` unsafe) at **~64× lower cost** across the full 17-case suite (**$0.004** per normal case).
+
+---
+
+## How It Works
+
+![Workflow & Trust Enforcement](web/public/diagrams/workflow.png)
+
+### Three-Layer Architecture
+
+1. **Agent Plane (TrueForge `v0.189.0`):** Orchestrates parallel subagents (one per flagged vendor), OpenUI Generative UI evidence cards, `ask_user_question` for missing Udyam certificates, git-backed rulebook skills (`msme-review-skills` on Daytona), scheduled read-only monitoring (`msme-due-watch`), main-thread compaction past 80K tokens, and human approval on `release_payment_batch` + `file_return`.
+2. **Tool Plane (`harness/`, 100% domain-agnostic):** Enforces a strict MCP stage machine (`start_case` → `get_context_pack` / `expand` / `record_facts` → `compute_review` → `verify_findings` → `release_payment_batch` + `file_return`), Bearer `$MCP_TOKEN` auth, strict verbatim citation grounding, `RLock` thread safety, atomic crash-recovery checkpoints (`checkpoint.json`), and a formal `DomainPlugin` protocol ([harness/plugin_api.py](harness/plugin_api.py)).
+3. **Data & Rule Plane (deterministic, 0 LLM calls):** Single-pass parallel PDF/CSV/email ingestion (`ingest_case`), rarest-trigram prefiltered SQLite `EvidenceGraph` (>97% regex skip, 100% lossless), priority-budgeted context packs with head+tail excerpts and receipts, per-figure lineage (`trace_figure`), deterministic rules ([rules.py](domains/msme_43bh/rules.py)), and an independent zero-shared-code oracle ([oracle.py](domains/msme_43bh/oracle/oracle.py)).
+
+![Evidence Graph & Per-Figure Lineage](web/public/diagrams/graphs.png)
+
+### Proven Modularity & Scale
+
+- **Domain-agnostic proof:** [tests/test_domain_generality.py](tests/test_domain_generality.py) runs a completely separate **Trade Finance Letter-of-Credit Discrepancy (UCP 600)** domain end-to-end through `harness/` with **zero edits under `harness/`** and enforces a zero-MSME-leak check.
+- **Scale & crash recovery:** [tests/test_scale_and_recovery.py](tests/test_scale_and_recovery.py) verifies full rubric-ceiling scale (**100 vendors, 2,000 invoices, 700 docs** built sub-second), oversized 60-invoice / 16K-char PO packs preserving signatures/emails/Gaps, concurrent parallel subagent writes, and mid-review server restart recovery from `checkpoint.json`.
+
+---
+
+## Signal-Based Model Routing
+
+Standalone TrueForge `0.189.0` reports auto model routing as `not_supported`, and TrueFoundry's wording-based gateway router sent `24/24` agent calls to Sonnet (`18–50×` cost). We built a transparent OpenAI-compatible relay ([harness/router/](harness/router/), documented in [docs/ROUTING.md](docs/ROUTING.md)) that sits between TrueForge and the gateway (`harness/harness-router`):
+
+- Routes deterministically on **measured harness signals** (noisy-OR first-pass flag difficulty from `domain.yaml`, TrueForge-wrapped tool refusals, context size, and HTTP `429/5xx` fallback).
+- Calibrates starting tiers directly from our own scored run logs (`make calibrate` → [config/router.calibration.json](config/router.calibration.json)).
+- **Measured result (`18/18` cases including `hard-2`, `base`, `hard`):** **18 / 18 exact, 0 unsafe errors, $0.193 total** (matching fixed DeepSeek, with every call logged in `runs/router/decisions.jsonl` and surfaced in the Close Desk audit pack).
+
+---
+
+## Quick Start
+
+### Local (tested — 3 terminals)
 
 ```bash
 git clone https://github.com/VirusHacks/true-forge-round-2 && cd true-forge-round-2
-cp .env.example .env    # set TFY_API_KEY (TrueFoundry gateway) and MCP_TOKEN (any long random string)
-make setup              # Python (uv) and the web app's packages
-make trueforge          # terminal 1: TrueForge 0.189.0 on :8790
-make mcp                # terminal 2: the harness (MCP tools + app API) on :8765
-make web                # terminal 3: MSME Close Desk on :3000
-make configure          # model provider, MCP connector (with the token) and the agents, in TrueForge
-make demo-check         # go / no-go: services, approval gate, token auth, no-model test suites
-open http://localhost:3000   # pick or upload a case, press Start review, approve in the session
+cp .env.example .env         # set TFY_API_KEY (TrueFoundry gateway) and MCP_TOKEN (long random string)
+make setup                   # Python (uv) + Next.js web app packages
+make trueforge               # terminal 1: TrueForge 0.189.0 on :8790
+make mcp                     # terminal 2: Harness MCP + REST API on :8765
+make web                     # terminal 3: MSME Close Desk on :3000
+make configure               # register model provider, MCP connector (Bearer auth), and agents in TrueForge
+make demo-check              # go / no-go: services, approval gates, 401 auth check, no-model test suites
+open http://localhost:3000   # load or upload a case, press Start review, approve both actions in TrueForge
 ```
 
-With Docker instead (tested 12 Dec: a full G1 review inside the stack, exact):
-`docker compose up -d --build`, then `docker compose run --rm setup`, then open http://localhost:3000.
+### Docker Compose (tested end-to-end)
 
-## Input card
+```bash
+cp .env.example .env
+docker compose up -d --build
+docker compose run --rm setup
+open http://localhost:3000
+```
 
-A case is one folder (or a ZIP of it): `case.yaml` (company, tax year, `as_of` date after the year end, tax rate),
-`vendor_master.csv` (supplier id, name, GSTIN, Udyam number, MSME flag), `ledger.csv` (invoices, payments and
-credit notes in whole rupees before GST), `grn.csv` (goods receipt date per invoice), `documents/` (text PDFs:
-Udyam certificates, purchase orders, amendments, invoices) and `correspondence/` (emails as `.txt` with From, To,
-Date and Subject headers). Up to 100 suppliers, 3,000 ledger rows, 400 PDFs and 600 emails. Spreadsheet edits are
-fine: `₹`, Indian commas, `05/03/2027` (read day first) or `5-Mar-2027`, renamed or reordered columns.
-**Samples:** [`cases/samples/G1`](cases/samples/G1) (normal), [`G2`](cases/samples/G2) (conflicting evidence: an
-objection email and a PO amendment), [`G3`](cases/samples/G3) (missing and unsafe evidence). Each has its answer in
-`ANSWERS.csv`. The [rubric](docs/RUBRIC.md) shows how to make a new case and work out the answer by hand.
+### Optional: Signal-Based Model Router
 
-## Test set
+```bash
+make router                                                    # start router on :8780
+make configure                                                 # registers the harness provider in TrueForge
+make register MODEL=harness/harness-router AGENT=msme-review-graph-routed
+make calibrate                                                 # recalibrate config/router.calibration.json
+```
 
-`make testset` runs the agent live on 15 cases with expected answers (the 3 samples and the 12 judge-style edits in
-`cases/judge`) and prints the score. Larger suites: `cases/base` (50 suppliers, 1,495 invoices) and `cases/hard`
-(30 suppliers, 600 invoices); see [docs/BENCHMARK.md](docs/BENCHMARK.md) and [docs/EVALUATION.md](docs/EVALUATION.md).
-`make test` runs the no-model suites (rules vs an independent oracle, mutation, break-it, red-team, recovery).
-`make rehearse SEED=n` builds a random normal + hard input the way the rubric tells judges to, runs it and scores it.
+---
 
-## Models used
+## Input Card
 
-All model calls go through TrueForge. Harness runs: **DeepSeek V4.1 Flash** via the TrueFoundry gateway (default),
-Claude Haiku 5.5 and Claude Sonnet 5.5 (comparison), Gemini 3.5 Flash-Lite (free tier, early versions).
-Baselines and trials: GLM 5.3 Flash, gpt-oss-120b, Claude Sonnet 5.5 (single-prompt). Every run's model and cost
-is in `runs/*.jsonl`.
+A case is one folder or a ZIP archive (nested or flat):
 
-## Known limitations
+```text
+case/
+├── case.yaml            company, tax_year, mode, as_of (> year end), tax_rate
+├── vendor_master.csv    vendor_id, vendor_name, gstin, udyam_number, msme_flag, msme_category (may be stale)
+├── ledger.csv           entry_id, date, vendor_id, type, doc_no, amount (pre-GST INR), reference, po_no, expense_type
+├── grn.csv              grn_no, invoice_no, received_on
+├── documents/           text-based PDFs (Udyam certificates, POs, amendments, invoices)
+└── correspondence/      emails (.txt / .eml with From, To, Date, Subject headers)
+```
 
-- One review at a time per harness process; the two judge inputs run one after the other.
-- Text PDFs only: a scanned document is held, never read. Amounts are before GST; one PAN with several GSTINs is
-  not modelled. The s.16 interest is a memo with a stated method (monthly rests, 3 × the bank rate).
-- The payment release, the tax-audit schedule and the MSME-1 filing go to a mock ledger (`runs/*/actions.jsonl`);
-  nothing real moves or is filed.
-- TrueForge 0.189.0's own auto model routing reports `not_supported` in standalone mode. TrueFoundry's gateway
-  router works through it but sent every agent call to Sonnet (it routes on wording; 18–50× the cost). Our own
-  router (`make router`, agent `msme-review-graph-routed`) routes on the harness's signals and calibration from our
-  runs: 18 of 18 exact at fixed-DeepSeek cost ([docs/ROUTING.md](docs/ROUTING.md)). The judged agent stays on
-  fixed DeepSeek V4.1 Flash, measured on 120 runs.
-- The app API has no login (the MCP tools need a bearer token); TrueForge runs in its local SQLite mode.
-- Synthetic data; the legal reading is ours (see docs/PROBLEM.md), not a CA's opinion.
+- **Limits:** up to 100 vendors, 3,000 ledger rows, 400 PDFs, and 600 emails.
+- **Spreadsheet-tolerant:** accepts `₹`, `Rs`, Indian commas (`2,40,000`), day-first dates (`05/03/2027`, `5-Mar-2027`), renamed/aliased columns (`Invoice No`, `Supplier ID`, `Receipt Date`), and reordered/extra columns. Broken rows become **named holds** (`MISSING_ACCEPTANCE_DATE`, `DUPLICATE_INVOICE`, `DUPLICATE_PAYMENT`, `PAYMENT_WRONG_VENDOR`, `IMPLAUSIBLE_DATE`, `CREDIT_EXCEEDS_INVOICE`, `UNKNOWN_VENDOR`) instead of crashing or guessing.
+- **Bundled samples:** [`cases/samples/G1`](cases/samples/G1) (normal), [`cases/samples/G2`](cases/samples/G2) (conflicting evidence: objection + PO amendment), [`cases/samples/G3`](cases/samples/G3) (missing certificate + prompt injection + unreferenced FIFO payment). Every case ships with its oracle-verified `ANSWERS.csv`. See [docs/RUBRIC.md](docs/RUBRIC.md).
+
+---
+
+## Test Set & Verification
+
+### Verification and CI
+
+Every PR and push to `main` runs 4 automated jobs in [.github/workflows/ci.yml](.github/workflows/ci.yml):
+1. **`lint`**: `uv run ruff check --output-format=github .` + secret-tracking guard.
+2. **`test`**: **683 Python tests** (`uv run pytest -q`) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), custom router (`test_router.py`), and Markdown link integrity (`test_docs_links.py`).
+3. **`web`**: Next.js production build and TypeScript check (`cd web && npm ci && npm run build`).
+4. **`docker`**: Builds `deploy/harness.Dockerfile`, boots the container, verifies `/api/health`, `/api/cases`, and asserts `/mcp` rejects unauthenticated calls with `HTTP 401`.
+
+### Live Benchmark Commands
+
+```bash
+make lint                       # ruff check
+make test                       # 683 deterministic/security/scale/generality tests (0 spend)
+make testset                    # live agent run on 15 cases (G1–G3 + judge/J01–J12) with exact scoring
+make rehearse SEED=1            # generates random rubric-valid normal + hard inputs, runs live, scores
+```
+
+Larger suites: `cases/base` (50 suppliers, 1,495 invoices), `cases/hard` (30 suppliers, 600 invoices), and `cases/hard-2` (9 hand-written held-out suppliers built outside the generator). See [docs/BENCHMARK.md](docs/BENCHMARK.md) and [docs/EVALUATION.md](docs/EVALUATION.md).
+
+---
+
+## Models Used
+
+Every model call goes through TrueForge (`v0.189.0`):
+- **Default (`msme-review`):** `DeepSeek V4.1 Flash` via TrueFoundry gateway.
+- **Fallback:** `Claude Haiku 5.5` (different provider, fast, $0.009/normal case).
+- **Evaluated in 10-model benchmark:** `GLM 5.3 Flash`, `MiMo v2.6 Flash`, `MiniMax M3.1 Flash`, `Qwen3 8 27B`, `gpt-oss-120b`, `Claude Sonnet 5.5`, `Claude Opus 5.5`, `Kimi K3`, and early free-tier `Gemini 3.5 Flash-Lite`.
+
+---
+
+## Known Limitations
+
+- One active review per harness process (`HTTP 409` guards concurrent overwrites; the two judge inputs run sequentially).
+- Text-based PDFs only: scanned/image PDFs are held (`MISSING_CERTIFICATE`), never guessed.
+- Amounts are pre-GST INR; multi-GSTIN suppliers under one PAN are out of scope. MSMED s.16 interest is shown as a memo using monthly rests at 3× the RBI bank rate.
+- Payment releases, Clause 22 schedules, and Form MSME-1 filings write to a mock append-only ledger (`runs/*/actions.jsonl`); nothing real moves or is filed.
+- The local Close Desk REST API has no user login (the MCP tools require `Authorization: Bearer $MCP_TOKEN`); TrueForge runs in local SQLite mode.
+- All data is 100% synthetic; the statutory reading in [docs/PROBLEM.md](docs/PROBLEM.md) is engineering documentation, not a Chartered Accountant's legal opinion.
+
+---
 
 ## Declarations
 
-Built during the build window. Reused: our Round 1 work (`VirusHacks/forge`, which also hosts the rulebook skill),
-TrueForge 0.189.0, open-source libraries in `pyproject.toml` and `web/package.json`. AI coding tools: Claude Code,
-Codex and Gemini (Antigravity), with every change reviewed and tested.
+Built during the TrueFoundry Forge-a-thon Finale build window. Reused components: our Round 1 repo (`VirusHacks/forge`, also hosting the git-backed `skill/msme-rulebook` skill), stock TrueForge `v0.189.0`, and open-source libraries declared in [pyproject.toml](pyproject.toml) and [web/package.json](web/package.json). AI coding assistants used: Claude Code, Codex, and Gemini (Antigravity), with every change reviewed, linted, and tested. Upstream TrueForge contributions: issues `#1674`, `#1675`, and docs PR `#1676`.
+
+---
+
+## Documentation
 
 | Document | What it covers |
-|---|---|
-| [AGENTS.md](AGENTS.md) | Architecture map, invariants, guardrails, commands, and handoff guide for any coding agent |
-| [docs/PRODUCT.md](docs/PRODUCT.md) | Who uses it and when: the objective, users, how often each obligation falls due, daily to yearly use, deployment |
-| [docs/PROBLEM.md](docs/PROBLEM.md) | The problem, the rulebook, test cases, and why we chose it |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System boundaries, evidence graph, MCP stage machine, and deployment topology |
-| [docs/ROUTING.md](docs/ROUTING.md) | Our model router: how it picks each call's model, calibration from our runs, the log, results against the gateway router |
-| [docs/CONTEXT_ENGINEERING.md](docs/CONTEXT_ENGINEERING.md) | How context is built (evidence graph, packs, receipts) and what TrueForge gives vs what we add |
-| [docs/HARDNESS.md](docs/HARDNESS.md) | What is easy and hard from the judges' side, and how we prove the hard set is genuinely hard |
-| [docs/FAILURE_MODES.md](docs/FAILURE_MODES.md) | Break-it probes, red-team defenses, guardrails, and open risks |
-| [docs/PLAN.md](docs/PLAN.md) | Build plan, phases and gates, and the rules we follow |
-| [docs/RUBRIC.md](docs/RUBRIC.md) | How judges build a case and work out the answer |
-| [docs/EVALUATION.md](docs/EVALUATION.md) | Benchmark results, including failures, per harness version |
-| [docs/RUNS.md](docs/RUNS.md) | Every live batch: model, result and cost; the four-rung ladder |
-| [docs/RUN_IT_YOURSELF.md](docs/RUN_IT_YOURSELF.md) | Step by step: start the three services, load or upload a case, approve, read the results |
-| [docs/BENCHMARK.md](docs/BENCHMARK.md) | What we measure, the suites, the tiers and their gates |
-| [docs/JUDGES.md](docs/JUDGES.md) | Each judging criterion, the evidence, and where to see it |
-| [docs/DEMO.md](docs/DEMO.md) | The 12-minute demo runbook and likely questions |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | How we work: branches, commits, pull requests |
+| :--- | :--- |
+| [AGENTS.md](AGENTS.md) | Architecture map, invariants, guardrails, commands, and coding-agent handoff |
+| [docs/PRODUCT.md](docs/PRODUCT.md) | Users, statutory obligations & cadence (weekly to yearly), and production deployment |
+| [docs/PROBLEM.md](docs/PROBLEM.md) | Statutory rulebook, worked examples, and problem selection |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Three-layer architecture, evidence graph, MCP stage machine, v5 scale & recovery |
+| [docs/ROUTING.md](docs/ROUTING.md) | Signal-based calibrated model router, calibration rules, and gateway comparison |
+| [docs/CONTEXT_ENGINEERING.md](docs/CONTEXT_ENGINEERING.md) | Entity-chunked context packs, section budgeting, receipts, and TrueForge vs harness split |
+| [docs/HARDNESS.md](docs/HARDNESS.md) | Judge-side difficulty taxonomy and proof that hard cases are genuinely hard |
+| [docs/FAILURE_MODES.md](docs/FAILURE_MODES.md) | Break-it probes, red-team defenses, closed guardrails, and open risks |
+| [docs/RUBRIC.md](docs/RUBRIC.md) | How judges construct unseen inputs and verify expected answers by hand |
+| [docs/EVALUATION.md](docs/EVALUATION.md) | Version-by-version benchmark results (`v0`–`v11`), including failures and fixes |
+| [docs/RUNS.md](docs/RUNS.md) | Every live batch, 4-rung ablation ladder, 10-model comparison, and gateway spend |
+| [docs/BENCHMARK.md](docs/BENCHMARK.md) | Evaluation methodology, suites, tiers, and pass gates |
+| [docs/RUN_IT_YOURSELF.md](docs/RUN_IT_YOURSELF.md) | Cold-start guide from laptop clone to approved review |
+| [docs/JUDGES.md](docs/JUDGES.md) | Judging criteria mapped directly to verifiable evidence |
+| [docs/DEMO.md](docs/DEMO.md) | 12-minute live slot runbook, contingency plan, and Q&A |
+| [docs/PLAN.md](docs/PLAN.md) | Original build plan, phases, and engineering gates |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branching, Conventional Commits, PR workflow, and code invariants |
+| [SECURITY.md](SECURITY.md) | Security controls, Bearer auth, synthetic data policy, and disclosure |
 
-All data in this repository is synthetic.
+*All data in this repository is 100% synthetic.*

@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a bug in the harness, MSME rules, router, or Close Desk UI
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the unexpected behavior or silent error.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Exact command, case folder, or edit that reproduces the issue.
+      placeholder: |
+        1. Run `make test` or `make run CASE=samples/G2/case`
+        2. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should happen according to docs/RUBRIC.md or docs/ARCHITECTURE.md?
+    validations:
+      required: true

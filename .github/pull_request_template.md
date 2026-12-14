@@ -1,16 +1,19 @@
 ## What changed
-<!-- One or two sentences. -->
+<!-- One or two concise sentences describing the change. -->
 
 ## Why
-<!-- Link the phase or gate in docs/PLAN.md, or the rule in docs/PROBLEM.md. -->
+<!-- Link the issue, failure mode in docs/FAILURE_MODES.md, or rule in docs/PROBLEM.md / docs/RUBRIC.md. -->
 
-## How it was tested
-- [ ] `make test` passes
-- [ ] Ran on a case (which one?):
-- [ ] Session link, if a TrueForge feature is involved:
+## Verification
+- [ ] `make lint` (`uv run ruff check .`) passes with 0 errors
+- [ ] `make test` (`uv run pytest -q`) passes
+- [ ] Web build (`cd web && npm run build`) passes (if `web/` touched)
+- [ ] Tested on a case (name & result):
+- [ ] TrueForge session link (if agent behavior or TrueForge settings changed):
 
-## Checklist
-- [ ] Small and focused (one idea)
-- [ ] Rule changes are also in docs/PROBLEM.md, docs/RUBRIC.md and the change log
-- [ ] `engine/` and `eval/oracle.py` still share no code
-- [ ] No secrets, no real data
+## Invariants checklist
+- [ ] Small, focused PR (Conventional Commits)
+- [ ] `harness/` remains 100% domain-agnostic (`tests/test_domain_generality.py` passes)
+- [ ] `domains/msme_43bh/rules.py` and `domains/msme_43bh/oracle/oracle.py` share zero code (`tests/test_mutation.py` passes)
+- [ ] Rule changes are reflected in `docs/PROBLEM.md` and `docs/RUBRIC.md`
+- [ ] No `.env`, API keys, secrets, or real company/supplier data

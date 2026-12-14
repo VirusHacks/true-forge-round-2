@@ -1,0 +1,26 @@
+name: Feature or domain pack proposal
+description: Propose a harness improvement, guardrail, or new finance domain pack
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or gap
+      description: What real finance workflow or harness gap does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed design
+      description: Does this live in harness/ (domain-agnostic) or in a domain pack under domains/?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance tests
+      description: How will we verify correctness and zero regressions?
+    validations:
+      required: false

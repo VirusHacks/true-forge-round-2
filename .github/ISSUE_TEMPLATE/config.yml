@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Judges' Evidence Map
+    url: https://github.com/VirusHacks/true-forge-round-2/blob/main/docs/JUDGES.md
+    about: Criterion-by-criterion map to verified evidence, tests, and run logs.
+  - name: Architecture & Engineering Handoff
+    url: https://github.com/VirusHacks/true-forge-round-2/blob/main/AGENTS.md
+    about: Repository map, invariants, and verification commands.
