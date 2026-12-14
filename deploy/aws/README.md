@@ -1,5 +1,18 @@
 # MSME Close Desk on AWS
 
+**Live (from 14 Dec 2026):**
+
+| What | URL |
+|---|---|
+| The app (Clients, the review desk, the audit pack) | <https://3-109-6-55.sslip.io> |
+| TrueForge (the agent sessions) | <https://tf.3-109-6-55.sslip.io> |
+| Inbound-email link for CloudMailin | `https://3-109-6-55.sslip.io/api/intake/email/<secret>` |
+
+Both sites ask for a user name and password; the team has them (and the inbound-email secret) in
+`deploy/aws/ACCESS.local.md`, which is never committed. The server **stops itself on 18 Dec 2026 at 00:00 IST**
+(an EventBridge Scheduler one-off, `closedesk-stop-after-finale`), and an AWS budget (`closedesk-mumbai-5usd`) emails
+the team if the Mumbai bill passes $4 or is forecast past $5 in a month.
+
 One small server runs everything: TrueForge, the harness (MCP tools and the app API), the web app, the year-round loop
 (`watch`), a stand-in Tally for the demo client, and Caddy in front for HTTPS and the password.
 
@@ -42,5 +55,6 @@ Parameter Store, then run `redeploy.sh`.
 
 ## Removing everything
 
-Terminate the instance, release the Elastic IP, delete the bucket `closedesk-deploy-*`, the parameter `/closedesk/env`,
-the security group `closedesk-web` and the IAM role and instance profile `closedesk-ec2`.
+Delete the schedule `closedesk-stop-after-finale` and the budget `closedesk-mumbai-5usd`, terminate the instance, release the Elastic IP, delete the bucket `closedesk-deploy-*`, the parameter `/closedesk/env`,
+the security group `closedesk-web`, the IAM roles `closedesk-ec2` (and its instance profile) and
+`closedesk-scheduler`.
