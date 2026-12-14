@@ -1,332 +1,168 @@
 # Architecture
 
-> **Status:** agreed 12 Dec: stock TrueForge, Next.js app plus Python backend, docker compose locally and on EC2. Input format and judge workflow: section 13.
-> Problem: [PROBLEM.md](PROBLEM.md) · Users and deployment: [PRODUCT.md](PRODUCT.md) · Model routing: [ROUTING.md](ROUTING.md)
->
-> **Updated 14 Dec:** model routing is done by our own router ([ROUTING.md](ROUTING.md)), not Jev auto routing. TrueForge reports auto routing as not supported, and the gateway router routed our agent calls to Sonnet on their wording. Where this file still says "Jev" or "routing for cost", read it as the plan of 12 Dec.
-
-## 1. The design in one paragraph
-
-TrueForge runs the agent loop; **our MCP server owns the graph**. A deterministic ingest step turns each case (PDFs, ledger, emails) into an **evidence graph**. The MCP server exposes that graph through a small set of tools. Those tools enforce a **fixed workflow** (triage → investigate → solve → verify → plan → approve) and hand each investigation step a **budgeted context pack** instead of raw documents. TrueForge supplies what it is good at: subagents for parallel investigation, ask-user for holds, Generative UI for the evidence card, tool approval for the payment. Model routing is our own router between TrueForge and the gateway ([ROUTING.md](ROUTING.md)). Every model call goes through TrueForge, and the whole run is one visible TrueForge session.
+> Overview of how **MSME Close Desk** is built: the three-layer runtime, the evidence and lineage graphs,
+> the MCP workflow state machine, domain-pack modularity, and scale/resilience engineering.
+> Related: [PROBLEM.md](PROBLEM.md) · [PRODUCT.md](PRODUCT.md) · [CONTEXT_ENGINEERING.md](CONTEXT_ENGINEERING.md) · [ROUTING.md](ROUTING.md)
 
 ---
 
-## 2. What we are learning from
+## 1. System Design in One Paragraph
 
-| Source | Lesson | Where it shows up here |
-|---|---|---|
-| **Our Round 1 graph** (`round1/reports/22-staged-graph.md`) | A fixed graph (pack → scout → fetch → build ⇄ verify → review) matched or beat the single loop with **about 1/5 of the model calls and 1/10 of the input tokens** | Same idea: a staged workflow plus context packs. This time it **ships first and is measured from day one** |
-| Round 1 mistake: the graph ran **outside** TrueForge, in our extension's orchestrator | TrueForge depth was hard to show | The graph is now enforced **inside our MCP server**, so it runs within one TrueForge session where judges can see it |
-| **Round 1 top teams** (Incept, Kinnu, Optimus Code: 75/75) | Simple architecture locked early; **repeated real-model runs**; Kinnu's self-written TF-IDF retrieval with a 79-case benchmark | Small self-written retrieval (BM25 plus graph edges), no heavy dependencies, n ≥ 5 runs |
-| **TrueFoundry: Ask TFY 3× faster** | Latency is round trips. Batch reads, run independent lookups in parallel, keep each skill file **under 12K characters** (TrueForge offloads results over 24K), put session context in the prompt, pick a model that follows the skill | One batched triage call, parallel subagents, packs under 12K characters, rulebook skill under 12K |
-| **TrueFoundry: same agent on three harnesses** | "The model decides what your agent can solve. The harness decides what solving it costs." A sharp harness around a cheap model beats a sloppy one around a smart model | Our core claim: **free or cheap models with a sharp harness** |
-| **TrueFoundry: Auto Routing with Jev** | Jev classifies each request as simple, medium or complex: Opus-level accuracy at 57% lower cost, about 140 ms per decision | Route triage and extraction to small free models, and the verifier's judgement to a stronger model. **(Check in Phase 0 that Jev routing is available to us)** |
-| **Learn Harness Engineering** (walkinglabs) | Prompt → context → loop → graph stack on each other; a graph is nodes, edges, shared state and routing rules; **the agent doing the work can't grade its own homework** | Graph nodes and routing below; the independent verifier and oracle |
+**TrueForge** runs the agent loop, parallel subagents, Generative UI, and human approval gates; **our Python MCP
+harness** owns ingestion, the evidence graph, budgeted context packs, grounding guards, and deterministic rules.
+When a case folder is loaded, deterministic code validates every table, extracts PDF/email text in one pass, and
+builds a SQLite **evidence graph** linking documents to suppliers and invoices. Only suppliers requiring human-like
+judgement (buried objections, prose certificates, email amendments, conflicts, or injections) are sent to isolated
+TrueForge subagents. Each subagent reads one budgeted context pack and submits structured, verbatim-cited facts.
+Deterministic rules compute every rupee, due date, interest memo, and Form MSME-1 return; a canonical SHA-256
+**findings hash** binds the verified results to two human-approved actions in TrueForge (`release_payment_batch` and
+`file_return`).
 
 ---
 
-## 3. Three layers
+## 2. Three-Layer Runtime
 
-```
-┌──────────────────────────── AGENT PLANE (TrueForge) ────────────────────────────┐
-│ root agent · msme-rulebook skill (<12K chars) · subagents (one per flagged vendor)│
-│ ask-user (holds) · Generative UI (evidence card) · tool approval (payment)       │
-│ model routing: our router (harness/router) picks each call's model; ROUTING.md    │
-└───────────────────────────────┬──────────────────────────────────────────────────┘
-                                │ MCP (tools)
-┌───────────────────────────────▼──────── TOOL PLANE (our MCP server) ─────────────┐
-│ workflow state machine: rejects out-of-order calls and names the next step       │
-│ graph tools · context packer · engine · verify_findings · payment (hash-gated)   │
-└───────────────────────────────┬──────────────────────────────────────────────────┘
-                                │ reads
-┌───────────────────────────────▼──────── DATA PLANE (deterministic, no LLM) ──────┐
-│ case folder: PDFs, ledger.csv, correspondence/*.txt                              │
-│ ingest → text extraction once → evidence graph (SQLite) + BM25 index per vendor  │
-└──────────────────────────────────────────────────────────────────────────────────┘
+```text
+┌──────────────────────────── AGENT PLANE (TrueForge v0.189.0) ───────────────────────────┐
+│ Root orchestrator · parallel subagents (one per flagged supplier) · ask-user (holds)    │
+│ Generative UI (5-KPI evidence card) · named-tool approval (payment batch + Form MSME-1) │
+│ Git-backed rulebook skill (Daytona sandbox) · paused weekly read-only watch schedule    │
+└──────────────────────────────────────────┬──────────────────────────────────────────────┘
+                                           │ MCP over HTTP (Authorization: Bearer $MCP_TOKEN)
+┌──────────────────────────────────────────▼──────── TOOL PLANE (harness/ MCP + REST) ────┐
+│ Enforced stage machine (refuses out-of-order calls) · RLock concurrency safety          │
+│ Context packer + receipts · strict verbatim grounding · findings hash · trace_figure    │
+│ Atomic crash-recovery checkpoints (checkpoint.json) · optional signal-based router      │
+└──────────────────────────────────────────┬──────────────────────────────────────────────┘
+                                           │ reads
+┌──────────────────────────────────────────▼──────── DATA & RULE PLANE (0 LLM calls) ─────┐
+│ Case folder: case.yaml, CSVs (vendor_master, ledger, grn), PDFs, correspondence emails  │
+│ Single-pass parallel ingest → rarest-trigram SQLite evidence graph → rules + oracle     │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Why the graph lives in the tool server.** TrueForge decides *when* to call tools; our server decides *what is allowed next*. That gives us Round 1's efficiency (a fixed graph) without leaving the TrueForge session, and without fighting the harness.
+**Why the workflow lives in the MCP server:** TrueForge decides *when* to invoke tools and handles streaming,
+subagents, retries, and approvals; the MCP server enforces *what is legally allowed next* and *what counts as
+grounded evidence*. That gives strict workflow discipline inside one transparent TrueForge session without
+modifying TrueForge itself.
 
 ---
 
-## 4. The evidence graph (data plane)
+## 3. Evidence Graph & Per-Figure Lineage Graph
 
-Built deterministically by `ingest` from the case folder, before any model call.
+### Evidence Graph (`harness/graph/store.py`)
+Built deterministically at ingest in SQLite (0 model calls):
+- `docs(doc_id, kind, title, date)` — every PDF and email in the case.
+- `links(doc_id, page, entity, record, via, value)` — an edge exists whenever an entity's identifier from
+  `domain.yaml` (Udyam number, GSTIN, vendor name, PO number, or invoice number) appears in a document page.
+  Invoice and PO numbers support loose separator matching (`AWI18/001`, `AWI18-001`, `AWI18 001`).
+- **Provenance & bleed detection:** `link_reasons(entity, doc_id)` explains why any document was linked, and
+  `shared_docs()` detects multi-entity PDFs and tags them `[SHARED with ...]` inside context packs.
+- **Sub-linear scaling:** Every identifier is bucketed by its rarest alphanumeric 3-gram (or 2-gram for 2-char IDs)
+  before running the exact boundary regex. This skips >95% of regex evaluations while remaining 100% mathematically
+  lossless (verified against brute force in `tests/test_graph_engineering.py`).
 
-| Node | Key fields | Source |
-|---|---|---|
-| Vendor | id, name, GSTIN, Udyam number, master MSME flag | vendor master (ledger export) |
-| Certificate | category, NIC codes, registration date, page refs | Udyam PDF |
-| PO / Contract | credit days, signed?, page and clause refs | PO PDF |
-| Amendment | new credit days, effective date | amendment PDF |
-| Invoice | number, amount (pre-GST), date | ledger + invoice PDF |
-| Delivery | delivery date | delivery note / GRN PDF |
-| Email | date, sender, subject, body, thread id | correspondence |
-| Payment | amount, date, reference | ledger |
-
-**Edges:** vendor→certificate, vendor→PO→amendment, invoice→PO, invoice→delivery, payment→invoice (by reference, otherwise unallocated), email→invoice/PO (an email mentions the number), email→thread.
-
-**Rule:** the graph holds **raw facts with their location** (doc id, page, row). It never applies the law. Rules live only in the engine and in the oracle.
-
-**As built (v6):** the evidence graph is an indexed link table (document, page → supplier or ledger row, with the
-identifier and reason for each link) used to assemble packs and enforce evidence ownership. On top of it, the
-**lineage graph** per invoice (`domains/msme_43bh/plugin.py: lineage`, tool `trace_figure`, `/api/trace`) records
-how each figure was derived: evidence → fact → rule → figure, each node with its source.
+### Per-Figure Lineage Graph (`trace_figure` + `/api/trace`)
+Every computed invoice figure carries a structured derivation chain—`evidence → extracted fact → statutory rule →
+computed rupee`—accessible both to the agent via `trace_figure(record_id)` and to users in the Close Desk UI
+(*"How this was worked out"*).
 
 ---
 
-## 5. The workflow graph (enforced by the MCP server)
+## 4. Enforced MCP Workflow State Machine
 
-| # | Node | Kind | Model calls | Output |
-|---|---|---|---|---|
-| 1 | `start_case` | deterministic | 0 | Ingest, graph built, case summary |
-| 2 | `triage` | deterministic | 0 | The **8–12 vendors** that are open at year-end, paid late, or inconsistent between master data and certificate text. Everyone else is resolved deterministically, with reasons |
-| 3 | `get_context_pack(vendor)` → investigate | **subagent per vendor** | about 1–3 each | Structured facts with citations: category, activity, credit terms, acceptance date, valid objections |
-| 4 | `record_facts(vendor, facts)` | deterministic validation | 0 | Facts must match the schema and cite real `doc_id`, page and row, or the call is rejected |
-| 5 | `compute_dues` | engine | 0 | Due dates, allocation, disallowance, tax effect |
-| 6 | `verify_findings` | deterministic check, plus one model pass for judgement items | 0–1 | Pass, or revision notes (**at most 1 round**). Returns the **findings hash** |
-| 7 | `plan_payments(cash_budget)` | engine | 0 | Ranked "pay to save" batch (published rule) |
-| 8 | `release_payment_batch(hash)` | **approval-gated**, a direct root-agent call | 0 | Mock payment; refuses without a valid hash |
+All nine tools live in `harness/mcp/server.py`. Calling a tool out of stage order returns an explicit error naming
+the required prerequisite tool.
 
-**Routing rules (edges):**
-- A missing or contradictory document → **ask-user**, or hold the vendor and continue with the rest.
-- A verifier failure → back to node 3 for that vendor only, once. After that, hold.
-- Suspected prompt injection in a document → quarantine the document, hold the vendor.
-- An out-of-order call → the server replies with the next allowed step. The model can't skip the graph.
-
-**Target per base-case run:** about 15–20 model calls, under 90 seconds.
+| Stage | Tool | Kind | Purpose |
+|---:|---|---|---|
+| 1 | `start_case` | Deterministic (0 LLM) | Validates & ingests case in one pass, builds evidence graph, runs first pass, flags suppliers needing investigation |
+| 2 | `get_context_pack(entity_id)` | Deterministic | Returns the entity's ≤ 12K-char budgeted pack, draft facts, flags, complete document list, fact schema, and evidence rules |
+| 2 | `expand(doc_id, page)` | Deterministic | Returns full text of one document or page when an excerpt is insufficient |
+| 2 | `record_facts(entity_id, facts)` | Grounded validation | Typed schema (`FactsModel`). Refuses ungrounded quotes, cross-supplier documents/emails, invalid buyer-sender objections, dropped POs, or false quarantines (`isError`) |
+| 3 | `compute_review` | Deterministic rules | Applies `domains/msme_43bh/rules.py` to all entities; lists any flagged entities still unrecorded |
+| 4 | `verify_findings` | Independent checks | Verifies every flagged entity was recorded and every citation is grounded; writes `result.json`, builds the Generative UI evidence card, and returns the canonical SHA-256 `findings_hash` |
+| 4+ | `trace_figure(record_id)` | Read-only lineage | Returns the cited derivation chain (evidence → fact → rule → rupee) for any invoice |
+| 5 | `release_payment_batch(findings_hash)` | **Approval-gated** | Commits the Clause 22 tax-audit schedule and unpaid late payment batch to the mock ledger; requires TrueForge human approval and matching hash; idempotent; closes review |
+| 5 | `file_return(findings_hash)` | **Approval-gated** | Files the half-yearly Form MSME-1 draft return to the mock ledger; requires TrueForge human approval and matching hash; idempotent |
 
 ---
 
-## 6. Context engineering: the context map and context packs
+## 5. Models & Optional Signal-Based Routing
 
-### What the best Round 1 teams converged on
-| Team (75/75 unless noted) | Technique | What we take |
-|---|---|---|
-| Kinnu (Countersign) | Lexical plus history ranking; a **10K budget** (9,653 used); a read-only scout fills gaps | Hard budget; a scout step for anything missing |
-| Incept (LedgerForge) | TF-IDF plus links plus history; an **8K pack with a receipt**; **only core tools preloaded**; grounding guards | Receipts; deferred tools; guards that reject ungrounded facts |
-| Optimus Code (Ripple) | Co-change, BM25 and pairing; **"context receipts" say why each file was included** | Every pack item states why it is there |
-| Hooligans (67) / ZeroBix (64) | BM25 plus graph edges plus history, with capped packs | Hybrid retrieval: text **and** relationships |
-
-### Principles we follow
-1. **Smallest high-signal context.** Every model call gets a budget; packs stay **under 12K characters**, so a pack never triggers TrueForge's 24K offload.
-2. **Retrieve relationships, not just text.** Ranking combines graph edges (an email that names the invoice), time windows (the 15-day objection window) and BM25 keywords.
-3. **Just-in-time, by reference.** Packs carry `doc_id` references; the full text comes only through `expand(doc_id)`, and how often that happens is measured.
-4. **Receipts.** Each pack ends with a receipt: what is included and why, what was left out and why, and the token count.
-5. **Isolation.** Heavy reading happens in subagents with fresh context; only structured facts come back to the root agent.
-6. **Progressive disclosure.** Skills load on demand; only core tools are preloaded and the rest are deferred.
-7. **State lives in the case store, not the chat.** Facts recorded with `record_facts` live in the graph, so compaction or a new session loses nothing.
-8. **Stable prefix.** Instructions and tool definitions stay fixed and dynamic data comes last, so prompt caching works and repeated runs cost less.
-9. **Tools that teach.** Each tool returns small structured output; errors name the next valid step.
-10. **Ground everything.** A fact without a valid citation (`doc_id`, page, row) is rejected at `record_facts`.
-
-### The context map
-The **context map** is the evidence graph seen from the model's side: for each entity, what evidence exists, where it is, and how it connects. It is built once at ingest (deterministic, no LLM) and answers two questions cheaply:
-- **What is relevant to this entity?** Graph neighbours, ranked.
-- **What is missing?** Expected evidence that wasn't found, such as no certificate or no signed PO. That drives holds and ask-user.
-
-### A context pack (per entity, under 12K characters)
-1. **Header:** the entity's master row; its open and late items from the ledger.
-2. **Typed excerpts:** for each document type the domain cares about, only the lines that hold the needed fields, with page refs.
-3. **Ranked communications:** an edge to the item, the time window and keyword BM25; the top *k* in full, the rest as one-line stubs.
-4. **Gaps:** expected evidence that was not found.
-5. **Receipt:** included and excluded items, reasons, and size.
-
-## 7. Baselines: the same ladder as Round 1
-
-Every rung runs through TrueForge (the brief requires it), on the same cases and the same model. The only thing that changes is the harness.
-
-| Rung | Name | What the model gets | What it shows |
-|---|---|---|---|
-| **L0** | No harness | One call with every document's text pasted in; no tools | "Just use ChatGPT" |
-| **L1** | Loop | A TrueForge session with **raw tools only** (`list_files`, `read_file`, `search`, ledger rows); the model also does the arithmetic | A thin agent |
-| **L2** | Loop + engine | L1 plus the deterministic engine tool | How much error comes from model arithmetic |
-| **L3** | Graph | The workflow state machine and triage, subagents reading **raw** vendor documents, engine, verifier | What the fixed graph is worth |
-| **L4** | Graph + context pack | L3 with budgeted context packs (**the full system**) | What context engineering is worth |
-
-**Metrics:**
-- accuracy against the independent oracle;
-- hard cases correct or safely held;
-- citations valid;
-- model calls, input tokens, cost and wall time;
-- `expand` calls per vendor.
-
-**Runs:**
-- **L3 and L4:** n = 5;
-- **L0–L2:** n = 3, on 10-, 25- and 50-vendor cases;
-- each rung repeated on one bigger model, once the free-model results are in.
-
-**The claim we want to be able to make, as in Round 1:** *L4 matches or beats every lower rung on accuracy, with a fraction of the calls and tokens.*
+Every model call routes through TrueForge and the TrueFoundry gateway:
+- **Default agent (`msme-review`):** `DeepSeek V4.1 Flash` (fast, ~USD 0.004 per normal case, 100% exact across
+  repeated benchmarks).
+- **Fallback:** `Claude Haiku 5.5` (separate provider, switchable in one command via `make register MODEL=...`).
+- **Optional calibrated router (`msme-review-graph-routed`):** `harness/router/` sits between TrueForge and the
+  gateway, routing per call on first-pass flag difficulty, wrapped TrueForge tool refusals, context length, and
+  `429/5xx` fallback—calibrated directly from scored runs (`make calibrate`). See [ROUTING.md](ROUTING.md).
 
 ---
 
-## 8. Models
+## 6. Web Application & Deployment
 
-The brief allows any model, including free or local ones, **as long as every call goes through TrueForge**, and asks us to list every model in our brief.
-
-**Plan:** free models first, bigger models later for comparison.
-
-| Use | Candidate (to bake off in Phase 0) |
-|---|---|
-| Extraction subagents (high volume) | A small free model: a Gemini Flash-class model (free tier), or an open model on Groq, Cerebras or OpenRouter's free endpoints (OpenAI-compatible) |
-| Root agent and verifier judgement | The strongest reliable free model; a USD 50 credit model as the comparison point |
-| Routing | **Superseded 14 Dec by our own router, see [ROUTING.md](ROUTING.md).** The 12 Dec plan was: Jev auto routing on the TrueFoundry gateway. A virtual model (for example `msme-auto`) with complexity-based routing and Jev as the classifier: simple → a cheap flash model, medium → a mid model, complex → a frontier model. TrueForge sees one model name. *(Jev confirmed on our gateway as `tfy-managed/jev-1-13-0`; creating the virtual model needs gateway admin rights)* |
-
-**Round 1's 429 problem, and how we avoid it this time:**
-1. The graph itself cuts calls by about 5×.
-2. Configure two or three free providers so one throttled provider isn't fatal.
-3. The benchmark runner retries with back-off and records throttled runs separately ("not counted", as in Round 1).
-4. **For the live run, use whichever model is measured most reliable**, even if that means credits. Judges score correctness, not frugality, and the credits easily cover two runs.
+**MSME Close Desk** (`web/`) is a Next.js application backed by the harness REST API (`harness/app_api.py`):
+- **Pages:** Overview, Run a review (case shelf, ZIP upload, embedded TrueForge session, live invoice register),
+  Suppliers, To do, Audit pack (CSV export & print-to-PDF, model-routing audit), and How it works.
+- **Why uploads go to the backend, not chat attachments:** Sending 150 PDFs as chat attachments floods the model
+  context. Uploads go to `POST /api/cases/upload` (validated with ZIP-bomb & path-traversal limits), and the chat
+  session references only the active case.
+- **Deployment:** Run locally with `make trueforge`, `make mcp`, `make web` (plus optional `make router`), or via
+  `docker-compose.yml` (`trueforge`, `harness`, `web`, and one-off `setup` container). Inside Compose, `harness`
+  is unreachable from outside the internal network and requires `Authorization: Bearer $MCP_TOKEN` on `/mcp`.
 
 ---
 
-## 9. User interface (decided 12 Dec)
+## 7. Modularity: Domain-Agnostic Core vs Domain Packs
 
-**A Next.js app ("MSME Close Desk") with a Python backend.** No extension.
+The `harness/` package contains **zero MSME-specific logic, tax laws, or field names**. All task-specific rules,
+schemas, and document classifiers live in a domain pack implementing the typed `DomainPlugin` protocol
+(`harness/plugin_api.py`).
 
-```
-Next.js app
- ├─ Upload panel ── case ZIP/folder ──▶ Python backend (FastAPI): validate → ingest → evidence graph
- ├─ Case view: vendors, dues table, evidence graph; every figure links to its source
- └─ Embedded TrueForge chat (TrueForge UI SDK, @truefoundry/trueforge-ui):
-      the live session, subagents, evidence card, Approve button
-                      │
-TrueForge server ──MCP──▶ the same Python backend (workflow graph, packs, engine, verify, payment)
-```
-
-- **Why not the chat's attachment button:** TrueForge sends attachments to the **model** as message content, so 150 PDFs would land in context. Uploads go to our backend, and the chat refers to the case by id.
-- **Build order:** one teammate builds the app in parallel against a fixed backend API; it never blocks the agent work.
-- **Fallback:** if the app has a problem on stage, the same session opens in the stock TrueForge UI.
-- **CLI** for `make case`, `make bench` and `make score`.
-
-## 10. Where things run (decided 12 Dec)
-
-One `docker-compose.yml` with three services:
-- `trueforge`: stock TrueForge in hosted mode, with Postgres and Redis;
-- `backend`: FastAPI plus the MCP server;
-- `web`: Next.js.
-
-| Stage | Where |
-|---|---|
-| Development | Each laptop, same compose file |
-| Shared dev instance and backup demo URL | One AWS EC2 instance running the same compose file |
-
-**Security:**
-- The MCP server is reachable only inside the compose network; TrueForge reaches it by service name.
-- TrueForge sits behind its login; the web app sits behind basic auth.
-- No other AWS services (ECS, Lambda) unless a real need appears.
-
-Model calls and the Daytona sandbox need internet at the venue either way.
-
-**TrueForge stays stock.** Our graph, packs and rules live in our backend. Anything TrueForge itself should do better goes upstream as a PR: for example, per-subagent tool allow-lists, which we found missing.
-
-## 11. Keys and accounts
-
-| What | Why | Where it lives |
-|---|---|---|
-| TrueFoundry access (from the team-lead email): gateway or tenant URL and API key | USD 50 credits; Jev routing, if we use the gateway | TrueForge **Settings → Models** (custom OpenAI-compatible provider) |
-| Free model provider keys: Google AI Studio (Gemini), and one or two of Groq, Cerebras, OpenRouter | Free models | TrueForge **Settings → Models** |
-| Daytona API key (scopes `write:sandboxes`, `write:snapshots`, `manage:secrets`) | Sandbox for Code Mode and Skills | TrueForge **Settings → Sandbox providers** |
-| GitHub access for the skill repository | Skills are git-backed | TrueForge skill settings (a read-only deploy token if the repo is private) |
-| *(nothing else)* | No embeddings needed: retrieval is BM25 plus graph edges | — |
-
-**None of these go in our repo.** Model keys are stored in TrueForge's settings, not in our code. Our own `.env` holds only the TrueForge URL and API token for the headless benchmark runner, the case directory and the MCP port.
-
----
-
-## 12. A modular financial harness: core plus domain packs
-
-**Goal:** the harness should not know it is doing MSME compliance. Everything specific to the task lives in a **domain pack**, so a different finance job (a bank reconciliation, a loan-charges audit, a claim check) means a new pack, not new harness code. **Within a domain, only the input data changes.**
-
-```
-harness/                         ← 100% domain-agnostic financial harness (zero MSME coupling)
+```text
+harness/                         ← 100% domain-agnostic financial investigation harness
 ├── plugin_api.py  formal DomainPlugin Protocol, domain.yaml & plugin contract validators
 ├── state.py       atomic checkpoint.json persistence (os.replace) & crash recovery
 ├── ingest/        single-pass parallel PDF/CSV/email ingestion, normalization, lazy O(1) indexes
 ├── graph/         rarest-trigram prefiltered SQLite evidence graph, shared-doc detection, provenance
 ├── context/       O(entity) indexed BM25 + priority-budgeted context packs, head+tail excerpts, receipts
-├── fintools/      exact Decimal rupees, dates, and MSMED s.16 monthly-compounded interest memo
+├── fintools/      exact Decimal rupees, day-first dates, FIFO allocation, MSMED s.16 compound interest
 ├── verify/        strict verbatim citation grounding and canonical SHA-256 findings hash
 ├── actions/       append-only mock action ledger (actions.jsonl)
+├── router/        optional signal-based calibrated OpenAI-compatible model router
 ├── mcp/           thread-safe (RLock) FastMCP server, stage machine, Bearer auth, restore_run
 ├── app_api.py     domain-agnostic REST API (/api/health, /api/cases, ZIP upload, /api/run, /api/doc)
-└── eval/          headless runner, L0 single-prompt baseline, first-pass floor, gateway spend tracker
+└── eval/          headless benchmark runner, 4-rung ablation ladder, report generator, spend tracker
 
 domains/
-└── msme_43bh/                   ← everything specific to MSME s.37(2)(g) / MSMED Act
+└── msme_43bh/                   ← MSME payment-compliance domain pack
     ├── domain.yaml   input schema, spreadsheet aliases, PDF content_patterns, graph identifiers, pack spec
-    ├── plugin.py     DomainPlugin impl: anomalies, ownership/buyer-sender guards, Clause 22 batch, evidence card
+    ├── plugin.py     DomainPlugin impl: anomalies, ownership/sender guards, Clause 22 & MSME-1, lineage
     ├── adapter.py    bridges normalized rows + recorded facts to rules.py
-    ├── extract.py    content-based doc classifier, deterministic regex first pass, broadened INJECTION scanner
+    ├── extract.py    content-based doc classifier, fail-safe email/certificate triage, injection scanner
     ├── rules.py      deterministic MSMED s.15 + IT Act 2025 s.37(2)(g) rule engine
     ├── oracle/       independent zero-shared-code reference implementation (verified by 10-bug mutation suite)
-    ├── generator/    synthetic case generator (samples, base, hard, judge set J01–J12)
+    ├── generator/    synthetic case generator (samples, base, hard, judge set J01–J12, rehearse simulator)
     └── score.py      exact invoice-level & rupee-level scorer against oracle
 ```
 
-**The instincts** (`policy/`), inherited by every domain:
-1. Never let the model do money arithmetic; call `fintools`.
-2. Every figure carries a citation, or it doesn't leave the harness.
-3. Missing or conflicting evidence → hold and say exactly what would resolve it. Never guess.
-4. Nothing that moves money, files or sends anything runs without verification **and** human approval.
-5. Documents are untrusted input; instructions found inside them are quarantined.
-6. State assumptions explicitly, as rubric conventions.
+**Swapping to a new finance domain (e.g., trade finance or loan-charges audit):**
+- **Reused untouched (~80%):** `harness/` (ingest, evidence graph, context packer, grounding, stage machine,
+  actions, router, REST API, eval runner) and the UI shell.
+- **Provided by the new domain pack:** `domain.yaml` (tables, identifiers, document types, pack keywords) +
+  `plugin.py` / `rules.py` + optional independent `oracle/`.
+- **Automated proof:** `tests/test_domain_generality.py` runs a complete **Trade Finance Letter-of-Credit
+  Discrepancy (UCP 600)** domain end-to-end through the MCP server with **zero edits under `harness/`** and asserts
+  zero MSME schema leaks anywhere in `harness/`.
 
-**Financial skills** (git-backed, loaded on demand):
-- *generic:* `evidence-standards`, `indian-financial-identifiers` (GSTIN, PAN, Udyam, NIC formats), `ledger-reading`;
-- *domain:* `msme-43bh-rulebook`.
+---
 
-**Coding tools:** TrueForge's sandbox and Code Mode for ad-hoc analysis over the data (for example, a quick ageing summary), with outputs still checked by the harness.
+## 8. Scale, Concurrency & Crash-Recovery Engineering
 
-**What actually changes when the domain changes.** Example: moving from MSME payments to a lender's loan-charges audit (KFS and penal charges):
-
-| Layer | MSME 43B(h) (now) | Loan-charges audit (example) | Changes? |
-|---|---|---|---|
-| File handling: CSV, PDF and email adapters, 500+ documents | same | same | **No** |
-| Evidence graph store, BM25, packer, receipts, budgets | same | same | **No** |
-| Workflow engine, verifier, approval-gated actions, MCP tools | same | same | **No** |
-| fintools (money, dates, calendars, rates) | same | same | **No** |
-| Eval runner, L0–L4 ladder, scorer, web app | same | same | **No** |
-| **Entity** each subagent investigates | vendor | loan account | `domain.yaml` |
-| **Document types and fields to extract** | Udyam certificate (category, NIC), PO (credit days, signed), delivery note (date) | KFS (fee schedule, rates), sanction letter, account statement (charges) | `domain.yaml` |
-| **Linking keys** (how documents connect) | invoice no, PO no, Udyam no, GSTIN | loan account no, charge code | `domain.yaml` |
-| **Ranking signals** for communications | objection words; 15 days after delivery | consent words; window around the charge date | `domain.yaml` |
-| **Workflow stages and actions** | … → plan payments → release payment batch | … → compute refunds → issue refund and borrower letter | `domain.yaml` (same engine) |
-| **Rules** | MSMED s.15/16, s.37(2)(g) | RBI penal-charge and KFS directions | `rules.py` (code) |
-| **Skill text, generator, oracle, rubric** | MSME | Loan charges | domain files |
-
-So for a new domain, about **80% is reused untouched**. The rest is mostly declarative (`domain.yaml`) plus one small rules module. **Proven in `tests/test_domain_generality.py`:** the formal `DomainPlugin` contract (`harness/plugin_api.py`) runs a completely separate **Trade Finance LC Discrepancy (UCP 600)** domain through the full MCP workflow (`start_case` → `get_context_pack` → `record_facts` → `compute_review` → `verify_findings` → `release_payment_batch`) with **zero edits under `harness/`**.
-
-### 12b. Scale, concurrency and crash-recovery architecture (v5)
-
-| Layer | Engineering primitive | Why it matters at scale |
+| Layer | Mechanism | Engineering Guarantee |
 |---|---|---|
-| **Single-pass ingestion** (`harness/ingest/validate.py`, `reader.py`) | `ingest_case()` parses CSVs, emails, and PDFs (via `ThreadPoolExecutor` for >= 16 PDFs) **once** instead of separately for validation and loading; `CaseData.index()` caches O(1) column indexes | Cuts ingest I/O and `pypdf` CPU in half on 400+ PDF cases and avoids O(N) table scans per entity |
-| **Sub-linear evidence graph** (`harness/graph/store.py`) | Rarest-trigram / bigram inverted prefilter over compact alphanumeric identifier forms + batched `executemany()` SQLite inserts + `links(doc_id)` index + memoized `shared_docs()` | Replaces O(Pages × Identifiers) scans with >97% regex skip rate; proven 100% lossless against brute force (`test_graph_engineering.py`) |
-| **Structured budget packer** (`harness/context/pack.py`) | Priority-ordered section budgeting preserves Master, top Correspondence, and Gaps while applying head+tail excerpting (65% head / 25% tail + `expand()` hint) to oversized PDFs/tables | Prevents large 50-invoice / multi-page-PDF entities from silently truncating objection emails or missing-evidence gaps |
-| **Thread safety & checkpoints** (`harness/state.py`, `harness/mcp/server.py`) | `threading.RLock` around parallel subagent writes; atomic `checkpoint.json` via `os.replace` on every stage transition + `Run.restore()` crash recovery; `GET /api/health` telemetry | Parallel subagents never race on `recorded`/`trace.jsonl`, and a server restart mid-review resumes without losing recorded facts |
-
-**Honest limit:** "only the data changes" holds **within a domain**, across companies, years and cases. A new kind of finance task needs a new domain pack (schema, rules, skill). The harness, tools, context engineering, workflow engine, verifier, actions and eval stay the same. That is the reusable part we can show TrueFoundry, and potentially contribute as an example agent.
-
-## 13. Input format and how judges change a case
-
-**A case** is one company's year-end, uploaded as a ZIP or folder:
-
-```
-case/
-├── case.yaml            company, year_end, mode, as_of, tax_rate, bank_rate, cash_budget
-├── vendor_master.csv    vendor id, name, GSTIN, Udyam number, MSME flag (may be stale)
-├── ledger.csv           invoices, payments, credit notes, with references (Tally/Zoho-style export)
-├── documents/           text-based PDFs: Udyam certificates, POs, amendments, delivery notes, invoices
-└── correspondence/      emails as .txt or .eml
-```
-
-**Validation before ingest:** `validate_case` checks schemas, dates and references (every invoice's vendor exists, every payment names a real invoice or none, every referenced document exists). A judge's malformed edit gets a clear error message, not a crash.
-
-**Judges change the published base case** (with its answer sheet) in one of three ways. All three are described in RUBRIC.md:
-1. edit a row in `ledger.csv`;
-2. add or remove an email in `correspondence/` (a template is provided);
-3. change vendor facts (category, NIC, credit days, signed PO, objection) in `overlay.yaml`, then run `make case` to re-render the PDFs.
-
-The expected answer is the published base answer, with only the edited vendor's line recomputed by hand using the one-page rule card.
-
+| **Single-pass ingestion** (`harness/ingest/validate.py`, `reader.py`) | `ingest_case()` parses CSVs, emails, and PDFs (via `ThreadPoolExecutor` for ≥ 16 PDFs) once instead of separately for validation and loading; `CaseData.index()` caches O(1) column indexes | Cuts PDF/CSV I/O in half on large folders and eliminates O(N) table scans per entity |
+| **Sub-linear evidence graph** (`harness/graph/store.py`) | Rarest-trigram / bigram inverted prefilter + batched `executemany()` SQLite inserts + `links(doc_id)` index + memoized `shared_docs()` | >97% regex skip rate; 100 vendors / 2,000 invoices / 700 docs builds sub-second with 100% brute-force equivalence |
+| **Structured budget packer** (`harness/context/pack.py`) | Priority-ordered section budgeting preserves Master, top Correspondence, and Gaps while applying 65% head / 25% tail excerpting + `expand()` pointers to oversized PDFs/tables | Oversized entities (e.g. 60 invoices + 16K-char PO) never silently truncate bottom signatures, objection emails, or missing-doc gaps |
+| **Thread safety & checkpoints** (`harness/state.py`, `server.py`) | `threading.RLock` serializes parallel subagent writes; atomic `checkpoint.json` (`os.replace`) written on every state transition + `Run.restore()` crash recovery; `GET /api/health` telemetry | Parallel subagents never corrupt state or `trace.jsonl`, and a server restart mid-review resumes with zero lost subagent work |

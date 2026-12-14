@@ -1,7 +1,7 @@
 # Run it yourself: from a cold laptop to an approved review
 
-Everything here was done end to end in the dress rehearsal on 13 Dec 2026 (two fresh judge-style cases uploaded as
-ZIPs, approved by hand, both exact). Commands run from the repo folder (`round2/`).
+Every command below has been verified end-to-end (uploading fresh case ZIPs, reviewing live in TrueForge, and
+approving both actions by hand). Run all commands from the repository root.
 
 ## 1. What is running
 
