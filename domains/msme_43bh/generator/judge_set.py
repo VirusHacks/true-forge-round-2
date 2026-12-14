@@ -118,13 +118,13 @@ def _write_answers(out: Path, invoices: dict, total: int, tax: int) -> dict:
     return summary
 
 
-def build_judge_set(samples: Path, out_root: Path, render) -> dict:
-    """Write cases/judge/Jxx/{card.yaml, case/, ANSWERS.*, EDIT.md}. ``render(card, case_dir, seed)``."""
+def build_judge_set(samples: Path, out_root: Path, render, cases: list[JudgeCase] | None = None,
+                    title: str = "Judge-style set", how: str = "`python -m domains.msme_43bh.generator judge`") -> dict:
+    """Write <out_root>/<id>/{card.yaml, case/, ANSWERS.*, EDIT.md}. ``render(card, case_dir, seed)``."""
     results = {}
-    index = ["# Judge-style set", "", "Small cases edited the way a judge would. Built by "
-             "`python -m domains.msme_43bh.generator judge`.", "",
+    index = [f"# {title}", "", f"Small cases edited the way a judge would. Built by {how}.", "",
              "| Case | From | Kind | The edit | What the agent must do | Answer key |", "|---|---|---|---|---|---|"]
-    for jc in CASES:
+    for jc in cases or CASES:
         base = yaml.safe_load((samples / jc.sample / "card.yaml").read_text())
         base.pop("expected", None)
         card = apply_overlay(base, jc.overlay | {"case_id": f"{jc.id}-{jc.sample}"})

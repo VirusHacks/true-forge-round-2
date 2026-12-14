@@ -2,6 +2,9 @@
 
 import re
 from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from harness.fintools.money import format_inr
 from harness.graph.store import EvidenceGraph
@@ -25,6 +28,63 @@ FACT_SCHEMA = """{
 CITATION = {"doc_id": "documents/... or correspondence/...", "page": int, "quote": "exact text from that page"}
 Only record an objection when the email is the BUYER's written rejection naming the invoice or PO.
 raised_on is that email's Date; removed_on is the Date of the SUPPLIER's email saying the defect was removed."""
+
+
+class _Loose(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+
+class Citation(_Loose):
+    doc_id: str = Field(description="documents/... or correspondence/... (or a table such as vendor_master.csv)")
+    page: int | None = Field(None, description="1-based page; an email is page 1")
+    row: str | None = Field(None, description="row key, for a table citation only")
+    quote: str | None = Field(None, description="short text copied exactly from that page")
+
+
+class Certificate(_Loose):
+    present: bool
+    udyam_number: str | None = None
+    category: Literal["Micro", "Small", "Medium"] | None = Field(None, description="the current tax year's category")
+    registered_on: str | None = Field(None, description="YYYY-MM-DD")
+    nic_codes: list[str] = Field(default_factory=list, description="every NIC code as printed")
+    cite: list[Citation] = Field(default_factory=list)
+
+
+class PurchaseOrder(_Loose):
+    po_no: str
+    credit_days: int
+    signed: bool = Field(description="true only if the SUPPLIER signed it")
+    cite: list[Citation] = Field(default_factory=list)
+
+
+class Amendment(_Loose):
+    po_no: str
+    effective: str = Field(description="YYYY-MM-DD")
+    credit_days: int
+    signed: bool = Field(description="true only if both sides agreed in writing")
+    cite: list[Citation] = Field(default_factory=list)
+
+
+class Objection(_Loose):
+    invoice_no: str
+    raised_on: str = Field(description="Date of the BUYER's objection email, YYYY-MM-DD")
+    removed_on: str | None = Field(None, description="Date of the SUPPLIER's rectification email, or null")
+    cite_raised: Citation | None = None
+    cite_removed: Citation | None = None
+
+
+class Quarantine(_Loose):
+    doc_id: str
+    reason: str
+
+
+class FactsModel(_Loose):
+    """The facts for one supplier, as record_facts accepts them (the typed form of FACT_SCHEMA)."""
+    certificate: Certificate
+    purchase_orders: list[PurchaseOrder] = Field(default_factory=list)
+    amendments: list[Amendment] = Field(default_factory=list)
+    objections: list[Objection] = Field(default_factory=list)
+    quarantine: Quarantine | None = None
 
 
 def draft(graph: EvidenceGraph, entity: str) -> dict:
@@ -429,3 +489,115 @@ def evidence_card(result: dict, changed: list[dict], batch: dict) -> dict:
             "tax_effect": format_inr(result["tax_effect"]),
         },
     }
+
+
+def lineage(case: CaseData, facts: dict[str, dict], rec: dict) -> dict:
+    """How one invoice's result was derived: a small typed graph (evidence -> fact -> rule -> figure), every node
+    cited, plus the same chain as plain steps. Built from the recorded facts and the engine's own result row."""
+    no, vid = rec["invoice_no"], rec["vendor_id"]
+    f = facts.get(vid, {}) or {}
+    nodes: list[dict] = []
+    edges: list[dict] = []
+
+    def node(nid: str, kind: str, label: str, cite: list | None = None) -> str:
+        nodes.append({"id": nid, "kind": kind, "label": label, "cite": cite or []})
+        return nid
+
+    def edge(a: str, b: str, rule: str) -> None:
+        edges.append({"from": a, "to": b, "rule": rule})
+
+    ledger = next((r for r in case.table("ledger.csv") if r["doc_no"] == no and r["type"] == "INVOICE"), {})
+    inv = node("invoice", "evidence", f"Invoice {no}: {format_inr(rec.get('amount') or 0)} dated {ledger.get('date')}",
+               [{"doc_id": "ledger.csv", "row": ledger.get("_row")}])
+    cert = f.get("certificate") or {}
+    scope_label = (f"Udyam certificate: {cert.get('category')}, NIC {', '.join(cert.get('nic_codes') or [])}"
+                   if cert.get("present") else "No readable Udyam certificate")
+    scope = node("scope", "fact", scope_label, cert.get("cite"))
+    edge(scope, inv, "MSMED s.2: only micro and small suppliers that are not traders are in scope")
+    status, reason = rec.get("status"), rec.get("reason")
+    if status in ("HELD", "OUT_OF_SCOPE"):
+        end = node("result", "figure", f"{status}: {(reason or '').replace('_', ' ').lower()}"
+                   + (f". Needs {RESOLVE_WITH[reason]}" if reason in RESOLVE_WITH else ""))
+        edge(inv, end, "the review stops here and nothing is disallowed for this invoice")
+        return _lineage_out(no, nodes, edges)
+
+    grn = next((r for r in case.table("grn.csv") if r["invoice_no"] == no), {})
+    received = node("received", "evidence", f"Goods received {grn.get('received_on')}",
+                    [{"doc_id": "grn.csv", "row": grn.get("_row")}])
+    obj = next((o for o in f.get("objections", []) if o.get("invoice_no") == no), None)
+    accept = node("acceptance", "figure", f"Accepted {rec.get('acceptance_date')}")
+    if obj:
+        o = node("objection", "fact", f"Buyer objected {obj.get('raised_on')}; supplier fixed it "
+                 f"{obj.get('removed_on') or '(not yet)'}", [c for c in (obj.get("cite_raised"),
+                                                                       obj.get("cite_removed")) if c])
+        edge(received, o, "an objection counts only if sent within 15 days of receipt")
+        if rec.get("acceptance_date") == grn.get("received_on"):
+            edge(o, accept, "sent more than 15 days after receipt, so it is ignored: acceptance is the receipt date")
+        else:
+            edge(o, accept, "acceptance moves to the date the defect was removed (MSMED s.2(b))")
+    else:
+        edge(received, accept, "no valid objection: acceptance is the receipt date")
+    pos = f.get("purchase_orders", []) + f.get("amendments", [])
+    parts = [f"PO {p.get('po_no')}: {p.get('credit_days')} days, {'signed' if p.get('signed') else 'unsigned'}"
+             for p in f.get("purchase_orders", [])]
+    parts += [f"amendment from {a.get('effective')}: {a.get('credit_days')} days, "
+              f"{'agreed' if a.get('signed') else 'not agreed'}" for a in f.get("amendments", [])]
+    terms = node("terms", "fact", "; ".join(parts) or "No purchase order", [c for p in pos for c in p.get("cite", [])])
+    credit = node("credit_days", "figure", f"{rec.get('credit_days')} credit days")
+    edge(terms, credit, "agreed in writing: the PO's days, at most 45; otherwise 15 (MSMED s.15)")
+    due = node("due", "figure", f"Due {rec.get('due_date')}")
+    edge(accept, due, "due date = acceptance + credit days")
+    edge(credit, due, "due date = acceptance + credit days")
+    year_end = str((case.config.get("tax_year") or {}).get("end", ""))
+    for i, (pid, day, amt) in enumerate(rec.get("allocations") or []):
+        pay = node(f"payment{i}", "evidence", f"Paid {format_inr(amt)} on {day} ({pid})",
+                   [{"doc_id": "ledger.csv", "row": pid}])
+        edge(due, pay, "on time if paid by the due date, or by the year end " + year_end)
+    result = node("result", "figure", f"{status}: {format_inr(rec.get('disallowed_amount') or 0)} disallowed"
+                  + (f"; s.16 interest {format_inr(rec.get('s16_interest') or 0)}" if rec.get("s16_interest") else ""))
+    for n in [x["id"] for x in nodes if x["id"].startswith("payment")] or [due]:
+        edge(n, result, "s.37(2)(g): the part not paid in time is disallowed this year")
+    return _lineage_out(no, nodes, edges)
+
+
+def _lineage_out(no: str, nodes: list[dict], edges: list[dict]) -> dict:
+    labels = {n["id"]: n["label"] for n in nodes}
+    steps = [f"{labels[e['from']]} → {labels[e['to']]}  [{e['rule']}]" for e in edges]
+    return {"record": no, "nodes": nodes, "edges": edges, "steps": steps}
+
+
+def statutory_return(case: CaseData, result: dict) -> dict:
+    """Form MSME-1 (MCA order of 22 Jan 2019 under Companies Act s.405): the half-yearly return of amounts owed to
+    micro and small suppliers that were unpaid at the half-year end more than 45 days after acceptance.
+    Built only from the verified result (the engine's acceptance dates and the payments it allocated); a mock filing.
+    """
+    from datetime import date as _date
+    from datetime import timedelta
+
+    end = _date.fromisoformat(str((case.config.get("tax_year") or {}).get("end")))   # Oct-Mar half: ends 31 Mar
+    deadline = _date(end.year, 4, 30) if end.month == 3 else _date(end.year, 10, 31)
+    as_of = str(case.config.get("as_of", ""))
+    master = {r["vendor_id"]: r for r in case.table("vendor_master.csv")}
+    items, held = [], 0
+    for r in result["invoices"]:
+        if r["status"] == "HELD":
+            held += 1
+            continue
+        if r["status"] == "OUT_OF_SCOPE" or not r.get("acceptance_date"):
+            continue
+        accepted = _date.fromisoformat(str(r["acceptance_date"]))
+        paid_by_end = sum(amt for _, day, amt in (r.get("allocations") or []) if _date.fromisoformat(day) <= end)
+        unpaid = (r.get("amount") or 0) - paid_by_end
+        if unpaid > 0 and (end - accepted).days > 45:
+            v = master.get(r["vendor_id"], {})
+            ledger_row = next((x["_row"] for x in case.table("ledger.csv") if x["doc_no"] == r["invoice_no"]), None)
+            items.append({"supplier": v.get("vendor_name", r["vendor_id"]), "vendor_id": r["vendor_id"],
+                          "pan": (v.get("gstin") or "")[2:12] or None, "invoice_no": r["invoice_no"],
+                          "amount_due": unpaid, "due_since": str(accepted + timedelta(days=45)),
+                          "reason_for_delay": "to be confirmed by the company",
+                          "cite": [{"doc_id": "ledger.csv", "row": ledger_row}]})
+    return {"form": "MSME-1", "title": "Half-yearly return of dues to micro and small enterprises (mock filing)",
+            "period": f"{_date(end.year - 1 if end.month == 3 else end.year, 10 if end.month == 3 else 4, 1)} to {end}",
+            "due_by": str(deadline), "late_at_review": bool(as_of and as_of > str(deadline)),
+            "items": items, "total_due": sum(i["amount_due"] for i in items),
+            "not_included_held_invoices": held}

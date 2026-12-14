@@ -66,6 +66,11 @@ Built deterministically by `ingest` from the case folder, before any model call.
 
 **Rule:** the graph holds **raw facts with their location** (doc id, page, row). It never applies the law. Rules live only in the engine and in the oracle.
 
+**As built (v6):** the evidence graph is an indexed link table (document, page → supplier or ledger row, with the
+identifier and reason for each link) used to assemble packs and enforce evidence ownership. On top of it, the
+**lineage graph** per invoice (`domains/msme_43bh/plugin.py: lineage`, tool `trace_figure`, `/api/trace`) records
+how each figure was derived: evidence → fact → rule → figure, each node with its source.
+
 ---
 
 ## 5. The workflow graph (enforced by the MCP server)

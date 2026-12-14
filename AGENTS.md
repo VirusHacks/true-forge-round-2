@@ -20,7 +20,7 @@
 3. **Keep `harness/` 100% domain-agnostic.** Zero MSME strings, tax laws, or `msme_43bh` imports inside `harness/`. Domain specifics belong in `domains/msme_43bh/` and `domain.yaml`.
 4. **Keep `domains/msme_43bh/rules.py` and `domains/msme_43bh/oracle/oracle.py` strictly independent.** Zero shared helper functions or imports between them. Every rule change must be implemented independently in both and verified by `tests/test_oracle_agreement.py` and `tests/test_mutation.py`.
 5. **Never produce a silent wrong figure, negative total, or uncaught crash.** Every data problem or evidence conflict becomes a named hold with a resolution action.
-6. **Follow [CONTRIBUTING.md](CONTRIBUTING.md):** branch from `main` or active feature branch (`feat/harness-architecture-v5`, stacked on `feat/prod-hardening-v4`), atomic Conventional Commits (`feat(...)`, `fix(...)`, `perf(...)`, `docs(...)`, `test(...)`), and pass `uv run ruff check .` + `uv run pytest -q` (currently **635 tests**) before every commit.
+6. **Follow [CONTRIBUTING.md](CONTRIBUTING.md):** branch from `main` or active feature branch (`feat/harness-architecture-v5`, stacked on `feat/prod-hardening-v4`), atomic Conventional Commits (`feat(...)`, `fix(...)`, `perf(...)`, `docs(...)`, `test(...)`), and pass `uv run ruff check .` + `uv run pytest -q` (currently **663 tests**) before every commit.
 
 ---
 
@@ -45,7 +45,7 @@
 | `domains/msme_43bh/adapter.py` | Bridges normalized case rows + recorded facts to `rules.py` (`Payment.id` keyed by unique `entry_id`, real injection snippet citations) |
 | `domains/msme_43bh/plugin.py` | Domain plugin: row/ledger anomaly holds (`IMPLAUSIBLE_DATE`, `DUPLICATE_PAYMENT`, `PAYMENT_WRONG_VENDOR`, `CREDIT_EXCEEDS_INVOICE`), fact validation (document + email ownership, buyer-sender objection check, PO completeness, certificate & quarantine guards), `action_batch()` with Clause 22 schedule |
 | `domains/msme_43bh/generator/` | Synthetic case generator (PDFs, ledger, GRN, emails, hard layouts, decoys, judge cases `J01–J12`) |
-| `agent/instructions.md` | Orchestrator + subagent prompt for `msme-review` (fast-path skip when zero flagged, 5 KPIs incl. s.16 memo, Clause 22 schedule, strict `ask_user_question` discipline) |
+| `agent/instructions.md` | Orchestration prompt for `msme-review` (the main thread only; TrueForge subagents receive the pack, which ends with the evidence rules from `skills/msme-rulebook/SKILL.md`) |
 | `agent/watch_instructions.md` | Read-only unattended prompt for `msme-due-watch` (TrueForge cron / scheduled trigger) |
 | `agent/register.py` | Registers MCP server + `msme-review`, optional `msme-review-skills` (git skill + Daytona), `--with-watch` (`msme-due-watch` with `@read-only`), and `--deferred` (`preload: false`, `preload_tools`) |
 | `agent/demo_check.py` | Pre-demo go/no-go check (services, auth, and full deterministic + red-team + mutation test gate) |
@@ -103,14 +103,16 @@ uv run python -m harness.eval.spend    # inspect gateway token/USD spend across 
 
 ## 6. Remaining Pre-Freeze Checklist (Before 16 Dec 2026, 11:00 IST)
 
-1. **Merge & PR:** Review `feat/prod-hardening-v4` and `feat/harness-architecture-v5` commits, push, and open stacked PRs (or one PR from `feat/harness-architecture-v5`) into `feat/harness-v1` / `main`.
-2. **Live TrueForge Re-Registration:** Register updated `msme-review` (plus `--with-watch` for `msme-due-watch`, and benchmark `--deferred` token savings).
-3. **Repeatability & Multi-Model Evaluation (paid runs — user-triggered):**
-   - Run `n = 3` on `G1`, `G2`, `G3`, `J01–J12`, `base`, and `hard` on harness v4; record raw JSONL in `runs/` and update [docs/EVALUATION.md](docs/EVALUATION.md).
-   - Run 3-model comparison table (e.g. DeepSeek V4.1 Flash, Claude Haiku 5.5, GLM 5.3 Flash) on `G2` + `hard` with accuracy, latency, tokens, and USD cost.
-   - Build a small held-out `cases/hard-2/` (5–8 vendors with fresh human-written email phrasing) and benchmark once to prove zero generator-overfitting.
-4. **Judge Deliverables & Rehearsals:**
-   - Write `docs/JUDGES.md` (6-minute judge quickstart + copy-paste rubric edits).
-   - Export 1-page PDF brief and <= 6-slide PDF deck backed by verified `runs/*.jsonl` metrics.
-   - Run 3 blind judge rehearsals (timer on, random spreadsheet + email edits) and record 1 clean backup video.
-   - Tag final commit `finale` before 11:00 AM IST on 16 Dec 2026.
+Done (13 Dec): v6 upgrades (evidence rules in every pack, typed `record_facts`, `isError`, lineage graph and
+`trace_figure`), Form MSME-1 as a second approval-gated action (`file_return`), judge simulator (`make rehearse`),
+compaction on the main thread, paused watch schedule, Docker tested end to end, brief and slides built from the runs
+(`docs/submission/build.py`), [JUDGES.md](docs/JUDGES.md) and [DEMO.md](docs/DEMO.md). Live: 116 of 116 runs exact
+(v6: four models on every case; v7: 12 random judge inputs). Auto model routing is `not_supported` on standalone TrueForge.
+
+Open:
+1. **Merge and publish (the user decides):** merge `feat/harness-architecture-v5` into `main`, make
+   `VirusHacks/true-forge-round-2` public, tag `finale` before 11:00 IST on 16 Dec.
+2. **Rehearse the slot** three times with [DEMO.md](docs/DEMO.md) (`make rehearse SEED=n` for fresh inputs) and
+   record one backup video from the frozen build.
+3. **Held-out `hard-2`** with email phrasing written by a teammate, and blind labels for ~30 planted items.
+4. **Upstream bonus:** issues #1674 and #1675 and docs PR #1676 await maintainers; ask the user before posting.

@@ -183,3 +183,65 @@ def test_a_conflicting_po_cannot_be_recast_as_an_amendment():
                             "signed": True, "cite": po_a["cite"]}]
     errors = plugin.validate_facts(case, "V47", facts)
     assert any("is a purchase order, not an amendment" in e for e in errors)
+
+
+def test_every_pack_carries_the_evidence_rules(server):
+    # TrueForge subagents get no instructions of their own (live session: instructions=0 tokens), only the pack.
+    server.open_case("samples/G2/case")
+    pack = call(server, "get_context_pack", entity_id="V04")
+    rules = " ".join(pack.split("## Evidence rules (follow these)\n")[1].split())
+    assert "supplier confirmed" in rules or "supplier's written confirmation" in rules
+    assert "never record a purchase order as an amendment" in rules and not rules.startswith("---")
+
+
+def test_record_facts_is_typed_and_refusals_are_errors(server):
+    server.open_case("samples/G2/case")
+    schema = next(t for t in asyncio.run(server.list_tools()) if t.name == "record_facts").input_schema
+    assert "facts" in schema["properties"] and "$defs" in json.dumps(schema)        # a real schema, not a string
+    facts = _draft(server, "V04")
+    ok = asyncio.run(server.call_tool("record_facts", {"entity_id": "V04", "facts": facts}))
+    assert not ok.is_error
+    bad_facts = {"certificate": {"present": False}}
+    bad = asyncio.run(server.call_tool("record_facts", {"entity_id": "V04", "facts": bad_facts}))
+    assert bad.is_error and "Rejected" in bad.content[0].text
+    early = asyncio.run(server.call_tool("release_payment_batch", {"findings_hash": "x"}))
+    assert early.is_error
+
+
+def test_trace_figure_explains_a_result(server):
+    server.open_case("samples/G2/case")
+    out = json.loads(call(server, "trace_figure", record_id="D2"))
+    text = " ".join(out["steps"])
+    assert "Due 2027-03-18" in text and "DISALLOWED" in text and "amendment from 2026-12-01" in text
+    assert "ledger.csv" in json.dumps(out["sources"])
+    held = json.loads(call(server, "trace_figure", record_id="F1"))
+    assert "HELD" in " ".join(held["steps"])
+
+
+def test_file_return_is_gated_by_the_findings_hash(server):
+    server.open_case("samples/G2/case")
+    assert asyncio.run(server.call_tool("file_return", {"findings_hash": "x"})).is_error          # not verified yet
+    call(server, "record_facts", entity_id="V04", facts_json=json.dumps(_draft(server, "V04")))
+    call(server, "compute_review")
+    verified = json.loads(call(server, "verify_findings"))
+    assert verified["proposed_filing"]["form"] == "MSME-1"
+    assert asyncio.run(server.call_tool("file_return", {"findings_hash": "wrong"})).is_error
+    first = call(server, "file_return", findings_hash=verified["findings_hash"])
+    assert json.loads(first)["filed"] is True
+    assert call(server, "file_return", findings_hash=verified["findings_hash"]) == first            # idempotent
+
+
+def test_msme1_lists_dues_unpaid_45_days_after_acceptance_at_half_year_end():
+    import yaml
+
+    from domains.msme_43bh import plugin
+    from harness.eval.first_pass import first_pass
+    from harness.ingest.reader import load_case
+
+    domain_path = ROOT / "domains/msme_43bh/domain.yaml"
+    _, result, _ = first_pass(ROOT / "cases/base/case", domain_path)
+    case = load_case(ROOT / "cases/base/case", yaml.safe_load(domain_path.read_text()))
+    filing = plugin.statutory_return(case, result)
+    assert filing["period"] == "2026-10-01 to 2027-03-31" and filing["due_by"] == "2027-04-30"
+    assert filing["items"] and all(i["due_since"] <= "2027-03-31" and i["amount_due"] > 0 for i in filing["items"])
+    assert filing["total_due"] == sum(i["amount_due"] for i in filing["items"])

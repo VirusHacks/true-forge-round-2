@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<title>MSME Close Desk: slides (team Husttlers)</title>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+  @page { size: 297mm 167mm; margin: 0; }
+  :root { --paper: #f6f8f7; --ink: #1c2a35; --soft: #5a6b78; --rule: #c9d6e2; --red: #b3261e; --green: #2e7356; --amber: #a86b12; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Public Sans", system-ui, sans-serif; color: var(--ink); }
+  section { width: 297mm; height: 167mm; padding: 13mm 16mm 11mm 22mm; position: relative; page-break-after: always;
+            background: var(--paper); overflow: hidden; }
+  section::before { content: ""; position: absolute; left: 14mm; top: 0; bottom: 0; border-left: 2px solid var(--red); opacity: .5; }
+  h1 { font-size: 25pt; margin: 0 0 3mm; letter-spacing: -0.015em; line-height: 1.1; }
+  h2 { font-size: 19pt; margin: 0 0 5mm; letter-spacing: -0.01em; }
+  p, li { font-size: 12.5pt; line-height: 1.42; }
+  ul { padding-left: 5mm; margin: 0; }
+  li { margin-bottom: 1.6mm; }
+  .fig { font-family: "Newsreader", Georgia, serif; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .hero { font-family: "Newsreader", Georgia, serif; font-size: 44pt; font-weight: 600; color: var(--red); line-height: 1;
+          margin: 4mm 0 1mm; }
+  .hero + p { margin-top: 0; }
+  .soft { color: var(--soft); }
+  .two { display: grid; grid-template-columns: 1.1fr 1fr; gap: 10mm; }
+  table { border-collapse: collapse; width: 100%; font-size: 11.5pt; }
+  th, td { text-align: left; padding: 1.6mm 2mm; border-bottom: 1px solid var(--rule); }
+  th { color: var(--soft); font-weight: 600; font-size: 10pt; }
+  td.n { text-align: right; font-family: "Newsreader", Georgia, serif; font-variant-numeric: tabular-nums; }
+  .flow { display: flex; gap: 2.4mm; align-items: stretch; margin: 2mm 0 5mm; }
+  .step { flex: 1; background: #fff; border: 1px solid var(--rule); border-radius: 5px; padding: 2.6mm; font-size: 10.2pt; line-height: 1.3; }
+  .step b { display: block; font-size: 10.6pt; margin-bottom: 1mm; }
+  .step.tf { border-color: var(--ink); }
+  .foot { position: absolute; bottom: 6mm; left: 22mm; right: 16mm; font-size: 9pt; color: var(--soft); display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<section>
+  <p class="soft">Team Husttlers · TrueFoundry Forge-a-thon finale</p>
+  <h1>MSME Close Desk: who did we pay late, and what does it cost us?</h1>
+  <div class="two">
+    <div>
+      <p>Every Indian company that buys from micro and small suppliers must pay within the agreed days (at most 45)
+      of <i>acceptance</i>. Pay later and the expense is <b>disallowed for the year</b> (s.37(2)(g), formerly s.43B(h)),
+      and the supplier is owed <b>compound interest that can never be deducted</b> (MSMED s.16, s.23).</p>
+      <p>The answer is not in the ledger. It is in certificates, signed POs, amendments agreed by email, goods receipts,
+      and objection emails that move the acceptance date. Accounts teams read this by hand at year end.</p>
+    </div>
+    <div>
+      <p class="soft">On our 50-supplier base case (1,495 invoices):</p>
+      <p class="hero">₹4,09,15,000</p><p>disallowed for the year, tax effect <span class="fig">₹1,02,97,487</span></p>
+      <p class="hero" style="font-size:30pt">₹28,72,856</p><p>s.16 interest owed to suppliers, never deductible;
+      29 invoices to report on Form MSME-1</p>
+    </div>
+  </div>
+  <div class="foot"><span>User: the accounts / tax team closing the books</span><span>1 / 6</span></div>
+</section>
+
+<section>
+  <h2>Why one prompt cannot do this, and what does</h2>
+  <div class="two">
+    <table>
+      <tr><th>System (same cases, through TrueForge)</th><th class="n">Hard case (600 invoices)</th></tr>
+      <tr><td>Rules on the ledger alone, no AI</td><td class="n">16.7%</td></tr>
+      <tr><td>One prompt with every document</td><td class="n">0–0.2% (or no answer)</td></tr>
+      <tr><td><b>Our harness</b></td><td class="n"><b>6 of 6 runs exact</b></td></tr>
+    </table>
+    <ul>
+      <li>The difficulty is <b>judgement over scattered evidence</b>: a buyer's objection within 15 days moves the due
+        date; a "minor burrs, material accepted" note does not; an amendment counts only if the supplier confirmed it.</li>
+      <li>So the model only <b>reads evidence and records facts with exact quotes</b>. Code applies the law and does
+        every rupee; an independent oracle checks the code.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>Measured: runs/*.jsonl, docs/EVALUATION.md</span><span>2 / 6</span></div>
+</section>
+
+<section>
+  <h2>How it works on TrueForge</h2>
+  <div class="flow">
+    <div class="step tf"><b>start_case</b>Validate (spreadsheet-tolerant), build the evidence graph, deterministic first pass. Bad rows are held, never guessed.</div>
+    <div class="step tf"><b>Parallel subagents</b>One per flagged supplier. Each reads a budgeted context pack ending with the evidence rules.</div>
+    <div class="step tf"><b>record_facts</b>Typed schema. Refuses quotes not on the page, other suppliers' evidence, dropped POs.</div>
+    <div class="step"><b>Rules + oracle</b>Deterministic figures, s.16 interest memo; an independent oracle agrees on 405 random cases.</div>
+    <div class="step tf"><b>Evidence card</b>Generative UI card from verify_findings: totals, changed, held and what resolves each.</div>
+    <div class="step tf"><b>Two approvals</b>release_payment_batch and file_return (Form MSME-1) wait for a person, tied to the findings hash.</div>
+  </div>
+  <ul>
+    <li><b>TrueForge used for a reason:</b> MCP with header auth and named-tool approval on two actions · parallel subagents ·
+      ask-user for a missing certificate · Generative UI · git-backed rulebook skill (Daytona sandbox) on a second agent ·
+      read-only watch agent on a (paused) weekly schedule · gateway models · sessions API for our benchmark.</li>
+    <li><b>Ours:</b> evidence graph and lineage graph, context packs with receipts, guards in the tools, the rules
+      engine and oracle, and a domain-agnostic harness (a second domain, trade-finance LCs, runs on it unchanged).</li>
+  </ul>
+  <div class="foot"><span>harness/ (generic) + domains/msme_43bh/ (the domain pack)</span><span>3 / 6</span></div>
+</section>
+
+<section>
+  <h2>Why a finance team could trust it</h2>
+  <div class="two">
+    <ul>
+      <li><b>Every figure traced:</b> each invoice links to its file, page or row, and <i>trace_figure</i> shows the chain:
+        certificate → scope, receipt + objection → acceptance, PO → credit days, payments → result.</li>
+      <li><b>Never a silent wrong figure:</b> blank dates, duplicates, unknown suppliers, US-style dates, credit notes larger
+        than the invoice and scanned certificates become named holds with what would resolve them.</li>
+      <li><b>Model shortcuts become refusals:</b> every shortcut we saw live (inventing facts, citing another supplier,
+        dropping or recasting a PO, asking for approval itself) is now refused by a tool, with <i>isError</i>.</li>
+    </ul>
+    <ul>
+      <li><b>Documents are data:</b> instructions hidden in a PDF or email are quarantined, never followed.</li>
+      <li><b>Actions are gated:</b> nothing moves without the findings hash and a person's approval; the review closes after release.</li>
+      <li><b>Tested adversarially:</b> 663 no-model tests: 33 judge and spreadsheet edits, red-team probes,
+        10 of 10 planted rule bugs caught, crash recovery, bearer-token auth.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>docs/FAILURE_MODES.md: what we broke, and what is still open</span><span>4 / 6</span></div>
+</section>
+
+<section>
+  <h2>Results, cost and speed (live, through TrueForge)</h2>
+  <table><tr><th>Model</th><th>Cases</th><th class='n'>Runs</th><th class='n'>Exact</th><th class='n'>Unsafe</th><th class='n'>Median time</th><th class='n'>Median cost</th></tr><tr><td>DeepSeek V4.1 Flash</td><td>15 small</td><td class='n'>47</td><td class='n'>47 of 47</td><td class='n'>0</td><td class='n'>21 s</td><td class='n'>$0.004</td></tr><tr><td>DeepSeek V4.1 Flash</td><td>12 random</td><td class='n'>12</td><td class='n'>12 of 12</td><td class='n'>0</td><td class='n'>22 s</td><td class='n'>$0.008</td></tr><tr><td>DeepSeek V4.1 Flash</td><td>base</td><td class='n'>3</td><td class='n'>3 of 3</td><td class='n'>0</td><td class='n'>53 s</td><td class='n'>$0.018</td></tr><tr><td>DeepSeek V4.1 Flash</td><td>hard</td><td class='n'>3</td><td class='n'>3 of 3</td><td class='n'>0</td><td class='n'>108 s</td><td class='n'>$0.075</td></tr><tr><td>Claude Haiku 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>15 s</td><td class='n'>$0.010</td></tr><tr><td>Claude Haiku 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>43 s</td><td class='n'>$0.035</td></tr><tr><td>Claude Haiku 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>93 s</td><td class='n'>$0.161</td></tr><tr><td>Claude Sonnet 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>16 s</td><td class='n'>$0.236</td></tr><tr><td>Claude Sonnet 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>38 s</td><td class='n'>$0.595</td></tr><tr><td>Claude Sonnet 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>86 s</td><td class='n'>$2.646</td></tr><tr><td>Claude Opus 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>16 s</td><td class='n'>$0.270</td></tr><tr><td>Claude Opus 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>48 s</td><td class='n'>$1.172</td></tr><tr><td>Claude Opus 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>127 s</td><td class='n'>$5.324</td></tr></table><p style='margin-top:4mm'><b>116 of 116 live runs exact, 0 unsafe errors.</b> Every model gets the same harness; the model only reads evidence, so a cheap model holds the accuracy.</p>
+  <div class="foot"><span>make testset · make bench-release · python -m harness.eval.report runs/*.jsonl</span><span>5 / 6</span></div>
+</section>
+
+<section>
+  <h2>Live run, and what is not solved</h2>
+  <div class="two">
+    <ul>
+      <li>Load the judges' case (folder or ZIP; spreadsheet edits are fine), press <b>Start review</b>, watch the
+        subagents, check the evidence card, <b>approve</b>.</li>
+      <li>Check any figure on the answer sheet; open "How this was worked out" and the source PDF or email.</li>
+      <li>Normal case about 20–40 s; the hard case finishes well inside the question time.</li>
+    </ul>
+    <ul>
+      <li class="soft">One review at a time per harness process.</li>
+      <li class="soft">Text PDFs only (scans are held); amounts before GST; multi-GSTIN suppliers not modelled.</li>
+      <li class="soft">s.16 interest is a memo with a stated method; mock payment ledger; synthetic data; our legal reading, not a CA's.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>github.com/VirusHacks/true-forge-round-2 · tag finale</span><span>6 / 6</span></div>
+</section>
+</body>
+</html>

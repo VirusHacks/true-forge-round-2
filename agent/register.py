@@ -32,7 +32,7 @@ def spec(model: str, skill_url: str | None = None, deferred: bool = False) -> di
     """--skill-url (a public GitHub repo holding skills/msme-rulebook) switches on the sandbox and the skill.
     --deferred enables selective deferred tool loading (core tools preloaded, expand & release loaded on demand)."""
     sandbox = {"enabled": True, "environment_name": "trueforge-sandbox-env"} if skill_url else {"enabled": False}
-    mcp_entry = {"name": MCP, "require_approval_for_tools": ["release_payment_batch"],
+    mcp_entry = {"name": MCP, "require_approval_for_tools": ["release_payment_batch", "file_return"],
                  "preload": not deferred, **({"preload_tools": CORE_PRELOAD_TOOLS} if deferred else {})}
     return {
         "model": {"type": "fixed", "name": model, "params": {"temperature": 0.1}},
@@ -41,6 +41,10 @@ def spec(model: str, skill_url: str | None = None, deferred: bool = False) -> di
         **({"skills": [{"name": SKILL}]} if skill_url else {}),
         "config": {"sandbox": sandbox, "generative_ui": {"enabled": True},
                    "ask_user_questions": {"enabled": True}, "dynamic_sub_agents": {"enabled": True},
+                   # The main thread gathers one reply per supplier; at the 100-supplier limit that can outgrow the
+                   # context, so TrueForge compacts it past 80K input tokens (never reached on normal cases).
+                   "context_management": {"compaction": {"enabled": True,
+                                                         "trigger": {"type": "input_tokens", "value": 80000}}},
                    "iteration_limit": 60},
     }
 
@@ -53,7 +57,7 @@ def watch_spec(model: str) -> dict:
         "mcp_servers": [{
             "name": MCP,
             "enable_tools": ["@read-only"],
-            "disable_tools": ["release_payment_batch", "record_facts"],
+            "disable_tools": ["release_payment_batch", "file_return", "record_facts"],
             "preload": False,
             "preload_tools": ["start_case", "compute_review"],
         }],
@@ -98,6 +102,18 @@ def main() -> None:
     _upsert_agent(args.agent, DESCRIPTION, spec(args.model, args.skill_url, args.deferred), existing, note)
     if args.with_watch:
         _upsert_agent(WATCH_AGENT, WATCH_DESCRIPTION, watch_spec(args.model), existing, f"{args.model}, read-only")
+        # A weekly due-date watch, registered PAUSED: it would load the shared harness's case, so it must never
+        # fire during a live review. Turn it on in TrueForge's Schedules page when the harness is not in use.
+        schedule = {"agent_name": WATCH_AGENT, "name": "msme-weekly-watch",
+                    "manifest": {"task": "Run the weekly MSME due-date watch on the loaded case.",
+                                 "cron": "0 9 * * 1", "timezone": "Asia/Kolkata", "status": "paused"}}
+        current = {x["name"]: x for x in api("GET", "/api/v1/schedules").get("data", [])}
+        if "msme-weekly-watch" in current:
+            api("PUT", f"/api/v1/schedules/{current['msme-weekly-watch']['id']}",
+                {"name": schedule["name"], "manifest": schedule["manifest"]})
+        else:
+            api("POST", "/api/v1/schedules", schedule)
+        print("schedule msme-weekly-watch (paused, Mondays 09:00 IST)")
 
 
 if __name__ == "__main__":

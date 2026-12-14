@@ -80,12 +80,36 @@ first and by `content_pattern` regex when renamed. When an entity is oversized (
 **head+tail excerpting** (65% head / 25% tail so bottom signatures survive) with explicit `expand(doc_id, page)`
 pointers and per-section char counts in the receipt.
 
+**What each agent actually sees (measured in a live hard session, v5):** the main thread gets our instructions
+(1,155 tokens), TrueForge's harness prompt (1,302) and the tool definitions (708). **Each subagent gets 0 tokens of
+our instructions**: only TrueForge's short harness prompt, the task the main thread writes (about 585 tokens) and
+the tool results. So everything a subagent must know travels in the pack:
+
+| Pack tail section | Source | Why |
+|---|---|---|
+| Draft facts and flags | The deterministic first pass | The model corrects, it does not start from nothing |
+| Documents linked to this entity (complete list) | The evidence graph | Stops the model guessing file names or reading other suppliers' mail (seen live: 24 reads, fixed) |
+| Fact schema | `FACT_SCHEMA`, also the typed `record_facts` input schema | What to record, in what shape |
+| **Evidence rules** | `domain.yaml → evidence_rules` = `skills/msme-rulebook/SKILL.md` | The judgement rules (signed POs, confirmed amendments, buyer objections, current-year category, untrusted documents). One text serves the packs, the TrueForge skill and the single-prompt baseline |
+
 ### Step 7: grounding and trust guards
 `record_facts` enforces four layers before accepting any fact:
 1. **Strict verbatim grounding** (`harness/verify/grounding.py`): every citation must name an existing table row or a verbatim substring on the cited page (no bypasses).
 2. **Entity ownership**: cited PDFs **and** emails (`documents/` and `correspondence/`) must link to this entity in the evidence graph.
 3. **Domain invariants** (`domains/msme_43bh/plugin.py`): buyer-sender direction check on objections, PO completeness, non-missing certificate guard, and real-injection-text quarantine guard.
 4. **Early verification**: runs `verify_findings`' citation checks immediately during `record_facts` so the subagent fixes any error in place.
+
+`record_facts` takes the facts as a typed object (the domain's Pydantic `FactsModel` is its MCP input schema; a JSON
+string is still accepted). Every refusal or rejection from any tool is returned with `isError: true`, so TrueForge and
+the model both see that the call did not happen.
+
+### Step 8: the lineage graph (explaining a figure)
+The evidence graph above links documents to suppliers. The relationships that decide an answer are built per
+figure by the domain's `lineage()`: a typed graph **evidence → fact → rule → figure**, every node cited (certificate
+→ scope; receipt and objection → acceptance; PO or amendment → credit days; acceptance + credit days → due date;
+the payments the engine allocated → allowed or disallowed; s.16 interest). The agent reads it with `trace_figure`,
+and the app shows it as "How this was worked out", so a judge's "where did ₹1,80,000 come from?" is answered by
+the chain, not by a list of citations.
 
 ---
 

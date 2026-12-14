@@ -31,6 +31,15 @@ export type EvidenceCard = {
   changed: { invoice: string; vendor: string; was: string; now: string; disallowed: string; sources: string }[];
   held: { vendor: string; reason: string; invoices: string; resolve_with: string }[];
   payment_batch: { items: number; total: string };
+  statutory_return?: { form: string; title: string; period: string; due_by: string; late_at_review: boolean;
+    items: number; total_due: number; not_included_held_invoices: number };
+};
+
+export type Trace = {
+  record: string;
+  nodes: { id: string; kind: "evidence" | "fact" | "rule" | "figure"; label: string; cite: Citation[] }[];
+  edges: { from: string; to: string; rule: string }[];
+  steps: string[];
 };
 
 export type RunState = {
@@ -40,6 +49,8 @@ export type RunState = {
   recorded: string[];
   trace: { tool: string; args: Record<string, unknown>; chars_out: number; ms: number }[];
   result: { card: EvidenceCard | null; invoices: InvoiceRow[]; findings_hash: string } | null;
+  filed?: { filed: boolean; form: string; at: string } | null;
+  usage?: { session_id: string; seconds: number; input_tokens: number; cost_usd: number } | null;
 };
 
 async function json<T>(res: Response): Promise<T> {
@@ -70,5 +81,6 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ agent }),
     }).then((r) => json<{ session_id: string }>(r)),
+  trace: (id: string) => fetch(`/api/trace?id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => json<Trace>(r)),
   docUrl: (path: string) => `/api/doc?path=${encodeURIComponent(path)}`,
 };

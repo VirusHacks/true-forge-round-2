@@ -46,8 +46,9 @@ def main() -> None:
     manifest = agent.get("manifest") or {}
     check(bool(agent), f"agent {AGENT} is registered", "make register")
     servers = manifest.get("mcp_servers") or []
-    gated = any("release_payment_batch" in (s.get("require_approval_for_tools") or []) for s in servers)
-    check(gated, "release_payment_batch needs a person's approval", "make register")
+    for action in ("release_payment_batch", "file_return"):
+        gated = any(action in (s.get("require_approval_for_tools") or []) for s in servers)
+        check(gated, f"{action} needs a person's approval", "make register")
     model = (manifest.get("model") or {}).get("name", "?")
     check(model != "?", f"model: {model}", "make register MODEL=truefoundry/deepseek-v4-1-flash")
 

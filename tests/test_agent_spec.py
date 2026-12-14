@@ -6,7 +6,7 @@ from agent.register import CORE_PRELOAD_TOOLS, spec, watch_spec
 def test_default_review_spec_gates_payment_by_name():
     m = spec("truefoundry/deepseek-v4-1-flash")
     mcp = m["mcp_servers"][0]
-    assert mcp["require_approval_for_tools"] == ["release_payment_batch"]
+    assert mcp["require_approval_for_tools"] == ["release_payment_batch", "file_return"]
     assert m["config"]["generative_ui"]["enabled"] is True
     assert m["config"]["ask_user_questions"]["enabled"] is True
     assert m["config"]["dynamic_sub_agents"]["enabled"] is True
@@ -32,6 +32,12 @@ def test_watch_spec_is_strictly_read_only_and_unattended():
     m = watch_spec("truefoundry/deepseek-v4-1-flash")
     mcp = m["mcp_servers"][0]
     assert mcp["enable_tools"] == ["@read-only"]
-    assert set(mcp["disable_tools"]) >= {"release_payment_batch", "record_facts"}
+    assert set(mcp["disable_tools"]) >= {"release_payment_batch", "file_return", "record_facts"}
     assert mcp["preload"] is False
     assert m["config"]["ask_user_questions"]["enabled"] is False
+
+
+def test_main_thread_compacts_only_large_contexts():
+    from agent.register import spec
+    compaction = spec("truefoundry/deepseek-v4-1-flash")["config"]["context_management"]["compaction"]
+    assert compaction["enabled"] and compaction["trigger"] == {"type": "input_tokens", "value": 80000}

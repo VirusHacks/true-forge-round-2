@@ -14,8 +14,13 @@ from agent.register import main as register
 MODELS = {  # name in TrueForge -> gateway model id
     "deepseek-v4-1-flash": "tfy-managed/deepseek-v4.1-flash",
     "claude-haiku-5-5": "tfy-managed/claude-haiku-5-5",
+    "claude-sonnet-5-5": "tfy-managed/claude-sonnet-5-5",
+    "claude-opus-5-5": "tfy-managed/claude-opus-5-5",
+    "glm-5-3-flash": "tfy-managed/glm-5.3-flash",
     "gpt-oss-120b": "tfy-managed/gpt-oss-120b",
 }
+# Auto model routing: checked 13 Dec on TrueForge 0.189.0 in standalone mode: /api/v1/capabilities reports
+# auto_model_routing "not_supported", so agents use a fixed model (DeepSeek V4.1 Flash; Haiku 5.5 as fallback).
 
 
 def main() -> None:
