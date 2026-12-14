@@ -35,6 +35,7 @@ import yaml
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
+from harness import auth
 from harness.ingest.normalize import read_table
 from harness.ingest.reader import load_case
 from harness.ingest.validate import validate_case
@@ -163,8 +164,10 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         })
 
     @server.custom_route("/api/cases", methods=["GET"])
-    async def cases(_: Request):
-        return JSONResponse([_describe(root, d, run.domain) for d in _case_dirs(root, cfg_file)])
+    async def cases(request: Request):
+        user = auth.user_of(request)
+        dirs = [d for d in _case_dirs(root, cfg_file) if auth.can_see_case(user, str(d.relative_to(root)))]
+        return JSONResponse([_describe(root, d, run.domain) for d in dirs])
 
     @server.custom_route("/api/cases/upload", methods=["POST"])
     async def upload(request: Request):
@@ -200,6 +203,7 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         found[0].rename(case_dir)
         shutil.rmtree(raw_dir, ignore_errors=True)
         problems = validate_case(case_dir, run.domain_path)
+        await asyncio.to_thread(auth.claim, request, "case", f"uploads/{stamp}")   # this firm's upload, no one else's
         return JSONResponse({"case": str(case_dir.relative_to(root)),
                              "fatal": [str(p) for p in problems if p.fatal],
                              "held": [str(p) for p in problems if not p.fatal][:50]})
@@ -210,7 +214,8 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             body = await request.json()
             case = str(body.get("case", ""))
             target = (root / case).resolve()
-            if root not in target.parents or not (target / cfg_file).exists():
+            if root not in target.parents or not (target / cfg_file).exists() \
+                    or not auth.can_see_case(auth.user_of(request), case):
                 return JSONResponse({"error": f"no case folder {case!r}"}, status_code=400)
             if run.busy() and not body.get("force"):     # one review at a time: never overwrite a live one
                 return JSONResponse({"error": f"A review of {run.active_case} is in progress (stage {run.stage}). "
@@ -223,6 +228,9 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
 
     @server.custom_route("/api/run", methods=["GET"])
     async def progress(request: Request):
+        if not auth.can_see_case(auth.user_of(request), run.active_case):   # another firm's review is running
+            return JSONResponse({"case": None, "stage": "new", "flagged": [], "recorded": [], "trace": [],
+                                 "result": None, "trace_total": 0, "busy": True})
         out = {"case": run.active_case, "stage": run.stage, "flagged": run.flagged() if run.drafts else [],
                "recorded": sorted(run.recorded), "timings": run.timings, "trace": [], "result": None,
                "filed": run.filed, "trace_total": 0, "session": (getattr(run, "session", None) or {}).get("id")}
@@ -339,15 +347,19 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
     @server.custom_route("/api/runs", methods=["GET"])
     async def runs(request: Request):
         limit = min(int(request.query_params.get("limit", 30) or 30), 200)
-        return JSONResponse([run_summary(d) for d in run_dirs(limit)])
+        user = auth.user_of(request)
+        dirs = [d for d in run_dirs(2000) if auth.can_see_run(user, d)][:limit]
+        return JSONResponse([run_summary(d) for d in dirs])
 
     def report_dir(request: Request) -> Path:
         d = past_run(request)
         if d is not None:
             return d
-        if run.run_dir and run.stage in ("verified", "released") and (run.run_dir / "result.json").exists():
+        user = auth.user_of(request)
+        if run.run_dir and run.stage in ("verified", "released") and (run.run_dir / "result.json").exists() \
+                and auth.can_see_run(user, run.run_dir):
             return run.run_dir
-        latest = run_dirs(1)
+        latest = [d for d in run_dirs(2000) if auth.can_see_run(user, d)][:1]
         if not latest:
             raise ValueError("no review has been verified yet")
         return latest[0]

@@ -22,6 +22,7 @@ import yaml
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
+from harness import app_api, auth
 from harness.actions.ledger import ActionLedger
 from harness.context.pack import build_pack
 from harness.graph.store import EvidenceGraph
@@ -548,8 +549,8 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         """Restore a review after server restart from its saved checkpoint.json."""
         return run.restore(Path(run_dir), cases_root)
 
-    from harness import app_api
     app_api.register(server, run, cases_root)   # REST routes for the web app (same process, same active case)
+    auth.register(server)                       # sign-in routes (on only when DATABASE_URL is set)
     server.open_case = open_case          # for tests and in-process callers
     server.trace = trace                  # lineage graph for the app (/api/trace)
     server.restore_run = restore_run      # crash-recovery helper
@@ -588,6 +589,9 @@ def main() -> None:
         start_in_background(every)            # the year-round loop inside this process (no separate watch program)
         print(f"client workspaces: checked every {every} s in this process")
     app = server.streamable_http_app(host=args.host)
+    app = auth.gate(app, app_api.RUNS_ROOT)     # /api/* needs a signed-in user when DATABASE_URL is set
+    if auth.enabled():
+        print("web app sign-in is on (DATABASE_URL)")
     if token := os.environ.get("MCP_TOKEN"):
         app = require_token(app, token)
         print("MCP tools require the bearer token (MCP_TOKEN)")
