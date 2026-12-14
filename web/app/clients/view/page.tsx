@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { day, inr } from "@/lib/api";
 import { clients, type Cite, type Client, type Ingest, type Item, type Settings } from "@/lib/clients";
@@ -212,8 +212,16 @@ function SettingsForm({ s, save, close }: { s: Settings; save: (c: Record<string
   );
 }
 
+// The client is named in the query (/clients/view?id=zenith-auto), so the app can be served as static files.
 export default function ClientPage() {
-  const { id } = useParams<{ id: string }>();
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => { setId(new URLSearchParams(window.location.search).get("id")); }, []);
+  if (id === null) return <main className="page"><p className="empty">Opening the client…</p></main>;
+  if (!id) return <main className="page"><p className="error">No client named in the address.</p><Link href="/clients">All clients</Link></main>;
+  return <Client id={id} />;
+}
+
+function Client({ id }: { id: string }) {
   const router = useRouter();
   const [c, setC] = useState<Client | null>(null);
   const [error, setError] = useState<string | null>(null);

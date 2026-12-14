@@ -392,3 +392,18 @@ def test_test_addresses_are_never_handed_to_a_mail_server(demo, monkeypatch):
     monkeypatch.setattr(mailer, "_send_smtp", lambda m: pytest.fail("a .example address reached the mail server"))
     rec = notify.run_notifications(w, check.run_check(w, T), force="weekly")[0]
     assert rec["sent"] is False and "test address" in rec["note"]
+
+
+def test_the_year_round_loop_can_run_inside_the_harness_process(demo, monkeypatch):
+    from harness.workspace import daemon
+    rounds, stop = [], threading.Event()
+
+    def one_round():
+        rounds.append(1)
+        if len(rounds) == 3:
+            stop.set()
+        return [{"client": "x", "checked": True}]
+    monkeypatch.setattr(daemon, "one_round", one_round)
+    t = daemon.start_in_background(0, stop=stop, delay=0)
+    t.join(timeout=5)
+    assert len(rounds) == 3 and t.daemon and not t.is_alive()

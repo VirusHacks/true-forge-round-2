@@ -68,8 +68,9 @@ matters most for tax, and why the weekly and quarterly checks matter for paying 
 
 ## 5. Deployment
 
-**Deployed 14 Dec 2026** on one small AWS server (Mumbai, about $14 a month): HTTPS, one password, the year-round loop
-running, an inbound-email link. How it is set up and how to redeploy: [deploy/aws/README.md](../deploy/aws/README.md).
+**Deployed 14 Dec 2026** on AWS for about $9 a month: the web app as static files on S3, CloudFront in front (HTTPS,
+one password, one address), and one small server running only TrueForge and the harness, with the year-round loop
+inside the harness and an inbound-email link. How it is set up and how to redeploy: [deploy/aws/README.md](../deploy/aws/README.md).
 The rest of this section is the design and what production still needs.
 
 **What runs today.** Four local services, each from `make` in `round2/`: TrueForge (:8790), the harness with the MCP

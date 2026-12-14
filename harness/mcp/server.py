@@ -579,6 +579,10 @@ def main() -> None:
     args = ap.parse_args()
     import uvicorn
     server = build_server(Path(args.domain), Path(args.cases))
+    if (every := int(os.environ.get("WORKSPACE_LOOP_SECONDS", "0") or 0)) > 0:
+        from harness.workspace.daemon import start_in_background
+        start_in_background(every)            # the year-round loop inside this process (no separate watch program)
+        print(f"client workspaces: checked every {every} s in this process")
     app = server.streamable_http_app(host=args.host)
     if token := os.environ.get("MCP_TOKEN"):
         app = require_token(app, token)

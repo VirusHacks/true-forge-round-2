@@ -25,7 +25,7 @@ export default function Clients() {
     try {
       const c = await clients.create({ name: form.name, gstin: form.gstin.toUpperCase(),
         allowed_senders: list(form.senders), recipients: list(form.recipients) });
-      router.push(`/clients/${c.id}`);
+      router.push(`/clients/view?id=${encodeURIComponent(c.id)}`);
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -51,7 +51,7 @@ export default function Clients() {
           <tbody>
             {rows.map((c) => (
               <tr key={c.id}>
-                <td><Link href={`/clients/${c.id}`}><b>{c.name}</b></Link>
+                <td><Link href={`/clients/view?id=${encodeURIComponent(c.id)}`}><b>{c.name}</b></Link>
                   <small>{c.gstin || "no GSTIN"}{c.tally ? " · Tally connected" : ""}</small></td>
                 <td className={`num fig ${c.headline?.overdue_amount ? "neg" : ""}`}>{inr(c.headline?.overdue_amount ?? 0)}</td>
                 <td className="num fig">{inr(c.headline?.due_soon_amount ?? 0)}</td>

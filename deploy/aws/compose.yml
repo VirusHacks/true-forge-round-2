@@ -1,0 +1,38 @@
+# The AWS server runs only what needs a server: TrueForge and the harness (with the year-round loop inside it).
+# The web app is static files on S3; CloudFront gives HTTPS and the password, and is the only thing allowed to reach
+# these two ports (the security group admits CloudFront's addresses only). deploy/aws/README.md
+#   docker compose -f deploy/aws/compose.yml up -d --build
+name: closedesk
+services:
+  trueforge:
+    build: { context: ../.., dockerfile: deploy/trueforge.Dockerfile }
+    ports: ["8790:8790"]
+    environment:
+      OUTBOUND_URL_ALLOWED_HOSTS: '["harness","localhost","127.0.0.1"]'
+      MODEL_HTTP_MAX_RETRIES: "6"
+      MODEL_HTTP_BODY_TIMEOUT_MS: "900000"
+      MODEL_HTTP_HEADERS_TIMEOUT_MS: "900000"
+    volumes: [trueforge-data:/data]
+    restart: unless-stopped
+
+  harness:
+    build: { context: ../.., dockerfile: deploy/harness.Dockerfile }
+    ports: ["8765:8765"]
+    env_file: ../../.env                   # MCP_TOKEN, SMTP_*, INTAKE_*, APP_URL (fetched from SSM at deploy)
+    environment:
+      TRUEFORGE_BASE_URL: http://trueforge:8790
+      WORKSPACE_LOOP_SECONDS: "300"       # the daily check and emails, every 5 minutes, inside this process
+    volumes: [runs:/app/runs, uploads:/app/cases/uploads, workspaces:/app/cases/workspaces]
+    restart: unless-stopped
+
+  setup:                                  # one-off: model provider, MCP server and agent in TrueForge
+    build: { context: ../.., dockerfile: deploy/harness.Dockerfile }
+    profiles: ["setup"]
+    env_file: ../../.env
+    environment:
+      TRUEFORGE_BASE_URL: http://trueforge:8790
+      MCP_URL: http://harness:8765/mcp
+    command: ["python", "-m", "agent.setup_trueforge"]
+    depends_on: [trueforge, harness]
+
+volumes: { trueforge-data: {}, runs: {}, uploads: {}, workspaces: {} }

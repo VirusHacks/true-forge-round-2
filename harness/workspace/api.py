@@ -68,7 +68,8 @@ def _detail(ws: store.Workspace) -> dict:
 
 
 def _error(e: Exception, code: int = 400) -> JSONResponse:
-    return JSONResponse({"error": str(e).strip("'\"")}, status_code=code)
+    message = e.args[0] if isinstance(e, KeyError) and e.args else str(e)    # a KeyError's str() adds quotes
+    return JSONResponse({"error": str(message)}, status_code=code)
 
 
 def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer and the harness Run

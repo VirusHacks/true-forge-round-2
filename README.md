@@ -30,7 +30,7 @@
 | Product & Cadence Guide | [docs/PRODUCT.md](docs/PRODUCT.md) | Users, statutory calendar (weekly → yearly), and production roadmap |
 | Custom Model Router | [docs/ROUTING.md](docs/ROUTING.md) | Signal-based calibrated router (`18/18` exact at fixed-DeepSeek cost) |
 | Year-Round Client Workspaces | [docs/CLIENTS.md](docs/CLIENTS.md) | Email intake, read-only Tally sync, daily check, alert and weekly emails |
-| Live Deployment (AWS, password-protected) | <https://3-109-6-55.sslip.io> · TrueForge <https://tf.3-109-6-55.sslip.io> | How it is deployed: [deploy/aws/README.md](deploy/aws/README.md) |
+| Live Deployment (AWS, password-protected) | <https://d1zk9miidndlvy.cloudfront.net> (the app and TrueForge) | How it is deployed: [deploy/aws/README.md](deploy/aws/README.md) |
 | Agent Handoff Guide | [AGENTS.md](AGENTS.md) | Repository map, engineering invariants, and command reference |
 
 ---

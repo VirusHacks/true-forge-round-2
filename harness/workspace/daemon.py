@@ -10,6 +10,7 @@ or the last check is from an earlier day or older than an hour; then send the al
 from __future__ import annotations
 
 import argparse
+import threading
 import time
 from datetime import datetime
 
@@ -55,6 +56,26 @@ def one_round() -> list[dict]:
         except Exception as e:  # noqa: BLE001 - one client's problem must not stop the others
             results.append({"client": ws.id, "error": f"{e.__class__.__name__}: {e}"})
     return results
+
+
+def start_in_background(every: int, stop: threading.Event | None = None, delay: float = 15) -> threading.Thread:
+    """Run rounds forever in a daemon thread of the calling process (the harness server, on AWS). Errors are printed
+    and the loop carries on; a round never overlaps the next."""
+    stop = stop or threading.Event()
+
+    def loop() -> None:
+        stop.wait(delay)                    # let the server finish starting
+        while not stop.is_set():
+            try:
+                for r in one_round():
+                    if r.get("error") or r.get("mail_error") or r.get("checked") or r.get("tally"):
+                        print(now().strftime("%H:%M:%S"), "workspace round:", r, flush=True)
+            except Exception as e:  # noqa: BLE001 - the loop must survive anything a round throws
+                print("workspace round failed:", e.__class__.__name__, e, flush=True)
+            stop.wait(every)
+    t = threading.Thread(target=loop, name="workspace-loop", daemon=True)
+    t.start()
+    return t
 
 
 def main() -> None:

@@ -43,7 +43,7 @@ def day(iso: str | None) -> str:
 
 
 def app_link(ws: Workspace) -> str:
-    return f"{os.environ.get('APP_URL', 'http://localhost:3000').rstrip('/')}/clients/{ws.id}"
+    return f"{os.environ.get('APP_URL', 'http://localhost:3000').rstrip('/')}/clients/view?id={ws.id}"
 
 
 # ---- what was already sent ---------------------------------------------------------------------------------------
