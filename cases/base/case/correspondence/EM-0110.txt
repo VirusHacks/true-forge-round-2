@@ -1,0 +1,10 @@
+From: sales@royal-industrial-supply.example
+To: accounts@acme-components.example
+Date: 2026-12-26
+Subject: Dispatch details - invoice V43/023
+
+Dear Sir,
+
+The material against invoice V43/023 has been dispatched by road. LR copy attached.
+
+Regards, Logistics

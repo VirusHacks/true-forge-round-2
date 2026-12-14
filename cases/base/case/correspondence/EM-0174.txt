@@ -1,0 +1,10 @@
+From: sales@bharat-heavy-castings.example
+To: accounts@acme-components.example
+Date: 2026-10-20
+Subject: Payment follow-up - invoice V01/004
+
+Dear Accounts,
+
+Kindly arrange payment for invoice V01/004 at the earliest. Please share the UTR once released.
+
+Regards

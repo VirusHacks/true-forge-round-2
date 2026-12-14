@@ -1,0 +1,10 @@
+From: sales@jai-hind-welding.example
+To: accounts@acme-components.example
+Date: 2026-09-03
+Subject: Payment follow-up - invoice V36/026
+
+Dear Accounts,
+
+Kindly arrange payment for invoice V36/026 at the earliest. Please share the UTR once released.
+
+Regards

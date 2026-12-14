@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@ambika-steel-traders.example
+Date: 2026-09-09
+Subject: GRN posted - invoice V35/003
+
+Hi,
+
+Goods against invoice V35/003 are received and the GRN is posted. No issues observed.
+
+Stores

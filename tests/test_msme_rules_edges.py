@@ -86,3 +86,13 @@ def test_invoice_outside_tax_year_is_not_assessed():
     case = Case("T", d(2026, 4, 1), d(2027, 5, 15), "0.25168", "year_end_review",
                 (VENDOR,), (replace(INV, date=d(2026, 3, 20)),))
     assert review(case).invoices == ()
+
+
+def test_no_certificate_declared_not_msme_is_out_of_scope():
+    v = replace(VENDOR, certificate=None, master=MasterRow("N", None, None))
+    assert (run(vendor=v).status, run(vendor=v).reason) == ("OUT_OF_SCOPE", "NOT_MICRO_SMALL")
+
+
+def test_no_certificate_declared_msme_is_held():
+    v = replace(VENDOR, certificate=None)
+    assert (run(vendor=v).status, run(vendor=v).reason) == ("HELD", "MISSING_CERTIFICATE")

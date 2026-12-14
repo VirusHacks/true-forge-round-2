@@ -1,0 +1,10 @@
+From: sales@saraswati-printers.example
+To: accounts@acme-components.example
+Date: 2027-01-13
+Subject: Season's greetings
+
+Dear Partners,
+
+Wishing you and your team a happy festive season.
+
+Warm regards

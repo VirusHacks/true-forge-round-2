@@ -1,0 +1,10 @@
+From: sales@matrix-fixtures.example
+To: accounts@acme-components.example
+Date: 2026-12-19
+Subject: Payment follow-up - invoice V39/003
+
+Dear Accounts,
+
+Kindly arrange payment for invoice V39/003 at the earliest. Please share the UTR once released.
+
+Regards

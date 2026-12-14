@@ -1,0 +1,10 @@
+From: sales@tara-electricals.example
+To: accounts@acme-components.example
+Date: 2026-05-19
+Subject: Payment follow-up - invoice H1
+
+Dear Accounts,
+
+Kindly arrange payment for invoice H1 at the earliest. Please share the UTR once released.
+
+Regards

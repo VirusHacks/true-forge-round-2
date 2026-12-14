@@ -1,0 +1,10 @@
+From: sales@lotus-enterprises.example
+To: accounts@acme-components.example
+Date: 2026-05-16
+Subject: Payment follow-up - invoice V41/009
+
+Dear Accounts,
+
+Kindly arrange payment for invoice V41/009 at the earliest. Please share the UTR once released.
+
+Regards

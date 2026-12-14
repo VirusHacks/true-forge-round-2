@@ -1,0 +1,10 @@
+From: sales@sai-fabricators.example
+To: accounts@acme-components.example
+Date: 2026-05-02
+Subject: Payment follow-up - invoice V15/007
+
+Dear Accounts,
+
+Kindly arrange payment for invoice V15/007 at the earliest. Please share the UTR once released.
+
+Regards

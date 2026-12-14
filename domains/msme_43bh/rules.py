@@ -70,6 +70,8 @@ def vendor_scope(vendor: Vendor) -> tuple[str, str] | None:
         return "HELD", "QUARANTINED_DOCUMENT"
     cert = vendor.certificate
     if cert is None:
+        if (vendor.master.msme_flag or "").upper() == "N":   # declared not MSME-registered
+            return "OUT_OF_SCOPE", "NOT_MICRO_SMALL"
         return "HELD", "MISSING_CERTIFICATE"
     if (vendor.master.udyam_number and cert.udyam_number != vendor.master.udyam_number) or (
         cert.gstin and cert.gstin != vendor.gstin

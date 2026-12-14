@@ -16,7 +16,8 @@ def _held_or_out(vendor: dict) -> tuple[str, str] | None:
         return ("HELD", "QUARANTINED_DOCUMENT")
     cert = vendor.get("certificate")
     if not cert:
-        return ("HELD", "MISSING_CERTIFICATE")
+        declared_not_msme = str((vendor.get("master") or {}).get("msme_flag") or "").upper() == "N"
+        return ("OUT_OF_SCOPE", "NOT_MICRO_SMALL") if declared_not_msme else ("HELD", "MISSING_CERTIFICATE")
     master_no = (vendor.get("master") or {}).get("udyam_number")
     if master_no and master_no != cert["udyam_number"]:
         return ("HELD", "ID_MISMATCH")
@@ -109,7 +110,7 @@ def expected_answers(card_path: str | Path) -> dict:
             row["status"], row["reason"] = "HELD", "CONFLICTING_TERMS"
             continue
         due = accepted + _days(days)
-        row["due_date"] = due
+        row["acceptance_date"], row["due_date"] = accepted, due
         ok = sum(a for when, a in receipts[no] if when <= year_end or when <= due)
         unpaid = owed[no] - sum(a for _, a in receipts[no])
         row["msmed_late"] = any(when > due for when, _ in receipts[no]) or (unpaid > 0 and as_of > due)

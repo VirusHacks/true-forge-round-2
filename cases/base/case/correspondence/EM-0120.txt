@@ -1,0 +1,10 @@
+From: sales@ankur-rubber-products.example
+To: accounts@acme-components.example
+Date: 2026-08-22
+Subject: Statement of account
+
+Dear Accounts,
+
+Please find our statement of account for the quarter. Kindly confirm the balance.
+
+Regards

@@ -1,0 +1,10 @@
+From: sales@metro-wholesale-supplies.example
+To: accounts@acme-components.example
+Date: 2026-04-16
+Subject: Payment follow-up - invoice J1
+
+Dear Accounts,
+
+Kindly arrange payment for invoice J1 at the earliest. Please share the UTR once released.
+
+Regards

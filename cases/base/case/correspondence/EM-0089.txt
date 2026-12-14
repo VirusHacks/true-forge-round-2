@@ -1,0 +1,11 @@
+From: accounts@acme-components.example
+To: sales@tirupati-components.example
+Date: 2027-02-20
+Subject: Quality rejection - invoice V45/001
+
+Dear Sir/Madam,
+
+The material received on 01/02/2027 against your invoice V45/001 (PO P-4501) has been inspected by our quality team. We found short supply of 40 units against the delivery challan. The consignment is not accepted and is held at our stores pending replacement or rectification.
+
+Regards,
+Stores and Quality, Acme Components

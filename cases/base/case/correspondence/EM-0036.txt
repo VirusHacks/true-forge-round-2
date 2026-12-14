@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@nashik-springs.example
+Date: 2026-10-03
+Subject: GRN posted - invoice V19/006
+
+Hi,
+
+Goods against invoice V19/006 are received and the GRN is posted. No issues observed.
+
+Stores

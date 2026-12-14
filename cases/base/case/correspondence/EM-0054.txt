@@ -1,0 +1,11 @@
+From: accounts@acme-components.example
+To: sales@nashik-springs.example
+Date: 2026-05-04
+Subject: Quality rejection - invoice V19/001
+
+Dear Sir/Madam,
+
+The material received on 01/05/2026 against your invoice V19/001 (PO P-1901) has been inspected by our quality team. We found cracks on the machined faces. The consignment is rejected and is held at our stores pending replacement or rectification.
+
+Regards,
+Stores and Quality, Acme Components

@@ -1,0 +1,10 @@
+From: sales@deccan-cement.example
+To: accounts@acme-components.example
+Date: 2027-03-09
+Subject: Season's greetings
+
+Dear Partners,
+
+Wishing you and your team a happy festive season.
+
+Warm regards
