@@ -1,8 +1,0 @@
-{"tool": "start_case", "args": {"case": "samples/G2/case"}, "chars_out": 1414, "ms": 35}
-{"tool": "start_case", "args": {"case": "samples/G2/case"}, "chars_out": 1414, "ms": 31}
-{"tool": "get_context_pack", "args": {"entity_id": "V04"}, "chars_out": 8186, "ms": 1}
-{"tool": "record_facts", "args": {"entity_id": "V04", "ok": false}, "chars_out": 145, "ms": 0}
-{"tool": "record_facts", "args": {"entity_id": "V04", "ok": true}, "chars_out": 90, "ms": 0}
-{"tool": "compute_review", "args": {}, "chars_out": 337, "ms": 0}
-{"tool": "verify_findings", "args": {"ok": true}, "chars_out": 314, "ms": 1}
-{"tool": "release_payment_batch", "args": {"hash": "fddb71ba78234f52"}, "chars_out": 187, "ms": 0}

@@ -53,7 +53,7 @@
 | `skills/msme-rulebook/` | Git-backed TrueForge skill (`VirusHacks/forge`, branch `skill/msme-rulebook`) |
 | `web/` | Next.js **MSME Close Desk**: Overview, Run a review (case shelf, ZIP upload, embedded TrueForge session, live register), Suppliers, To do, Audit pack (CSV, print to PDF), How it works; any past review via the top bar or `?run=` |
 | `cases/` | `samples/G1–G3`, `base` (50 vendors, 1,495 invoices), `hard` (30 vendors, 600 invoices), `hard-2` (held-out, 9 vendors, written outside the generator), `judge/J01–J12`, `templates/` |
-| `docs/` | Consolidated docs: [PROBLEM.md](docs/PROBLEM.md), [PLAN.md](docs/PLAN.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [RUBRIC.md](docs/RUBRIC.md), [CONTEXT_ENGINEERING.md](docs/CONTEXT_ENGINEERING.md), [HARDNESS.md](docs/HARDNESS.md), [FAILURE_MODES.md](docs/FAILURE_MODES.md), [EVALUATION.md](docs/EVALUATION.md), [RUNS.md](docs/RUNS.md) (every live batch, model and cost), [PRODUCT.md](docs/PRODUCT.md) (users, cadence, deployment), [ROUTING.md](docs/ROUTING.md) (our model router) |
+| `docs/` | Consolidated docs: [PROBLEM.md](docs/PROBLEM.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [RUBRIC.md](docs/RUBRIC.md), [CONTEXT_ENGINEERING.md](docs/CONTEXT_ENGINEERING.md), [HARDNESS.md](docs/HARDNESS.md), [FAILURE_MODES.md](docs/FAILURE_MODES.md), [EVALUATION.md](docs/EVALUATION.md), [RUNS.md](docs/RUNS.md) (every live batch, model and cost), [PRODUCT.md](docs/PRODUCT.md) (users, cadence, deployment), [ROUTING.md](docs/ROUTING.md) (our model router) |
 
 ---
 

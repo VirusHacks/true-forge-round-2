@@ -47,7 +47,7 @@ case/
 
 ## 2. How to make a new case
 
-Start from the published **base case** (`cases/base/`, about 50 vendors). Its correct answer is in `cases/base/ANSWERS.csv`. Copy the folder, then make **one to three changes** in any of these ways:
+Start from any bundled sample (`cases/samples/G1–G3`, ~15–35 s live) or the published **base case** (`cases/base/`, 50 vendors, ~50 s live). Each ships with its oracle-verified `ANSWERS.csv`. Copy the folder, then make **one to three changes** in any of these ways:
 
 | Way | How | Example |
 |---|---|---|
