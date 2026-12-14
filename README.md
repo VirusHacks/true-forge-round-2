@@ -63,7 +63,7 @@ is in `runs/*.jsonl`.
 - TrueForge 0.189.0's own auto model routing reports `not_supported` in standalone mode. TrueFoundry's gateway
   router works through it but sent every agent call to Sonnet (it routes on wording; 18–50× the cost). Our own
   router (`make router`, agent `msme-review-graph-routed`) routes on the harness's signals and calibration from our
-  runs: 18 of 18 exact at fixed-DeepSeek cost (docs/RUNS.md, docs/EVALUATION.md v11). The judged agent stays on
+  runs: 18 of 18 exact at fixed-DeepSeek cost ([docs/ROUTING.md](docs/ROUTING.md)). The judged agent stays on
   fixed DeepSeek V4.1 Flash, measured on 120 runs.
 - The app API has no login (the MCP tools need a bearer token); TrueForge runs in its local SQLite mode.
 - Synthetic data; the legal reading is ours (see docs/PROBLEM.md), not a CA's opinion.
@@ -77,8 +77,10 @@ Codex and Gemini (Antigravity), with every change reviewed and tested.
 | Document | What it covers |
 |---|---|
 | [AGENTS.md](AGENTS.md) | Architecture map, invariants, guardrails, commands, and handoff guide for any coding agent |
+| [docs/PRODUCT.md](docs/PRODUCT.md) | Who uses it and when: the objective, users, how often each obligation falls due, daily to yearly use, deployment |
 | [docs/PROBLEM.md](docs/PROBLEM.md) | The problem, the rulebook, test cases, and why we chose it |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System boundaries, evidence graph, MCP stage machine, and deployment topology |
+| [docs/ROUTING.md](docs/ROUTING.md) | Our model router: how it picks each call's model, calibration from our runs, the log, results against the gateway router |
 | [docs/CONTEXT_ENGINEERING.md](docs/CONTEXT_ENGINEERING.md) | How context is built (evidence graph, packs, receipts) and what TrueForge gives vs what we add |
 | [docs/HARDNESS.md](docs/HARDNESS.md) | What is easy and hard from the judges' side, and how we prove the hard set is genuinely hard |
 | [docs/FAILURE_MODES.md](docs/FAILURE_MODES.md) | Break-it probes, red-team defenses, guardrails, and open risks |
