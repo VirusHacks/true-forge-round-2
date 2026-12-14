@@ -8,6 +8,7 @@ model. The gateway's own classifier routes on the wording of the request; this r
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 
 
@@ -55,9 +56,12 @@ def refusals_in(messages: list[dict], prefixes: tuple[str, ...]) -> int:
 
 
 def entity_of(messages: list[dict], known: list[str]) -> str | None:
-    """The entity a subagent works on: the first known entity id named in its task (the first user message)."""
+    """The entity a subagent works on: the first known entity id named as a whole token in its task."""
     first_user = next((_text(m.get("content")) for m in messages if m.get("role") == "user"), "")
-    hits = [e for e in known if e and e in first_user]
+    hits = [
+        e for e in known
+        if e and re.search(rf"(?<![A-Za-z0-9_-]){re.escape(e)}(?![A-Za-z0-9_-])", first_user)
+    ]
     return max(hits, key=len) if hits else None
 
 

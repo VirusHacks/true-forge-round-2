@@ -125,7 +125,11 @@ def make_handler(cfg: dict, calibration: dict, log_path: Path):  # noqa: ANN201
                 self.wfile.write(f"{len(chunk):x}\r\n".encode() + chunk + b"\r\n")
                 self.wfile.flush()
             text = tail.decode("utf-8", "ignore")
-            served = json.loads(resp.headers.get("x-tfy-applied-rules") or "{}").get("routing_config", {})
+            try:
+                rules_hdr = json.loads(resp.headers.get("x-tfy-applied-rules") or "{}")
+            except ValueError:
+                rules_hdr = {}
+            served = (rules_hdr.get("routing_config") or {}) if isinstance(rules_hdr, dict) else {}
             num = lambda key: re.findall(rf'"{key}"\s*:\s*([0-9.eE+-]+)', text)  # noqa: E731
             write_log(log_path, {
                 "at": datetime.now().isoformat(timespec="seconds"), **d.as_dict(), "status": status,

@@ -126,3 +126,13 @@ def test_the_shipped_config_and_calibration_agree():
     cal = json.loads(Path("config/router.calibration.json").read_text())
     assert cal["ladder"] == [m["name"] for m in cfg["ladder"]]
     assert all(0 <= t < len(cfg["ladder"]) for t in cal["bands"].values())
+
+
+def test_entity_matching_uses_token_boundaries():
+    cal = {"bands": {"0": 0, "1": 1}, "main": 0}
+    harness = {"entities": {"V1": {"score": 0.5, "band": 1, "reasons": ["HARD"]}}}
+    # V100 is NOT V1; must not false-match V1's difficulty band.
+    d = decide(body("Investigate supplier V100.", ["record_facts"]), LADDER, cal, harness, CFG)
+    assert d.entity is None and d.model == "cheap"
+    exact = decide(body("Investigate supplier V1.", ["record_facts"]), LADDER, cal, harness, CFG)
+    assert exact.entity == "V1" and exact.model == "mid"
