@@ -7,6 +7,8 @@ A TrueForge agent that investigates what a company owes its micro and small supp
 | Document | What it covers |
 |---|---|
 | [docs/PROBLEM.md](docs/PROBLEM.md) | The problem, the rulebook, test cases, and why we chose it |
+| [docs/CONTEXT_ENGINEERING.md](docs/CONTEXT_ENGINEERING.md) | How context is built (evidence graph, packs, receipts) and what TrueForge gives vs what we add |
+| [docs/HARDNESS.md](docs/HARDNESS.md) | What is easy and hard from the judges' side, and how we prove the hard set is genuinely hard |
 | [docs/PLAN.md](docs/PLAN.md) | Build plan, phases and gates, and the rules we follow |
 | docs/RUBRIC.md | How judges build a case and work out the answer *(coming next)* |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How we work: branches, commits, pull requests |
