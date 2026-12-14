@@ -60,6 +60,10 @@ aws ec2 start-instances --region ap-south-1 --instance-ids <id>
 To change a server setting (an SMTP value, the inbound-email address), edit the parameter `/closedesk/env` in SSM
 Parameter Store, then run `redeploy.sh`.
 
+Sign-in: add `DATABASE_URL='postgresql://…'` (a Neon URL) to `/closedesk/env` and run `redeploy.sh`. CloudFront
+already forwards cookies to the harness on `/api/*` (origin request policy AllViewerExceptHostHeader), so the session
+cookie works as is. Leave it out and the app runs without sign-in, behind the CloudFront password only.
+
 ## Removing everything
 
 In this order:
