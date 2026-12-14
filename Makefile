@@ -1,4 +1,4 @@
-.PHONY: setup test lint samples base case
+.PHONY: setup test lint samples base case score
 
 setup:   ## install dependencies into .venv
 	uv sync --all-extras
@@ -19,3 +19,6 @@ base:    ## build the base case (about 50 vendors) and its answer sheet
 
 case:    ## judges: apply an overlay to the base case, e.g. make case OVERLAY=my.yaml OUT=cases/mine
 	$(GEN) overlay $(OVERLAY) $(OUT)
+
+score:   ## score an agent result, e.g. make score RESULT=runs/x/result.json CARD=cases/samples/G2/card.yaml CASE=cases/samples/G2/case
+	uv run python -m domains.msme_43bh.score $(RESULT) $(CARD) $(CASE)
