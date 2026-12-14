@@ -185,14 +185,14 @@ def run_notifications(ws: Workspace, status: dict, at: datetime | None = None, f
     fresh = new_alerts(ws, status)
     if force == "alerts" or (force is None and on_time and fresh and not _sent_today(ws, "alert", at.date())):
         if fresh:
-            rec = mailer.deliver(ws, "alert", compose_alert(ws, status, fresh), {"items": len(fresh)})
+            rec = mailer.deliver(ws, "alert", compose_alert(ws, status, fresh), {"items": len(fresh)}, at=at)
             _remember(ws, [i["key"] for i in fresh], rec["name"])
             done.append(rec)
         else:
             done.append({"kind": "alert", "skipped": "nothing new since the last alert"})
     weekly_due = WEEKDAYS[at.weekday()] == a["weekly_day"] and on_time and not _sent_today(ws, "weekly", at.date())
     if force == "weekly" or (force is None and weekly_due):
-        rec = mailer.deliver(ws, "weekly", compose_weekly(ws, status))
+        rec = mailer.deliver(ws, "weekly", compose_weekly(ws, status), at=at)
         seen = sent_keys(ws)          # what the summary showed counts as told: no alert repeats it tomorrow
         _remember(ws, [i["key"] for i in status.get("items", []) if i["kind"] in ALERT_KINDS and i["key"] not in seen],
                   rec["name"])

@@ -15,10 +15,11 @@ import os
 import smtplib
 import ssl
 import uuid
+from datetime import datetime
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 
-from harness.workspace.store import Workspace, now, stamp
+from harness.workspace.store import Workspace, now
 
 RESERVED = (".example", ".test", ".invalid", ".localhost", ".local")    # RFC 2606 / 6761: never deliverable
 
@@ -69,13 +70,19 @@ def _send_smtp(msg: EmailMessage) -> None:
         server.send_message(msg)
 
 
-def deliver(ws: Workspace, kind: str, msg: EmailMessage, meta: dict | None = None) -> dict:
-    """Write ``msg`` to the outbox, send it if SMTP is configured, and log the outcome."""
+def deliver(ws: Workspace, kind: str, msg: EmailMessage, meta: dict | None = None,
+            at: datetime | None = None) -> dict:
+    """Write ``msg`` to the outbox, send it if SMTP is configured, and log the outcome.
+
+    ``at`` is the moment the check ran (default: now); the record carries it so "already sent today" is judged
+    on the same clock that decided to send."""
+    at = at or now()
     out_dir = ws.root / "outbox"
     out_dir.mkdir(exist_ok=True)
-    name = f"{now().strftime('%Y%m%d-%H%M%S')}-{kind}-{uuid.uuid4().hex[:4]}"
+    name = f"{at.strftime('%Y%m%d-%H%M%S')}-{kind}-{uuid.uuid4().hex[:4]}"
     (out_dir / f"{name}.eml").write_bytes(bytes(msg))
-    record = {"name": name, "at": stamp(), "kind": kind, "to": msg["To"], "subject": msg["Subject"],
+    record = {"name": name, "at": at.isoformat(timespec="seconds"), "kind": kind, "to": msg["To"],
+              "subject": msg["Subject"],
               "sent": False, "note": "", **(meta or {})}
     reserved = undeliverable([a.strip() for a in str(msg["To"] or "").split(",") if a.strip()])
     if not smtp_configured():
