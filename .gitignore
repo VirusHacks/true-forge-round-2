@@ -1,8 +1,8 @@
-.env
-.venv/
-__pycache__/
 *.pyc
 .DS_Store
+.env
 .pytest_cache/
+.venv/
+__pycache__/
 data/generated/
 eval/runs/

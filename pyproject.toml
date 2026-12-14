@@ -1,0 +1,33 @@
+[project]
+name = "mse-liability-investigator"
+version = "0.1.0"
+description = "A TrueForge agent that investigates MSME supplier liabilities (MSMED Act s.15/16, Income-tax Act 2025 s.37(2)(g))."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+docs = ["reportlab>=4.2", "pypdf>=5.0"]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["harness", "domains"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
