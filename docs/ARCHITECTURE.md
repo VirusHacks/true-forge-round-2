@@ -1,11 +1,13 @@
 # Architecture
 
 > **Status:** agreed 12 Dec: stock TrueForge, Next.js app plus Python backend, docker compose locally and on EC2. Input format and judge workflow: section 13.
-> Problem: [PROBLEM.md](PROBLEM.md) · Plan: [PLAN.md](PLAN.md)
+> Problem: [PROBLEM.md](PROBLEM.md) · Plan: [PLAN.md](PLAN.md) · Users and deployment: [PRODUCT.md](PRODUCT.md) · Model routing: [ROUTING.md](ROUTING.md)
+>
+> **Updated 14 Dec:** model routing is done by our own router ([ROUTING.md](ROUTING.md)), not Jev auto routing. TrueForge reports auto routing as not supported, and the gateway router routed our agent calls to Sonnet on their wording. Where this file still says "Jev" or "routing for cost", read it as the plan of 12 Dec.
 
 ## 1. The design in one paragraph
 
-TrueForge runs the agent loop; **our MCP server owns the graph**. A deterministic ingest step turns each case (PDFs, ledger, emails) into an **evidence graph**. The MCP server exposes that graph through a small set of tools. Those tools enforce a **fixed workflow** (triage → investigate → solve → verify → plan → approve) and hand each investigation step a **budgeted context pack** instead of raw documents. TrueForge supplies what it is good at: subagents for parallel investigation, ask-user for holds, Generative UI for the evidence card, tool approval for the payment, model routing for cost. Every model call goes through TrueForge, and the whole run is one visible TrueForge session.
+TrueForge runs the agent loop; **our MCP server owns the graph**. A deterministic ingest step turns each case (PDFs, ledger, emails) into an **evidence graph**. The MCP server exposes that graph through a small set of tools. Those tools enforce a **fixed workflow** (triage → investigate → solve → verify → plan → approve) and hand each investigation step a **budgeted context pack** instead of raw documents. TrueForge supplies what it is good at: subagents for parallel investigation, ask-user for holds, Generative UI for the evidence card, tool approval for the payment. Model routing is our own router between TrueForge and the gateway ([ROUTING.md](ROUTING.md)). Every model call goes through TrueForge, and the whole run is one visible TrueForge session.
 
 ---
 
@@ -29,7 +31,7 @@ TrueForge runs the agent loop; **our MCP server owns the graph**. A deterministi
 ┌──────────────────────────── AGENT PLANE (TrueForge) ────────────────────────────┐
 │ root agent · msme-rulebook skill (<12K chars) · subagents (one per flagged vendor)│
 │ ask-user (holds) · Generative UI (evidence card) · tool approval (payment)       │
-│ model routing: small free model for extraction, stronger model for judgement     │
+│ model routing: our router (harness/router) picks each call's model; ROUTING.md    │
 └───────────────────────────────┬──────────────────────────────────────────────────┘
                                 │ MCP (tools)
 ┌───────────────────────────────▼──────── TOOL PLANE (our MCP server) ─────────────┐
@@ -168,7 +170,7 @@ The brief allows any model, including free or local ones, **as long as every cal
 |---|---|
 | Extraction subagents (high volume) | A small free model: a Gemini Flash-class model (free tier), or an open model on Groq, Cerebras or OpenRouter's free endpoints (OpenAI-compatible) |
 | Root agent and verifier judgement | The strongest reliable free model; a USD 50 credit model as the comparison point |
-| Routing | **Jev auto routing on the TrueFoundry gateway.** A virtual model (for example `msme-auto`) with complexity-based routing and Jev as the classifier: simple → a cheap flash model, medium → a mid model, complex → a frontier model. TrueForge sees one model name. *(Jev confirmed on our gateway as `tfy-managed/jev-1-13-0`; creating the virtual model needs gateway admin rights)* |
+| Routing | **Superseded 14 Dec by our own router, see [ROUTING.md](ROUTING.md).** The 12 Dec plan was: Jev auto routing on the TrueFoundry gateway. A virtual model (for example `msme-auto`) with complexity-based routing and Jev as the classifier: simple → a cheap flash model, medium → a mid model, complex → a frontier model. TrueForge sees one model name. *(Jev confirmed on our gateway as `tfy-managed/jev-1-13-0`; creating the virtual model needs gateway admin rights)* |
 
 **Round 1's 429 problem, and how we avoid it this time:**
 1. The graph itself cuts calls by about 5×.

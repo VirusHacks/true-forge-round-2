@@ -145,7 +145,7 @@ make calibrate            # after new benchmark runs: rebuild config/router.cali
 
 In *Run a review* pick the agent by name in TrueForge, or run `make run CASE=… ` with `--agent msme-review-graph-routed`
 via `uv run python -m harness.eval.runner`. The audit pack then shows which model did each step and why. The judged
-agent (`msme-review`) does not need the router.
+agent (`msme-review`) does not need the router. How it decides and what it found: [ROUTING.md](ROUTING.md).
 
 ## 8. When something goes wrong
 
