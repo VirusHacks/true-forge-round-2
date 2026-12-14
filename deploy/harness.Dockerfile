@@ -1,5 +1,5 @@
 # The harness: MCP tool server + the web app's REST API (one process, one active case).
-FROM python:3.12-slim
+FROM python:3.13-slim
 COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
