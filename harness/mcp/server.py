@@ -276,7 +276,9 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         (run.run_dir / "changed.json").write_text(_dump(changed))
         (run.run_dir / "batch.json").write_text(_dump(run.batch))
         batch_view = {"items": len(run.batch["items"]), "total": run.batch["total"],
-                      "first_items": run.batch["items"][:10]}
+                      "first_items": run.batch["items"][:10],
+                      **({"tax_audit_schedule": run.batch["tax_audit_schedule"]}
+                         if "tax_audit_schedule" in run.batch else {})}
         card = run.plugin.evidence_card(result, changed, run.batch) if hasattr(run.plugin, "evidence_card") else None
         out = _dump({"verified": True, "findings_hash": run.hash, "evidence_card": card,
                      "disallowed_total": result["disallowed_total"], "tax_effect": result["tax_effect"],
@@ -301,6 +303,8 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         entry = ActionLedger(run.run_dir).record("release_payment_batch", {"hash": run.hash, **run.batch})
         run.stage = "released"
         out = _dump({"released": True, "items": len(run.batch["items"]), "total": run.batch["total"],
+                     **({"tax_audit_schedule": run.batch["tax_audit_schedule"]}
+                        if "tax_audit_schedule" in run.batch else {}),
                      "ledger": str(run.run_dir / "actions.jsonl"), "at": entry["at"]})
         run.log("release_payment_batch", {"hash": findings_hash}, out, t)
         return out

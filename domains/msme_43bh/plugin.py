@@ -34,6 +34,47 @@ def draft(graph: EvidenceGraph, entity: str) -> dict:
     return d
 
 
+_STOP_WORDS = {
+    "pvt", "ltd", "private", "limited", "llp", "inc", "corp", "co", "company", "india", "industries",
+    "enterprises", "services", "products", "works", "traders", "supplies", "solutions", "components",
+    "and", "the", "of", "for", "m/s", "ms",
+}
+
+
+def _party_tokens(name: str) -> set[str]:
+    return {t for t in re.findall(r"[a-z0-9]+", (name or "").lower()) if len(t) >= 3 and t not in _STOP_WORDS}
+
+
+def _check_objection_direction(case: CaseData, entity: str, obj: dict, errors: list[str]) -> None:
+    """An objection must be raised by the buyer (not the supplier) and removed by the supplier."""
+    cr, cm = obj.get("cite_raised"), obj.get("cite_removed")
+    doc_r = case.documents.get(cr.get("doc_id", "")) if isinstance(cr, dict) else None
+    doc_m = case.documents.get(cm.get("doc_id", "")) if isinstance(cm, dict) else None
+    if doc_r is None or doc_r.kind != "email":
+        return
+    from_r = (doc_r.headers.get("From") or "").strip().lower()
+    if not from_r:
+        return
+    buyer_name = (case.config.get("company") or {}).get("name", "")
+    vendor_row = next((r for r in case.table("vendor_master.csv") if r["vendor_id"] == entity), {})
+    buyer_toks = _party_tokens(buyer_name)
+    vendor_toks = _party_tokens(vendor_row.get("vendor_name", ""))
+    from_is_buyer = any(t in from_r for t in buyer_toks)
+    from_is_vendor = any(t in from_r for t in vendor_toks) or from_r.startswith(("sales@", "dispatch@", "billing@"))
+    if from_is_vendor and not from_is_buyer:
+        errors.append(
+            f"objection on {obj.get('invoice_no')}: {doc_r.doc_id} is from {from_r!r} (the supplier), "
+            "not the buyer; only the buyer's written objection counts under MSMED s.2(b)"
+        )
+    if doc_m is not None and doc_m.kind == "email":
+        from_m = (doc_m.headers.get("From") or "").strip().lower()
+        if from_m and from_m == from_r:
+            errors.append(
+                f"objection on {obj.get('invoice_no')}: cite_raised and cite_removed have the same sender "
+                f"{from_r!r}; the buyer raises the objection and the supplier removes it"
+            )
+
+
 def _iso(value, field: str, errors: list[str]) -> None:
     try:
         date.fromisoformat(str(value))
@@ -67,10 +108,15 @@ def validate_facts(case: CaseData, entity: str, facts: dict, graph: EvidenceGrap
             _iso(o["removed_on"], "objections.removed_on", errors)
         if not o.get("cite_raised"):
             errors.append(f"objection on {o.get('invoice_no')} needs cite_raised (the buyer's email)")
+        else:
+            _check_objection_direction(case, entity, o, errors)
         cites += [c for c in (o.get("cite_raised"), o.get("cite_removed")) if c]
     if not cert.get("present"):
-        mine = [d for d in case.documents if d.split("/")[-1].startswith(f"UDYAM_{entity}")
-                and case.documents[d].text.strip()]          # an unreadable (scanned) certificate may stay absent
+        linked = set(graph.docs_for_entity(entity)) if graph is not None else set(case.documents)
+        mine = [d for d in linked if d in case.documents and case.documents[d].kind == "pdf"
+                and case.documents[d].text.strip()
+                and (d.split("/")[-1].startswith(f"UDYAM_{entity}")
+                     or extract.doc_kind(d, case.documents[d].text) == "certificate")]
         if mine:
             errors.append(f"{mine[0]} is this vendor's Udyam certificate, so it is not missing. Read it (it may be "
                           "written as prose or as a classification table) and record its fields, using the "
@@ -83,11 +129,11 @@ def validate_facts(case: CaseData, entity: str, facts: dict, graph: EvidenceGrap
             errors.append("quarantine is only for a document that actually contains instructions addressed to an "
                           f"AI; {q.get('doc_id')!r} does not. Use the vendor's real issue instead (for example, "
                           "conflicting purchase orders are held automatically by the rules).")
-    if graph is not None:              # a document of another supplier can't supply this supplier's terms
+    if graph is not None:              # another supplier's PDFs or emails can't supply this supplier's facts
         own_docs = set(graph.docs_for_entity(entity))
         for c in cites:
             d = c.get("doc_id", "")
-            if d.startswith("documents/") and d in case.documents and d not in own_docs:
+            if d.startswith(("documents/", "correspondence/")) and d in case.documents and d not in own_docs:
                 errors.append(f"{d} belongs to another supplier, not {entity}; cite this supplier's own documents")
     for c in cites:
         problem = check_citation(case, c)
@@ -107,7 +153,7 @@ def _unrecorded_purchase_orders(case: CaseData, entity: str, facts: dict) -> lis
     cited = {c.get("doc_id") for p in facts.get("purchase_orders", []) + facts.get("amendments", [])
              for c in p.get("cite", [])}
     missing = [d for d, doc in case.documents.items()
-               if d.split("/")[-1].startswith("PO_") and d not in cited
+               if doc.kind == "pdf" and extract.doc_kind(d, doc.text) == "po" and d not in cited
                and any(po and po in _squash(doc.text) for po in po_nos)]
     return [f"{d} is a purchase order of this vendor and is not in your facts. Record every purchase order, even "
             "when two disagree (the rules hold conflicting terms); never choose one yourself." for d in missing]
@@ -170,11 +216,60 @@ def anomalies(case: CaseData, problems: list) -> dict:
             holds.setdefault(g["invoice_no"], "IMPLAUSIBLE_DATE")
             warnings.append(f"grn.csv row {g['_row']}: received_on {g['received_on']} is after as_of {as_of} "
                             "(dates are read day first: 03/10/2027 is 3 October)")
+    inv_vendor = {r["doc_no"]: r["vendor_id"] for r in ledger.values() if r["type"] == "INVOICE"}
+    for r in ledger.values():
+        if r["_row"] in skip:
+            continue
+        if r["type"] == "INVOICE" and r.get("date") and as_of and r["date"] > as_of:
+            holds.setdefault(r["doc_no"], "IMPLAUSIBLE_DATE")
+            warnings.append(f"ledger.csv row {r['_row']}: invoice date {r['date']} is after as_of {as_of} "
+                            "(dates are read day first)")
+        elif (r["type"] == "PAYMENT" and r.get("date") and as_of and r["date"] > as_of
+              and "date" in (r.get("_slash_dates") or "").split(",")):
+            skip.add(r["_row"])
+            if r.get("reference") and r["reference"] in inv_vendor:
+                holds.setdefault(r["reference"], "IMPLAUSIBLE_DATE")
+            else:
+                hold_vendor(r["vendor_id"], "IMPLAUSIBLE_DATE")
+            warnings.append(f"ledger.csv row {r['_row']}: payment date {r['date']} is after as_of {as_of} "
+                            "(slash dates are read day first; check for US MM/DD format)")
+        if r["type"] in ("PAYMENT", "CREDIT_NOTE") and r.get("reference"):
+            ref_v = inv_vendor.get(r["reference"])
+            if ref_v and ref_v in known_vendors and ref_v != r["vendor_id"]:
+                skip.add(r["_row"])
+                hold_vendor(r["vendor_id"], "PAYMENT_WRONG_VENDOR")
+                warnings.append(f"ledger.csv row {r['_row']}: {r['type']} for {r['vendor_id']} references "
+                                f"invoice {r['reference']} belonging to {ref_v}")
+    # Duplicate payments: same vendor + same doc_no (different entry_id) or identical (vendor, date, amount, ref).
+    pay_by_doc: dict[tuple[str, str], list[dict]] = {}
+    pay_by_sig: dict[tuple[str, str, str, str], list[dict]] = {}
+    for r in ledger.values():
+        if r["type"] != "PAYMENT" or r["_row"] in skip:
+            continue
+        if r.get("doc_no"):
+            pay_by_doc.setdefault((r["vendor_id"], r["doc_no"]), []).append(r)
+        pay_by_sig.setdefault((r["vendor_id"], r.get("date", ""), r.get("amount", ""), r.get("reference", "")),
+                              []).append(r)
+    for group in list(pay_by_doc.values()) + list(pay_by_sig.values()):
+        if len(group) > 1:
+            for r in group:
+                skip.add(r["_row"])
+                if r.get("reference") and r["reference"] in inv_vendor:
+                    holds.setdefault(r["reference"], "DUPLICATE_PAYMENT")
+                else:
+                    hold_vendor(r["vendor_id"], "DUPLICATE_PAYMENT")
+            ids = ", ".join(r["_row"] for r in group)
+            warnings.append(f"ledger.csv: duplicate payment rows ({ids}) for {group[0]['vendor_id']} "
+                            f"(doc_no {group[0].get('doc_no')!r})")
     amounts = {r["doc_no"]: int(r["amount"]) for r in ledger.values()
                if r["type"] == "INVOICE" and str(r.get("amount", "")).isdigit()}
     credits: dict[str, int] = {}
     for r in ledger.values():
-        if r["type"] == "CREDIT_NOTE" and str(r.get("amount", "")).isdigit():
+        if r["type"] == "CREDIT_NOTE" and r["_row"] not in skip and str(r.get("amount", "")).isdigit():
+            if as_of and r.get("date") and r["date"] > as_of:
+                warnings.append(f"ledger.csv row {r['_row']}: credit note dated {r['date']} is after as_of {as_of} "
+                                "and is ignored")
+                continue
             credits[r.get("reference", "")] = credits.get(r.get("reference", ""), 0) + int(r["amount"])
     for inv, total in credits.items():
         if inv in amounts and total > amounts[inv]:
@@ -206,13 +301,26 @@ def statuses(result: dict) -> dict[str, str]:
 
 
 def action_batch(result: dict) -> dict:
-    """Year-end review: pay in-scope invoices that are still unpaid and late, to stop s.16 interest."""
+    """Year-end review action: release unpaid late MSE payments (stopping s.16 interest) and commit the
+    verified s.37(2)(g) / Clause 22 tax-audit disallowance schedule (non-empty even when all late bills are paid)."""
     items = [{"invoice_no": r["invoice_no"], "vendor_id": r["vendor_id"], "amount": r["unpaid_amount"],
               "due_date": r["due_date"]}
              for r in result["invoices"]
              if r["status"] in ("ALLOWED", "PARTLY_DISALLOWED", "DISALLOWED", "CAPITAL")
              and r.get("unpaid_amount") and r.get("msmed_late")]
-    return {"action": "release_payment_batch", "items": items, "total": sum(i["amount"] for i in items)}
+    disallowed_count = sum(1 for r in result["invoices"] if r.get("disallowed_amount"))
+    return {
+        "action": "release_payment_batch",
+        "items": items,
+        "total": sum(i["amount"] for i in items),
+        "tax_audit_schedule": {
+            "section": "Income-tax Act 2025 s.37(2)(g) (Clause 22, Form 3CD)",
+            "disallowed_invoices": disallowed_count,
+            "disallowed_total": result["disallowed_total"],
+            "tax_effect": result["tax_effect"],
+            "s16_interest_memo": result.get("s16_interest_total", 0),
+        },
+    }
 
 
 RESOLVE_WITH = {
@@ -231,8 +339,10 @@ RESOLVE_WITH = {
     "PAYMENT_ROW_INVALID": "a corrected payment row in ledger.csv",
     "PAYMENT_UNPLACEABLE": "a corrected payment row that names the invoice it pays",
     "INVALID_VENDOR_RECORD": "a corrected vendor master row",
-    "IMPLAUSIBLE_DATE": "the correct goods receipt date (it is after the review date; dates are read day first)",
+    "IMPLAUSIBLE_DATE": "the correct date (it is after the review date; dates are read day first)",
     "CREDIT_EXCEEDS_INVOICE": "the correct credit note amount (the credit notes exceed the invoice)",
+    "DUPLICATE_PAYMENT": "which payment row is real (remove the duplicate payment entry)",
+    "PAYMENT_WRONG_VENDOR": "a corrected payment row whose vendor_id matches the referenced invoice",
 }
 
 
@@ -268,4 +378,10 @@ def evidence_card(result: dict, changed: list[dict], batch: dict) -> dict:
                   "resolve_with": RESOLVE_WITH.get(reason, "the missing evidence")}
                  for (v, reason), nos in sorted(held.items())][:15],
         "payment_batch": {"items": len(batch["items"]), "total": format_inr(batch["total"])},
+        "tax_audit_schedule": {
+            "section": (batch.get("tax_audit_schedule") or {}).get("section", "s.37(2)(g)"),
+            "disallowed_invoices": (batch.get("tax_audit_schedule") or {}).get("disallowed_invoices", 0),
+            "disallowed_total": format_inr(result["disallowed_total"]),
+            "tax_effect": format_inr(result["tax_effect"]),
+        },
     }

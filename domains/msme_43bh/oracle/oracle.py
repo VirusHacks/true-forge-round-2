@@ -44,13 +44,14 @@ def _terms(vendor: dict, po_no, accepted: dt.date):
     if not versions or not versions[0][1]:
         return 15
     days = versions[0][0]
-    latest = None
-    for a in vendor.get("amendments", []):
-        applies = a["po_no"] == po_no and a["signed"] and a["effective"] <= accepted
-        if applies and (latest is None or a["effective"] > latest["effective"]):
-            latest = a
-    if latest:
-        days = latest["credit_days"]
+    matching = [a for a in vendor.get("amendments", [])
+                if a["po_no"] == po_no and a["signed"] and a["effective"] <= accepted]
+    if matching:
+        newest = max(a["effective"] for a in matching)
+        choices = {a["credit_days"] for a in matching if a["effective"] == newest}
+        if len(choices) > 1:
+            return None
+        days = choices.pop()
     return 45 if days > 45 else days
 
 
@@ -65,7 +66,7 @@ def expected_answers(card_path: str | Path) -> dict:
 
     owed = {i["invoice_no"]: i["amount"] for i in invoices}
     for cn in card.get("credit_notes", []):
-        if cn["reference"] in owed:
+        if cn["date"] <= as_of and cn["reference"] in owed:
             owed[cn["reference"]] = max(0, owed[cn["reference"]] - cn["amount"])
 
     # Payments: walk them in date order; each pays its named invoice, then the oldest open ones.

@@ -13,9 +13,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 BASE = os.environ.get("TRUEFORGE_BASE_URL", "http://localhost:8790")
 AGENT = "msme-review"
+WATCH_AGENT = "msme-due-watch"
 MCP = "msme-harness"
 SKILL = "msme-rulebook"
-DESCRIPTION = "Investigates MSME supplier dues and the s.37(2)(g) disallowance, with an approval-gated payment."
+DESCRIPTION = "Investigates MSME supplier dues and the s.37(2)(g) disallowance, with an approval-gated action."
+WATCH_DESCRIPTION = "Read-only scheduled watcher for upcoming MSME 45-day dues, s.16 exposure, and MSME-1 alerts."
+CORE_PRELOAD_TOOLS = ["start_case", "get_context_pack", "record_facts", "compute_review", "verify_findings"]
 
 
 def api(method: str, path: str, body: dict | None = None) -> dict:
@@ -25,18 +28,48 @@ def api(method: str, path: str, body: dict | None = None) -> dict:
         return json.loads(r.read() or b"{}")
 
 
-def spec(model: str, skill_url: str | None = None) -> dict:
-    """--skill-url (a public GitHub repo holding skills/msme-rulebook) switches on the sandbox and the skill."""
+def spec(model: str, skill_url: str | None = None, deferred: bool = False) -> dict:
+    """--skill-url (a public GitHub repo holding skills/msme-rulebook) switches on the sandbox and the skill.
+    --deferred enables selective deferred tool loading (core tools preloaded, expand & release loaded on demand)."""
     sandbox = {"enabled": True, "environment_name": "trueforge-sandbox-env"} if skill_url else {"enabled": False}
+    mcp_entry = {"name": MCP, "require_approval_for_tools": ["release_payment_batch"],
+                 "preload": not deferred, **({"preload_tools": CORE_PRELOAD_TOOLS} if deferred else {})}
     return {
         "model": {"type": "fixed", "name": model, "params": {"temperature": 0.1}},
         "instructions": (HERE / "instructions.md").read_text(),
-        "mcp_servers": [{"name": MCP, "require_approval_for_tools": ["release_payment_batch"], "preload": True}],
+        "mcp_servers": [mcp_entry],
         **({"skills": [{"name": SKILL}]} if skill_url else {}),
         "config": {"sandbox": sandbox, "generative_ui": {"enabled": True},
                    "ask_user_questions": {"enabled": True}, "dynamic_sub_agents": {"enabled": True},
                    "iteration_limit": 60},
     }
+
+
+def watch_spec(model: str) -> dict:
+    """Strictly read-only scheduled watch agent: write/approval tools disabled at the TrueForge layer."""
+    return {
+        "model": {"type": "fixed", "name": model, "params": {"temperature": 0.1}},
+        "instructions": (HERE / "watch_instructions.md").read_text(),
+        "mcp_servers": [{
+            "name": MCP,
+            "enable_tools": ["@read-only"],
+            "disable_tools": ["release_payment_batch", "record_facts"],
+            "preload": False,
+            "preload_tools": ["start_case", "compute_review"],
+        }],
+        "config": {"sandbox": {"enabled": False}, "generative_ui": {"enabled": True},
+                   "ask_user_questions": {"enabled": False}, "dynamic_sub_agents": {"enabled": False},
+                   "iteration_limit": 15},
+    }
+
+
+def _upsert_agent(name: str, description: str, manifest: dict, existing: dict, note: str) -> None:
+    if name in existing:
+        api("PUT", f"/api/v1/agents/{existing[name]['id']}", {"description": description, "manifest": manifest})
+        print(f"updated agent {name} ({note})")
+    else:
+        api("POST", "/api/v1/agents", {"name": name, "description": description, "manifest": manifest})
+        print(f"created agent {name} ({note})")
 
 
 def main() -> None:
@@ -46,6 +79,8 @@ def main() -> None:
     ap.add_argument("--skill-url", help="public GitHub repo with skills/msme-rulebook (turns on the sandbox)")
     ap.add_argument("--skill-ref", default="main")
     ap.add_argument("--agent", default=AGENT, help="agent name (e.g. msme-review-skills for the sandbox variant)")
+    ap.add_argument("--deferred", action="store_true", help="defer expand and release_payment_batch tool schemas")
+    ap.add_argument("--with-watch", action="store_true", help="also register the read-only msme-due-watch agent")
     args = ap.parse_args()
     if args.skill_url:
         api("PUT", "/api/v1/settings/skills", {"manifest": {
@@ -59,14 +94,10 @@ def main() -> None:
         "description": "MSME supplier-liability harness: evidence graph, context packs, grounded facts, "
                        "deterministic rules, verification and a hash-gated payment action."}})
     existing = {a["name"]: a for a in api("GET", "/api/v1/agents").get("data", [])}
-    body = {"manifest": spec(args.model, args.skill_url)}
-    name = args.agent
-    if name in existing:
-        api("PUT", f"/api/v1/agents/{existing[name]['id']}", {"description": DESCRIPTION, **body})
-        print(f"updated agent {name} ({args.model}{', skill + sandbox' if args.skill_url else ''})")
-    else:
-        api("POST", "/api/v1/agents", {"name": name, "description": DESCRIPTION, **body})
-        print(f"created agent {name} ({args.model}{', skill + sandbox' if args.skill_url else ''})")
+    note = args.model + (", skill + sandbox" if args.skill_url else "") + (", deferred" if args.deferred else "")
+    _upsert_agent(args.agent, DESCRIPTION, spec(args.model, args.skill_url, args.deferred), existing, note)
+    if args.with_watch:
+        _upsert_agent(WATCH_AGENT, WATCH_DESCRIPTION, watch_spec(args.model), existing, f"{args.model}, read-only")
 
 
 if __name__ == "__main__":

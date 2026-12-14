@@ -32,8 +32,6 @@ def check_citation(case: CaseData, cite: dict) -> str | None:
     if page is not None and not 1 <= int(page) <= len(pages):
         return f"{doc_id}: page {page} does not exist; pages are numbered 1 to {len(pages)} (an email is page 1)"
     haystacks = [pages[int(page) - 1]] if page else pages
-    if quote.startswith("(") and quote.endswith(")"):        # a label such as "(quarantined: …)"
-        return None
     return None if any(_norm(quote) in _norm(h) for h in haystacks) else \
         f"{doc_id}: quote not found on the cited page: {quote[:80]!r}"
 

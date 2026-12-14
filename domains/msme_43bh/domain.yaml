@@ -15,10 +15,26 @@ input:
     vendor_master.csv:
       key: vendor_id
       columns: [vendor_id, vendor_name, gstin, udyam_number, msme_flag, msme_category]
+      aliases:
+        vendor_id: [supplier_id, vendor, supplier]
+        vendor_name: [supplier_name, party_name, name]
+        udyam_number: [udyam_no, urn, udyam_reg_no]
+        msme_flag: [is_msme, msme]
+        msme_category: [category, enterprise_type, msme_type]
       enums: {msme_flag: ["Y", "N", ""], msme_category: ["Micro", "Small", "Medium", ""]}
     ledger.csv:
       key: entry_id
       columns: [entry_id, date, vendor_id, type, doc_no, amount, reference, po_no, expense_type]
+      aliases:
+        entry_id: [id, row_id, voucher_no, txn_id]
+        date: [entry_date, txn_date, voucher_date, posting_date]
+        vendor_id: [supplier_id, vendor, supplier]
+        type: [entry_type, voucher_type, txn_type]
+        doc_no: [invoice_no, invoice_number, bill_no, document_no, doc_number]
+        amount: [amount_inr, taxable_amount, invoice_amount, value, rupees]
+        reference: [ref, invoice_ref, against_invoice]
+        po_no: [po_number, purchase_order, purchase_order_no]
+        expense_type: [nature, spend_type, expense_category]
       dates: [date]
       positive_ints: [amount]
       required: [vendor_id, doc_no]
@@ -27,6 +43,10 @@ input:
     grn.csv:
       key: grn_no
       columns: [grn_no, invoice_no, received_on]
+      aliases:
+        grn_no: [grn_id, receipt_no, grn_number]
+        invoice_no: [invoice_number, doc_no, bill_no]
+        received_on: [grn_date, receipt_date, delivery_date, accepted_on]
       dates: [received_on]
       unique: [{column: invoice_no}]
   references:
@@ -65,11 +85,15 @@ pack:
     joins: [{table: grn.csv, key_column: invoice_no, columns: [received_on]}]
     related: {table: ledger.csv, ref_column: reference, columns: [type, doc_no, date, amount]}
     unreferenced: {table: ledger.csv, where: {type: PAYMENT, reference: ""}, columns: [doc_no, date, amount]}
-  documents:                       # expected kinds, in reading order
-    - {name: Udyam certificate, prefix: UDYAM_, expected: true}
-    - {name: Purchase order, prefix: PO_, expected: true}
-    - {name: PO amendment, prefix: AMD_}
-    - {name: Invoice, prefix: INV_}
+  documents:                       # expected kinds, in reading order (prefix match first, then content_pattern)
+    - {name: Udyam certificate, prefix: UDYAM_,
+       content_pattern: '(?i)udyam registration|UDYAM-[A-Z]{2}-\d{2}-\d{7}', expected: true}
+    - {name: PO amendment, prefix: AMD_,
+       content_pattern: '(?i)amendment\s+no\.?\s*\d+\s+to\s+purchase\s+order'}
+    - {name: Purchase order, prefix: PO_,
+       content_pattern: '(?i)purchase\s+order\s+no\.?', expected: true}
+    - {name: Invoice, prefix: INV_,
+       content_pattern: '(?i)tax\s+invoice|invoice\s+no\.?'}
   communications:
     keywords: [reject, rejected, rejection, defect, defective, short, shortage, damaged, cracks, crack, quality,
                return, accepted, hold, replacement, rectified, removed, tolerance, inspected, rust, qc, failed, lift,

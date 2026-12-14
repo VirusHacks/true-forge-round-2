@@ -5,6 +5,7 @@ from datetime import date
 
 from harness.ingest.reader import CaseData
 
+from . import extract
 from .facts import (
     Amendment,
     Case,
@@ -58,7 +59,7 @@ def build_case(case: CaseData, facts: dict[str, dict], held: set[str] = frozense
             po_no=r["po_no"] or None, received_on=received[r["doc_no"]],
             expense_type=r["expense_type"] or "REVENUE",
             objection=Objection(_d(o["raised_on"]), _d(o.get("removed_on"))) if o else None))
-    payments = tuple(Payment(r["doc_no"], r["vendor_id"], _d(r["date"]), int(r["amount"]), r["reference"] or None)
+    payments = tuple(Payment(r["_row"], r["vendor_id"], _d(r["date"]), int(r["amount"]), r["reference"] or None)
                      for r in ledger if r["type"] == "PAYMENT")
     credit_notes = tuple(CreditNote(r["doc_no"], r["vendor_id"], _d(r["date"]), int(r["amount"]), r["reference"])
                          for r in ledger if r["type"] == "CREDIT_NOTE")
@@ -90,7 +91,18 @@ def citations_for(case: CaseData, facts: dict[str, dict], vendor_id: str, invoic
         if o["invoice_no"] == invoice_no:
             cites += [c for c in (o.get("cite_raised"), o.get("cite_removed")) if c]
     if f.get("quarantine"):
-        cites.append({"doc_id": f["quarantine"]["doc_id"], "page": 1, "quote": "(quarantined: injected instructions)"})
+        qid = f["quarantine"]["doc_id"]
+        qdoc = case.documents.get(qid)
+        m = extract.INJECTION.search(qdoc.text) if qdoc else None
+        page_no = 1
+        quote = ""
+        if qdoc:
+            if m:
+                quote = m.group(0).strip()
+                page_no = next((i for i, p in enumerate(qdoc.pages, 1) if quote.lower() in p.lower()), 1)
+            elif qdoc.pages and qdoc.pages[0].strip():
+                quote = qdoc.pages[0].strip().splitlines()[0][:80]
+        cites.append({"doc_id": qid, "page": page_no, "quote": quote})
     return cites
 
 
