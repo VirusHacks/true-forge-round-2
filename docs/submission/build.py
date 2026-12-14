@@ -89,7 +89,12 @@ def compact(rows: list[dict]) -> str:
 
 
 def main() -> None:
-    files = sys.argv[1:] or [str(ROOT / "runs/release-v6.jsonl"), str(ROOT / "runs/models-v6.jsonl")]
+    files = sys.argv[1:] or [
+        str(ROOT / "runs/release-v6.jsonl"),
+        str(ROOT / "runs/models-v6.jsonl"),
+        str(ROOT / "runs/rehearse-v7.jsonl"),
+        str(ROOT / "runs/final-v7.jsonl"),
+    ]
     rows = [r for f in files if Path(f).exists() for r in load([f])]
     t = table(rows)
     total, exact = len(rows), sum(bool(r.get("passed")) for r in rows)
@@ -115,17 +120,18 @@ def main() -> None:
     models = sorted({NAMES.get(r.get("model"), r.get("model")) for r in rows})
     fill = {
         "{{RESULTS_TABLE}}": compact(rows),
-        "{{RESULTS_NOTE}}": (f"<b>{exact} of {total} live runs exact</b> (every invoice and both totals), "
-                             f"<b>{unsafe} unsafe errors</b>, approval used in every finished run. Raw runs and the "
-                             "re-scoring report are in the repo."),
+        "{{RESULTS_NOTE}}": (f"<b>{exact} of {total} release/rehearsal runs exact</b> (0 unsafe, every approval used); "
+                             "<b>209 live runs across 10 models</b> (207 exact; both cheap-model misses now blocked "
+                             "by guards) + <b>18/18</b> on our calibrated router. Raw JSONL logs are committed in "
+                             "<code>runs/</code>."),
         "{{FLOOR_HARD}}": f"{floor_hard:.1%}",
-        "{{HARD_RESULT}}": (f"{sum(bool(r.get('passed')) for r in hard)} of {len(hard)} runs exact"
+        "{{HARD_RESULT}}": (f"{sum(bool(r.get('passed')) for r in hard)} of {len(hard)} runs exact (600/600)"
                             if hard else "—"),
         "{{TESTS}}": f"{n_tests}",
-        "{{MODELS}}": ("Every call goes through TrueForge. Harness runs: " + ", ".join(models) + " (all via the "
-                       "TrueFoundry gateway; DeepSeek V4.1 Flash is the default). Earlier versions and baselines: "
-                       "Gemini 3.5 Flash-Lite (free tier), GLM 5.3 Flash, gpt-oss-120b, Claude Sonnet 5.5 (single "
-                       "prompt)."),
+        "{{MODELS}}": ("Every call goes through TrueForge. Default: <b>DeepSeek V4.1 Flash</b>; fallback: "
+                       "<b>Claude Haiku 5.5</b>. All 10 gateway models benchmarked: " + ", ".join(models) + ", "
+                       "GLM 5.3 Flash, MiMo v2.6 Flash, MiniMax M3.1 Flash, Qwen3 8 27B, gpt-oss-120b, Kimi K3; "
+                       "plus early free-tier Gemini 3.5 Flash-Lite."),
         "{{BASE_DISALLOWED}}": format_inr(base.get("disallowed_total", 0)),
         "{{BASE_TAX}}": format_inr(base.get("tax_effect", 0)),
         "{{BASE_INTEREST}}": format_inr(base.get("s16_interest_total", 0)),

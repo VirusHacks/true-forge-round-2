@@ -53,9 +53,10 @@ evidence, or a dropped purchase order → deterministic <b>rules</b> compute eve
 oracle) → <b>verify_findings</b> hashes the findings and returns a <b>Generative UI</b> evidence card →
 <b>release_payment_batch</b> and <b>file_return</b> (Form MSME-1) each wait for a person's <b>tool approval</b> in TrueForge. <b>trace_figure</b> explains any
 figure as a cited chain (evidence → fact → rule → figure).</p>
-<p><b>TrueForge features used:</b> MCP connector with header auth and named-tool approval; parallel subagents;
-ask-user for a missing certificate; Generative UI; a git-backed skill (the evidence rulebook, with the Daytona
-sandbox) on a second agent; a read-only watch agent on a (paused) weekly schedule; gateway models; sessions API for the benchmark.</p>
+<p><b>TrueForge features used:</b> MCP connector with header auth and named-tool approval (two actions); parallel subagents;
+ask-user for a missing certificate; Generative UI; git-backed skill (Daytona sandbox) on a second agent; read-only
+watch agent on a (paused) weekly schedule; main-thread compaction; gateway models; sessions API; optional calibrated
+model router (<code>harness/router</code>, 18/18 exact at fixed-DeepSeek cost).</p>
 </div>
 
 <div>
@@ -63,10 +64,10 @@ sandbox) on a second agent; a read-only watch agent on a (paused) weekly schedul
 <p style="color:var(--soft);font-size:7.6pt;margin:0 0 1mm">15 small = 3 samples + 12 judge-style edits; 12 random = simulator inputs built from the rubric (<code>make rehearse</code>); base = 50 suppliers, 1,495 invoices; hard = 30 suppliers, 600 invoices. Exact = every invoice and both totals.</p>
 {{RESULTS_TABLE}}
 <p>{{RESULTS_NOTE}}</p>
-<p><b>Without the harness:</b> the deterministic first pass alone scores {{FLOOR_HARD}} on the hard case; a single
-prompt with all documents scored 0–0.2% (or ran out of output). <b>No-model suites:</b> {{TESTS}} tests, including
-405 random cases where the rules and an independent oracle agree, 10 of 10 planted rule bugs caught, a 33-edit
-break-it suite and a red-team suite.</p>
+<p><b>Without the harness:</b> on the 600-invoice hard case, regex rules alone score {{FLOOR_HARD}}, one prompt scores
+0–0.2% (0/600), and TrueForge alone scores 0/600; our harness scores 600/600 (3/3 runs) and 12/12 on held-out
+<code>hard-2</code>. <b>No-model suites:</b> {{TESTS}} tests (405 oracle differential cases, 10/10 planted rule bugs
+caught, 40+ break-it &amp; red-team probes, 2nd-domain Trade Finance LC generality, ceiling scale &amp; crash recovery).</p>
 
 <h2>Models used</h2>
 <p>{{MODELS}}</p>

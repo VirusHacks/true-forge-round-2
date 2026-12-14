@@ -6,6 +6,16 @@
 __pycache__/
 data/generated/
 eval/runs/
-runs/
+runs/*
+!runs/release-v6.jsonl
+!runs/models-v6.jsonl
+!runs/rehearse-v7.jsonl
+!runs/final-v7.jsonl
+!runs/models-v9.jsonl
+!runs/guards-v10.jsonl
+!runs/graph-router-v2.jsonl
+!runs/router/
+runs/router/*
+!runs/router/decisions.jsonl
 cases/uploads/
 cases/rehearse/
