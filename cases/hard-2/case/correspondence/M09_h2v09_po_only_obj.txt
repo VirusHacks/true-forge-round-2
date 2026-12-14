@@ -1,0 +1,13 @@
+From: qa@sahyadri-eng.in
+To: plant@chambalsheetmetal.in
+Date: 2027-03-07
+Subject: Quality rejection against PO-SE-709
+
+Dear Chambal Team,
+
+The sheet-metal enclosure batch received on 3 March against Purchase Order PO-SE-709 is
+rejected due to bent mounting flanges across the lot. Consignment is not accepted until
+straightened replacements are supplied.
+
+Regards,
+QA Desk, Sahyadri Engineering Ltd

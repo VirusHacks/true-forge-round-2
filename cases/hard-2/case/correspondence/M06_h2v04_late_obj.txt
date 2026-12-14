@@ -1,0 +1,12 @@
+From: qa@sahyadri-eng.in
+To: desk@vindhyapack.in
+Date: 2027-03-09
+Subject: Moisture damage found on VLP/89
+
+Dear Vindhya team,
+
+During line issue today we noticed moisture damage on the corrugated inserts supplied under
+VLP/89 (received 20 Feb 2027). We are rejecting the damaged bundles and requesting replacement.
+
+Regards,
+QA Team, Sahyadri Engineering Ltd

@@ -1,0 +1,11 @@
+From: desk@vindhyapack.in
+To: qa@sahyadri-eng.in
+Date: 2027-03-14
+Subject: Re: Moisture damage found on VLP/89
+
+Dear QA Team,
+
+Replacement dry inserts for VLP/89 have been delivered today and the issue is rectified.
+
+Regards,
+Vindhya Logistics & Packaging

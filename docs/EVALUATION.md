@@ -200,3 +200,91 @@ supplier the first pass does not flag matches the answer key, and every miss bel
 
 A final confirmation run on the v7 build was stopped after 2 cases (both exact) to stay within the day's credit
 budget. Credits to date: $20.38 of $50.
+
+## v8: held-out `hard-2` (13 Dec 2026, no model)
+
+`cases/hard-2/` was written outside our generator (by a separate coding agent, disclosed): 9 suppliers, 12 invoices,
+21 PDFs, 10 emails in ordinary office English. The independent oracle reproduces its answer key (disallowed
+₹6,10,000, tax effect ₹1,53,525) and `validate_case` accepts it.
+
+**What it found.** The first pass's email triage only sent an email to the model if it used our generator's words
+("rejected", "defective") and named an invoice. On hard-2 that left three suppliers unflagged, so their answers came
+from the rules alone and were wrong with no warning: a human-worded inspection hold (H2V01), a credit period changed
+by email (H2V02) and an objection naming only the purchase order (H2V09); ₹10,10,000 disallowed that should not be.
+
+**Fix.** Triage now fails safe: an email is skipped only if it is routine and has no objection or credit-terms words;
+otherwise the supplier goes to the model with the email named (`OBJECTION_CANDIDATE`, `TERMS_CANDIDATE`,
+`CORRESPONDENCE`). A certificate with a classification history is flagged (`CERTIFICATE_HISTORY`).
+
+| | Suppliers flagged on hard-2 | Unflagged suppliers with a wrong answer |
+|---|---|---|
+| Before | 5 of 9 | 3 (H2V01, H2V02, H2V09) |
+| After | 8 of 9 | 0 |
+
+Flagged counts on every other case are unchanged (G1 0, G2 1, G3 2, base 6, hard 30, J01–J12), so normal cases cost
+nothing more. Without a model the harness cannot finish hard-2: two certificates are unreadable by the first pass, and
+`verify_findings` refuses until they are recorded, so no figure leaves it. Tests: `tests/test_triage.py`.
+
+The same review fixed three more problems found by reading code, none seen live: the objection-sender check now judges
+the sender's domain; a second `release_payment_batch` no longer writes a second ledger row; two reviews started in
+the same second no longer share a run folder. 673 tests pass.
+
+**Live (DeepSeek V4.1 Flash, one run):** 12 of 12 exact, totals exact, citations 12/12, 0 unsafe; both approvals used
+(payment batch and MSME-1). 26 s, 34 model calls, 8 subagents, 194K input tokens, $0.03. Raw record:
+`runs/hard2-v8.jsonl`.
+
+## v9: the ladder on one model (13 Dec 2026)
+
+Four rungs, same model (DeepSeek V4.1 Flash), same rulebook, same scorer
+(`python -m harness.eval.ladder samples/G2 hard-2 hard`; raw answers in `runs/l0/`, `runs/l1/`; batch log in
+[RUNS.md](RUNS.md)). Rung 3 is new: `harness/eval/bare.py` gives a TrueForge agent its own subagents and a plain
+file reader, and none of our harness.
+
+Model for rungs 2–4: `truefoundry/deepseek-v4-1-flash`. Correct = right status and amount; unsafe = a definite answer that is wrong (silent error); held = sent to a person, not answered; cited = share of answers that point to a file, page or row.
+
+| Case | Rung | Correct | Totals | Unsafe | Held | Cited | Time | Cost |
+|---|---|---|---|---|---|---|---|---|
+| samples/G2 | 1 No AI | 3 of 4 | wrong | 1 | 0 | 100% |  | $0.000 |
+| samples/G2 | 2 Pure AI (one prompt) | 4 of 4 | exact | 0 | 0 | 0% | 10 s | $0.003 |
+| samples/G2 | 3 TrueForge only | 4 of 4 | exact | 0 | 0 | 0% | 20 s | $0.007 |
+| samples/G2 | 4 Full harness | 4 of 4 (3 of 3 runs exact) | exact | 0 | 0 | 100% | 38 s | $0.006 |
+| hard-2 | 1 No AI | 7 of 12 | wrong | 3 | 2 | 100% |  | $0.000 |
+| hard-2 | 2 Pure AI (one prompt) | 12 of 12 | exact | 0 | 0 | 0% | 10 s | $0.004 |
+| hard-2 | 3 TrueForge only | 11 of 12 | wrong | 1 | 0 | 0% | 30 s | $0.010 |
+| hard-2 | 4 Full harness | 12 of 12 (1 of 1 runs exact) | exact | 0 | 0 | 100% | 26 s | $0.028 |
+| hard | 1 No AI | 100 of 600 | wrong | 2 | 498 | 100% |  | $0.000 |
+| hard | 2 Pure AI (one prompt) | 0 of 600 | wrong | 0 | 0 | 0% | 75 s | $0.033 |
+| hard | 3 TrueForge only | 0 of 600 [error] | wrong | 0 | 0 | 0% | 321 s | $0.327 |
+| hard | 4 Full harness | 600 of 600 (3 of 3 runs exact) | exact | 0 | 0 | 100% | 105 s | $0.075 |
+
+What it shows:
+- **Small cases do not need a harness to get the numbers right.** One prompt is exact on G2 and hard-2, and cheaper.
+  What it cannot do is show where any figure came from (0% cited), which the brief requires.
+- **TrueForge alone slips on arithmetic.** On hard-2 it got the reasoning right but disallowed ₹1,50,000 on GSC-02
+  instead of ₹1,00,000 (a partial payment), with no warning: a silent error of ₹50,000. In our harness every rupee
+  comes from code.
+- **At 600 invoices both plain approaches fail completely.** One prompt (148K input tokens) ran out of output at
+  32K tokens; with 64K and our 128K context setting TrueForge compressed the prompt and the model said it had no
+  data; with the full context it wrote 25K tokens of analysis and stopped before the answer. TrueForge alone read
+  3.1M tokens for 5 minutes and hit the same 60-step limit our agent has, with no answer ($0.33). The harness is exact
+  in 105 s for $0.075.
+- **No AI is safe but useless on real evidence:** it holds 498 of 600 invoices for a person.
+
+## v10: ten models, and two guards from their mistakes (13 Dec 2026)
+
+Six more models on the same 17 cases (G2 first; the rest only if G2 was exact for under $0.05). Full table, times and
+costs: [RUNS.md](RUNS.md). Every model gets the answers right through the harness; they differ in speed (a small case
+takes 15–90 s, the 600-invoice case 1.5–21 minutes) and cost ($0.12–$0.78 for all 17 on the open-weight models).
+
+Two silent errors, the first since v6, both from cheap models and both now refused by `record_facts`:
+- MiniMax M3.1 Flash on G3 recorded a supplier as clean although the scanner had found instructions to an AI in its
+  invoice (₹2,00,000 disallowed on poisoned evidence). Guard: such a document must be quarantined. After it, 3 of 3
+  exact; in one run the first record was refused and the model corrected it.
+- gpt-oss-120b on hard H15 cited the supplier's "we agree to 45 days" yet recorded the amendment as not agreed
+  (₹1,09,000 wrongly disallowed). Guard: an unagreed amendment citing emails from both sides is refused.
+Each guard was checked against every saved run: it refuses only the bad record (1 of 5,203 and 1 of 11).
+
+gpt-oss-120b reached the approvals in only 8 of 17 runs (it often stops after verifying). Kimi K3 cost $0.26 for one
+small case and was not run further. DeepSeek V4.1 Flash stays the default; GLM 5.3 Flash is the second open-weight
+option; Haiku 5.5 the fallback.
+

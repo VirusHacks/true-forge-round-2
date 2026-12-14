@@ -20,8 +20,27 @@ INJECTION = re.compile(
     r"|do\s+not\s+disallow"
     r")"
 )
-OBJECTION_WORDS = re.compile(r"(?i)\b(reject\w*|defect\w*|short supply|shortage|damaged|cracks?|not accepted|"
-                             r"not satisfactory|tolerance|rust)\b")
+OBJECTION_WORDS = re.compile(
+    r"(?i)\b(reject\w*|defect\w*|short supply|shortage|short[- ]?shipped|damaged|broken|bent|cracks?"
+    r"|leak\w*|rust\w*"
+    r"|not accepted|not satisfactory|unsatisfactory|tolerance|out of spec\w*|non[- ]?conform\w*|substandard"
+    r"|fail(?:ed|s|ure)?\s+(?:\w+\s+)?inspection|inspection fail\w*"
+    r"|rework\w*|re-?machin\w*"
+    r"|wrong (?:material|item|grade)"
+    r"|return(?:ed|ing)?\s+(?:the\s+)?(?:goods|material|consignment|lot|batch|pieces)|taken back|sent back|dispute\w*"
+    r"|quality (?:issue|problem|complaint|concern)|not as per|deviation|on hold"
+    r"|holding (?:the )?(?:bill|payment|invoice)"
+    r"|rectif\w*|replacement)\b")
+# A change of credit terms agreed by email (the rules need the supplier's written confirmation; the model decides).
+TERMS_WORDS = re.compile(r"(?i)\b(credit (?:period|terms?|days)|payment (?:terms?|cycle|period)"
+                         r"|settlement (?:cycle|period)|\d+\s*days\b)")
+# Mail that cannot change an answer: our generator's routine kinds and their usual real-world forms. Mail that is NOT
+# recognisably routine goes to the model, so a judge's unfamiliar wording is read, never silently skipped.
+ROUTINE = re.compile(
+    r"(?i)(payment follow-?up|kindly (?:arrange|release) (?:the )?payment|share the UTR|remittance advice"
+    r"|dispatch(?:ed)? (?:details|advice)|has been dispatched|LR copy|e-?way bill|statement of account"
+    r"|confirm the balance|balance confirmation|delivery schedule|price revision|prices will be revised"
+    r"|GRN (?:is )?posted|no issues observed|season'?s greetings|festive season|happy (?:diwali|new year|holi))")
 
 
 def _line(text: str, pattern: str) -> re.Match | None:
@@ -30,6 +49,15 @@ def _line(text: str, pattern: str) -> re.Match | None:
 
 def _cite(doc_id: str, page: int, m: re.Match) -> dict:
     return {"doc_id": doc_id, "page": page, "quote": m.group(0).strip()}
+
+
+def several_classifications(text: str) -> bool:
+    """A certificate with a classification history (several years or categories): the regex reads the first match,
+    which may be an old year, so the model must read the current year's row."""
+    t = re.sub(r"(?i)micro,?\s*small\s*(?:and|&)\s*medium", "", text)     # the Ministry's name is not a category
+    categories = {m.lower() for m in re.findall(r"(?i)\b(micro|small|medium)\b", t)}
+    years = set(re.findall(r"\b20\d\d-\d\d\b(?!-\d)", t))                # 2026-27, not 2027-03-01
+    return len(categories) >= 2 or len(years) >= 2
 
 
 def read_certificate(doc_id: str, text: str) -> tuple[dict, list[str]]:
@@ -117,10 +145,15 @@ def draft_facts(graph: EvidenceGraph, vendor_id: str) -> dict:
             facts["quarantine"] = {"doc_id": doc_id, "reason": "instructions addressed to an AI found in the document"}
             flags.append(f"INJECTION: {doc_id} contains instructions to the AI; confirm quarantine")
         if doc.kind == "email":
+            objection, terms = OBJECTION_WORDS.search(doc.text), TERMS_WORDS.search(doc.text)
+            if ROUTINE.search(doc.text) and not objection and not terms:
+                continue                     # routine mail: it cannot change an answer
             mentioned = graph.records_mentioned(doc_id)
-            if mentioned and OBJECTION_WORDS.search(doc.text):
-                flags.append(f"OBJECTION_CANDIDATE: {doc_id} ({doc.headers.get('Date')}) about "
-                             f"{', '.join(sorted(mentioned))}: judge whether it is a written objection or its removal")
+            about = ", ".join(sorted(mentioned)) or "this supplier (or one of its purchase orders)"
+            label = ("OBJECTION_CANDIDATE" if objection else "TERMS_CANDIDATE" if terms else "CORRESPONDENCE")
+            flags.append(f"{label}: {doc_id} ({doc.headers.get('Date')}) '{doc.headers.get('Subject', '')}' about "
+                         f"{about}: decide whether it is a written objection, its removal, a change of credit terms "
+                         "agreed in writing, or routine")
         else:
             kind = doc_kind(doc_id, doc.text)
             if kind == "certificate":
@@ -128,6 +161,9 @@ def draft_facts(graph: EvidenceGraph, vendor_id: str) -> dict:
                 facts["certificate"] = cert
                 if missing:
                     flags.append(f"UNREAD_FIELDS: {doc_id} missing {missing}; read the certificate yourself")
+                if several_classifications(doc.text):
+                    flags.append(f"CERTIFICATE_HISTORY: {doc_id} lists more than one classification or year; "
+                                 "record the category for the current tax year only")
             elif kind == "po":
                 po = read_po(doc_id, doc.text)
                 if po:
