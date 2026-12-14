@@ -1,0 +1,10 @@
+{"at": "2026-12-14T21:08:58", "batch": "judged", "spent_before": 25.7944, "estimate": 0.65, "cap": 35.0, "run": true}
+{"at": "2026-12-14T21:29:33", "batch": "ladder", "spent_before": 26.4341, "estimate": 0.5, "cap": 35.0, "run": true}
+{"at": "2026-12-14T21:49:10", "batch": "models", "spent_before": 27.3749, "estimate": 2.6, "cap": 35.0, "run": true}
+{"at": "2026-12-14T21:57:18", "batch": "models", "spent_before": 27.5168, "estimate": 2.6, "cap": 35.0, "run": true}
+{"at": "2026-12-14T22:29:17", "batch": "models", "spent_before": 27.6417, "estimate": 2.6, "cap": 35.0, "run": true}
+{"at": "2026-12-14T22:39:14", "batch": "models", "spent_before": 28.1444, "estimate": 2.6, "cap": 35.0, "run": true}
+{"at": "2026-12-14T22:54:07", "batch": "models", "spent_before": 28.3973, "estimate": 2.6, "cap": 35.0, "run": true}
+{"at": "2026-12-14T23:44:56", "batch": "models", "spent_before": 29.1691, "estimate": 2.6, "cap": 35.0, "run": true}
+{"at": "2026-12-15T00:27:18", "batch": "routing", "spent_before": 30.0289, "estimate": 1.1, "cap": 35.0, "run": true}
+{"at": "2026-12-15T00:37:00", "batch": "rehearse", "spent_before": 31.0946, "estimate": 0.1, "cap": 35.0, "run": true}

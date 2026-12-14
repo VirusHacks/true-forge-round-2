@@ -8,7 +8,7 @@
 [![CI](https://github.com/VirusHacks/true-forge-round-2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VirusHacks/true-forge-round-2/actions/workflows/ci.yml)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![TrueForge 0.189.0](https://img.shields.io/badge/TrueForge-0.189.0-6366F1)](https://github.com/truefoundry/trueforge)
-[![Tests: 683 passing](https://img.shields.io/badge/Tests-683%20passing-16A34A)](#verification-and-ci)
+[![Tests: 714 passing](https://img.shields.io/badge/Tests-714%20passing-16A34A)](#verification-and-ci)
 [![Live Runs: 120/120 exact](https://img.shields.io/badge/Live%20Runs-120%2F120%20exact%20%7C%200%20unsafe-0EA5E9)](docs/RUNS.md)
 [![Synthetic Data Only](https://img.shields.io/badge/Data-100%25%20Synthetic-F59E0B)](SECURITY.md)
 
@@ -170,7 +170,7 @@ case/
 
 Every PR and push to `main` runs 4 automated jobs in [.github/workflows/ci.yml](.github/workflows/ci.yml):
 1. **`lint`**: `uv run ruff check --output-format=github .` + secret-tracking guard.
-2. **`test`**: **683 Python tests** (`uv run pytest -q`) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), custom router (`test_router.py`), and Markdown link integrity (`test_docs_links.py`).
+2. **`test`**: **714 Python tests** (`uv run pytest -q`) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), custom router (`test_router.py`), and Markdown link integrity (`test_docs_links.py`).
 3. **`web`**: Next.js production build and TypeScript check (`cd web && npm ci && npm run build`).
 4. **`docker`**: Builds `deploy/harness.Dockerfile`, boots the container, verifies `/api/health`, `/api/cases`, and asserts `/mcp` rejects unauthenticated calls with `HTTP 401`.
 

@@ -4,9 +4,25 @@
 > zero-shared-code oracle (`domains/msme_43bh/oracle/oracle.py`). Costs come directly from TrueForge's turn
 > metrics (`total_cost_in_usd`).
 
+### Final round on the final `main` (15 Dec 2026)
+
+- The judged agent was **54 of 54 exact** (DeepSeek ×3 on all 18 cases), with 0 silent errors.
+- Five other models through the harness were **18 of 18 each**: GLM, MiMo, Haiku, MiniMax and Qwen.
+- gpt-oss-120b was 16 of 18: one silent error on hard (2 of 600 invoices), and one run that stopped before verifying.
+- Our router was 18 of 18 at about the fixed-DeepSeek cost; the gateway router was 3 of 3, but cost $0.82 for 3 cases.
+- The judge simulator was 10 of 10.
+- On the 600-invoice hard case, one prompt and TrueForge alone both get **0 of 600**; the harness gets **600 of 600**
+  in 63 s for $0.08.
+
+Full tables: [RUNS.md](RUNS.md), top section.
+
 ### Reproducing These Tables Locally
 
 ```bash
+# Final round (15 Dec 2026)
+uv run python -m harness.eval.report runs/final-20261214/judged.jsonl runs/final-20261214/models.jsonl
+uv run python -m harness.router.report runs/final-20261214/routing-ours.jsonl --baseline runs/final-20261214/judged.jsonl
+
 # Release & rehearsal benchmark (116 runs across DeepSeek + Claude Haiku/Sonnet/Opus)
 uv run python -m harness.eval.report runs/release-v6.jsonl runs/models-v6.jsonl runs/rehearse-v7.jsonl runs/final-v7.jsonl
 

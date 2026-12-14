@@ -3,8 +3,53 @@
 > Summary of every recorded live benchmark batch, model, accuracy, and gateway spend. Core release JSONL logs are
 > committed in `runs/` and re-scored by `python -m harness.eval.report <file>`.
 
-**Total benchmark spend:** $23.25 across 209+ live runs (of which one-off Claude Opus 5.5 and Sonnet 5.5
-comparison runs accounted for $18.12; all default-model runs combined cost under $2.50).
+**Total recorded spend:** $31.17 across about 400 live runs, by TrueForge's turn metrics. That includes the one-off
+Claude Opus 5.5 and Sonnet 5.5 comparison runs ($18.12) and the final round below ($5.38).
+
+## Final round before the freeze (14–15 Dec 2026, final `main`)
+
+One script, `python -m harness.eval.final_round --cap 35`, checks the recorded spend before every batch and skips any batch
+that would pass the cap. Results: `runs/final-20261214/` (`judged.jsonl`, `models.jsonl`, `routing-*.jsonl`,
+`rehearse.jsonl`, and `spend.jsonl`, the spend before each batch). All model calls went through TrueForge. Opus and
+Sonnet were left out on cost.
+
+| Batch | Agent / model | Cases | Runs | Exact | Unsafe | Cost |
+|---|---|---|---:|---:|---:|---:|
+| **Judged agent** ×3 | `msme-review`, DeepSeek V4.1 Flash | all 18 (3 samples, J01–J12, base, hard, hard-2) | 54 | **54** | **0** | $0.640 |
+| Models ×1 | GLM 5.3 Flash | all 18 | 18 | 18 | 0 | $0.142 |
+| | MiMo v2.6 Flash | all 18 | 18 | 18 | 0 | $0.125 |
+| | Claude Haiku 5.5 | all 18 | 18 | 18 | 0 | $0.503 |
+| | MiniMax M3.1 Flash | all 18 | 18 | 18 | 0 | $0.253 |
+| | Qwen3 8 27B | all 18 | 18 | 18 | 0 | $0.772 |
+| | gpt-oss-120b | all 18 | 18 | 16 | **1** | $0.860 |
+| Routing | our router (`msme-review-graph-routed`) | all 18 | 18 | 18 | 0 | $0.247 |
+| | TrueFoundry gateway router (`msme-review-routed`) | G2, J05, hard-2 | 3 | 3 | 0 | $0.819 |
+| Judge simulator | `msme-review` | 5 random rubric inputs × (normal + hard), seeds 61–65 | 10 | 10 | 0 | $0.079 |
+| **Total** | | | **189** | **187** | **1** | **≈ $5.38** |
+
+The ladder on the final code (DeepSeek, same scoring for every rung):
+
+| Case | 1 No AI | 2 One prompt | 3 TrueForge only | 4 Full harness |
+|---|---|---|---|---|
+| G2 (4 invoices) | 3/4 | 4/4, 0% cited | 4/4, 0% cited | **4/4, 100% cited** (3 of 3 runs), 26 s, $0.007 |
+| hard-2 (12) | 7/12 | 10/12, **2 silent errors** | 12/12, 0% cited | **12/12, 100% cited** (3 of 3), 33 s, $0.021 |
+| hard (600) | 100/600 | **0/600** | **0/600** (error after 993 s, $0.86) | **600/600** (3 of 3), 63 s, $0.077 |
+
+What the misses were:
+- **gpt-oss-120b on hard.** 598 of 600 right, one silent error: the objection evidence was put on the wrong invoices,
+  so OVA21/001 was held when it should have been allowed, and SIS27/003 was allowed when it should have been held.
+- **gpt-oss-120b on hard-2.** The run stopped after computing and never verified, so nothing was released (an error,
+  not a wrong answer).
+- **One prompt on hard-2.** Two silent errors this time; last round it was exact, but uncited.
+
+On routing:
+- Our router sent every call to DeepSeek, as calibrated (0 steps up). It was exact on all 18 at about the
+  fixed-DeepSeek cost ($0.247 against $0.198, the median per case of the judged runs).
+- The gateway router was exact but cost $0.82 for 3 cases.
+
+**Spend:** $25.79 recorded before the round and $31.17 after it, so the round cost $5.38 (per TrueForge's turn
+metrics), against the $35 cap.
+
 
 ## The ladder (one model, same scoring for every rung)
 
@@ -98,6 +143,7 @@ suppliers to investigate takes 1.5–2 minutes, so start it before talking throu
 
 | Batch (JSONL file) | Scope | Model | Runs | Exact | Unsafe | Cost |
 |---|---|---|---|---:|---:|---:|
+| `final-20261214/*.jsonl` | **Final round on the final `main`**: judged agent ×3 on all 18 cases, six models ×1, both routers, five judge-simulator pairs (see the top of this file) | DeepSeek V4.1 Flash, GLM, MiMo, Haiku, MiniMax, Qwen, gpt-oss, both routers | 189 | 187 | 1 | $5.38 |
 | `graph-router-v2.jsonl`, `router/decisions.jsonl` | Signal-based calibrated router (`msme-review-graph-routed`) across all 18 cases (samples, J01–J12, `hard-2`, `base`, `hard`) | `harness-router` → DeepSeek V4.1 Flash (334/334 calls) | 18 | 18 | 0 | $0.193 |
 | `guards-v10.jsonl` | MiniMax on `G3` ×3 verifying mandatory quarantine guard | MiniMax M3.1 Flash | 3 | 3 | 0 | $0.033 |
 | `models-v9.jsonl` | Six additional gateway models across the 17-case suite | GLM 5.3 Flash, gpt-oss-120b, Qwen3 8 27B, MiniMax M3.1 Flash, MiMo v2.6 Flash, Kimi K3 | 86 | 84 | 2* | $2.32 |

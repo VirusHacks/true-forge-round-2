@@ -12,7 +12,8 @@ https://d1zk9miidndlvy.cloudfront.net        CloudFront: HTTPS, the team passwor
    ├── /api/...                          →  server :8765, the harness (client files, rules, the daily check)
    ├── /sessions, /agents, /settings,
    │   /schedules, /skills, /assets,
-   │   /api/v1/..., /healthz             →  server :8790, TrueForge
+   │   /api/v1/..., /api/internal/...,
+   │   /healthz                          →  server :8790, TrueForge (its UI checks approval rights on /api/internal)
    └── /api/intake/email/<secret>        →  server :8765, inbound email (CloudMailin); no password, its own secret
 
 Server (EC2 t4g.micro, 1 GB): TrueForge + the harness, nothing else. The daily client check and the alert and
