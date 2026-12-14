@@ -232,28 +232,29 @@ Model calls and the Daytona sandbox need internet at the venue either way.
 **Goal:** the harness should not know it is doing MSME compliance. Everything specific to the task lives in a **domain pack**, so a different finance job (a bank reconciliation, a loan-charges audit, a claim check) means a new pack, not new harness code. **Within a domain, only the input data changes.**
 
 ```
-harness/                         ← domain-agnostic: the "financial harness"
-├── ingest/       document adapters (PDF text, CSV, email) → typed records with locations
-├── graph/        evidence graph: entities, documents, records, communications, transactions
-├── context/      context map, hybrid retrieval (graph + time window + BM25), packer, receipts
-├── workflow/     state machine driven by the domain's workflow.yaml (stages, allowed tools, holds)
-├── fintools/     money (Decimal, paise), dates and fiscal calendars, business days,
-│                 allocation (s.59–61-style ordering), rates and tax, citations, hashing
-├── verify/       citation and schema checks; the verification hash that gates actions
-├── actions/      approval-gated actions (payments, filings, notices) behind one interface
-├── policy/       the "instincts": rules every domain inherits (below)
-├── mcp/          exposes all of the above as MCP tools
-└── eval/         oracle interface, scorer, headless runner, L0–L4 ladder
+harness/                         ← 100% domain-agnostic financial harness (zero MSME coupling)
+├── plugin_api.py  formal DomainPlugin Protocol, domain.yaml & plugin contract validators
+├── state.py       atomic checkpoint.json persistence (os.replace) & crash recovery
+├── ingest/        single-pass parallel PDF/CSV/email ingestion, normalization, lazy O(1) indexes
+├── graph/         rarest-trigram prefiltered SQLite evidence graph, shared-doc detection, provenance
+├── context/       O(entity) indexed BM25 + priority-budgeted context packs, head+tail excerpts, receipts
+├── fintools/      exact Decimal rupees, dates, and MSMED s.16 monthly-compounded interest memo
+├── verify/        strict verbatim citation grounding and canonical SHA-256 findings hash
+├── actions/       append-only mock action ledger (actions.jsonl)
+├── mcp/           thread-safe (RLock) FastMCP server, stage machine, Bearer auth, restore_run
+├── app_api.py     domain-agnostic REST API (/api/health, /api/cases, ZIP upload, /api/run, /api/doc)
+└── eval/          headless runner, L0 single-prompt baseline, first-pass floor, gateway spend tracker
 
 domains/
-└── msme_43bh/                   ← everything specific to this task
-    ├── domain.yaml   input schema (files, columns), document types and fields to extract,
-    │                 workflow stages, budgets, approval-gated actions
-    ├── rules.py      the rulebook as pure functions (uses fintools)
-    ├── skill/        SKILL.md: the rulebook in words (<12K chars)
-    ├── generator/    synthetic case generator and document templates
-    ├── oracle/       independent reference implementation (shares no code with rules.py)
-    └── rubric.md     how judges build cases and compute answers
+└── msme_43bh/                   ← everything specific to MSME s.37(2)(g) / MSMED Act
+    ├── domain.yaml   input schema, spreadsheet aliases, PDF content_patterns, graph identifiers, pack spec
+    ├── plugin.py     DomainPlugin impl: anomalies, ownership/buyer-sender guards, Clause 22 batch, evidence card
+    ├── adapter.py    bridges normalized rows + recorded facts to rules.py
+    ├── extract.py    content-based doc classifier, deterministic regex first pass, broadened INJECTION scanner
+    ├── rules.py      deterministic MSMED s.15 + IT Act 2025 s.37(2)(g) rule engine
+    ├── oracle/       independent zero-shared-code reference implementation (verified by 10-bug mutation suite)
+    ├── generator/    synthetic case generator (samples, base, hard, judge set J01–J12)
+    └── score.py      exact invoice-level & rupee-level scorer against oracle
 ```
 
 **The instincts** (`policy/`), inherited by every domain:
@@ -287,7 +288,16 @@ domains/
 | **Rules** | MSMED s.15/16, s.37(2)(g) | RBI penal-charge and KFS directions | `rules.py` (code) |
 | **Skill text, generator, oracle, rubric** | MSME | Loan charges | domain files |
 
-So for a new domain, about **80% is reused untouched**. The rest is mostly declarative (`domain.yaml`) plus one small rules module. The test of success: building a second domain pack should need **no edits** under `harness/`.
+So for a new domain, about **80% is reused untouched**. The rest is mostly declarative (`domain.yaml`) plus one small rules module. **Proven in `tests/test_domain_generality.py`:** the formal `DomainPlugin` contract (`harness/plugin_api.py`) runs a completely separate **Trade Finance LC Discrepancy (UCP 600)** domain through the full MCP workflow (`start_case` → `get_context_pack` → `record_facts` → `compute_review` → `verify_findings` → `release_payment_batch`) with **zero edits under `harness/`**.
+
+### 12b. Scale, concurrency and crash-recovery architecture (v5)
+
+| Layer | Engineering primitive | Why it matters at scale |
+|---|---|---|
+| **Single-pass ingestion** (`harness/ingest/validate.py`, `reader.py`) | `ingest_case()` parses CSVs, emails, and PDFs (via `ThreadPoolExecutor` for >= 16 PDFs) **once** instead of separately for validation and loading; `CaseData.index()` caches O(1) column indexes | Cuts ingest I/O and `pypdf` CPU in half on 400+ PDF cases and avoids O(N) table scans per entity |
+| **Sub-linear evidence graph** (`harness/graph/store.py`) | Rarest-trigram / bigram inverted prefilter over compact alphanumeric identifier forms + batched `executemany()` SQLite inserts + `links(doc_id)` index + memoized `shared_docs()` | Replaces O(Pages × Identifiers) scans with >97% regex skip rate; proven 100% lossless against brute force (`test_graph_engineering.py`) |
+| **Structured budget packer** (`harness/context/pack.py`) | Priority-ordered section budgeting preserves Master, top Correspondence, and Gaps while applying head+tail excerpting (65% head / 25% tail + `expand()` hint) to oversized PDFs/tables | Prevents large 50-invoice / multi-page-PDF entities from silently truncating objection emails or missing-evidence gaps |
+| **Thread safety & checkpoints** (`harness/state.py`, `harness/mcp/server.py`) | `threading.RLock` around parallel subagent writes; atomic `checkpoint.json` via `os.replace` on every stage transition + `Run.restore()` crash recovery; `GET /api/health` telemetry | Parallel subagents never race on `recorded`/`trace.jsonl`, and a server restart mid-review resumes without losing recorded facts |
 
 **Honest limit:** "only the data changes" holds **within a domain**, across companies, years and cases. A new kind of finance task needs a new domain pack (schema, rules, skill). The harness, tools, context engineering, workflow engine, verifier, actions and eval stay the same. That is the reusable part we can show TrueFoundry, and potentially contribute as an example agent.
 

@@ -150,13 +150,23 @@ def _unrecorded_purchase_orders(case: CaseData, entity: str, facts: dict) -> lis
     """Every purchase-order document for this vendor's PO numbers must be in the facts. Base run v2 dropped one of
     two signed POs that disagree, which turned a CONFLICTING_TERMS hold into 15 wrongly allowed invoices."""
     po_nos = {_squash(r["po_no"]) for r in case.table("ledger.csv") if r["vendor_id"] == entity and r.get("po_no")}
-    cited = {c.get("doc_id") for p in facts.get("purchase_orders", []) + facts.get("amendments", [])
-             for c in p.get("cite", [])}
+    cited = {c.get("doc_id") for p in facts.get("purchase_orders", []) for c in p.get("cite", [])}
+    errors = []
+    # A purchase-order document is a purchase order: recording it as an "amendment" would let the model pick
+    # between two conflicting POs (seen with DeepSeek on base V47). Amendments cite amendment PDFs or emails.
+    for a in facts.get("amendments", []):
+        for c in a.get("cite", []):
+            d = c.get("doc_id", "")
+            doc = case.documents.get(d)
+            if doc is not None and doc.kind == "pdf" and extract.doc_kind(d, doc.text) == "po":
+                errors.append(f"{d} is a purchase order, not an amendment: record it under purchase_orders. When "
+                              "two purchase orders disagree, record both; the rules hold conflicting terms.")
     missing = [d for d, doc in case.documents.items()
                if doc.kind == "pdf" and extract.doc_kind(d, doc.text) == "po" and d not in cited
                and any(po and po in _squash(doc.text) for po in po_nos)]
-    return [f"{d} is a purchase order of this vendor and is not in your facts. Record every purchase order, even "
-            "when two disagree (the rules hold conflicting terms); never choose one yourself." for d in missing]
+    return list(dict.fromkeys(errors)) + [
+        f"{d} is a purchase order of this vendor and is not in your purchase_orders. Record every purchase order, "
+        "even when two disagree (the rules hold conflicting terms); never choose one yourself." for d in missing]
 
 
 def anomalies(case: CaseData, problems: list) -> dict:
@@ -300,6 +310,37 @@ def statuses(result: dict) -> dict[str, str]:
             for r in result["invoices"]}
 
 
+def result_records(result: dict) -> list[dict]:
+    return result["invoices"]
+
+
+def record_id(rec: dict) -> str:
+    return rec["invoice_no"]
+
+
+def record_entity(rec: dict) -> str:
+    return rec["vendor_id"]
+
+
+def record_citations(rec: dict) -> list[dict]:
+    return rec.get("citations", [])
+
+
+def changed_view(rec: dict, was: str | None) -> dict:
+    keys = ("invoice_no", "vendor_id", "status", "reason", "acceptance_date", "due_date", "disallowed_amount")
+    return {k: rec.get(k) for k in keys} | {"was": was}
+
+
+def verify_extras(result: dict) -> dict:
+    return {"disallowed_total": result["disallowed_total"], "tax_effect": result["tax_effect"]}
+
+
+def ui_result(result: dict) -> dict:
+    keys = ("invoice_no", "vendor_id", "status", "reason", "acceptance_date", "due_date",
+            "disallowed_amount", "citations")
+    return {"invoices": [{k: r.get(k) for k in keys} for r in result["invoices"]]}
+
+
 def action_batch(result: dict) -> dict:
     """Year-end review action: release unpaid late MSE payments (stopping s.16 interest) and commit the
     verified s.37(2)(g) / Clause 22 tax-audit disallowance schedule (non-empty even when all late bills are paid)."""
@@ -314,7 +355,10 @@ def action_batch(result: dict) -> dict:
         "items": items,
         "total": sum(i["amount"] for i in items),
         "tax_audit_schedule": {
-            "section": "Income-tax Act 2025 s.37(2)(g) (Clause 22, Form 3CD)",
+            # Form 3CD clause 22 holds the 43B(h) disallowance since the March 2024 corrigendum; under the 2025 Act the
+            # MSME disclosure moves to Form No. 26 (clause 33, per commentary: confirm against the notified form).
+            "section": ("Income-tax Act 2025 s.37(2)(g): MSME tax-audit disclosure "
+                        "(Form 3CD clause 22; Form No. 26 under the 2025 Act)"),
             "disallowed_invoices": disallowed_count,
             "disallowed_total": result["disallowed_total"],
             "tax_effect": result["tax_effect"],

@@ -27,6 +27,8 @@ def main() -> None:
     args = ap.parse_args()
     scorer = importlib.import_module(yaml.safe_load(Path(args.domain).read_text())["scorer"])
     client = TrueForge(base_url=os.environ.get("TRUEFORGE_BASE_URL", "http://localhost:8790"), timeout=900)
+    manifest = next((a.manifest for a in client.agents.list() if a.name == args.agent), None)
+    model = getattr(getattr(manifest, "model", None), "name", None) or "?"     # recorded with every run
     for spec in args.cases:
         name, _, n = spec.partition(":")
         for _ in range(int(n or 1)):
@@ -37,10 +39,14 @@ def main() -> None:
                                         ROOT / "cases" / name / "case")
                 rec.update(accuracy=round(s.accuracy, 4), totals_correct=s.totals_correct,
                            citation_coverage=round(s.citation_coverage, 4), passed=s.passed,
-                           mismatches=s.mismatches[:10])
+                           mismatches=s.mismatches[:10], invoices=s.total_entities,
+                           safe=getattr(s, "safe", None), unsafe_errors=len(getattr(s, "unsafe", [])),
+                           safe_holds=len(getattr(s, "safe_holds", [])), categories=getattr(s, "categories", {}))
             else:
                 rec.update(accuracy=None, passed=False)
             rec["case_name"] = name
+            rec["model"] = model
+            rec["cost_usd"] = ((rec.get("turn_metrics") or {}).get("total_cost_in_usd"))
             with open(args.out, "a") as f:
                 f.write(json.dumps(rec, default=str) + "\n")
             print(json.dumps({k: rec.get(k) for k in ("case_name", "status", "seconds", "model_calls", "input_tokens",

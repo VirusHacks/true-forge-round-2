@@ -63,6 +63,9 @@ Probes edit a fresh copy of the G1 sample (truth: ₹1,80,000 disallowed) and ru
 |---|---|---|
 | No token on the MCP server: a direct caller could verify then release, bypassing TrueForge's approval | The harness refuses `/mcp` without `Authorization: Bearer $MCP_TOKEN`; TrueForge sends it as the connector's header (stored redacted); in docker compose the harness port is not published at all | ✅ tested (401 without it; a live G2 run with it) |
 | One active case per server: two sessions overwrite each other | Loading a new case is refused (409) while a review is in progress; the app asks before resetting; a review idle for 10 minutes no longer blocks | ✅ tested |
+| Server restart mid-run loses recorded subagent facts | Atomic `checkpoint.json` persisted on every transition (`harness/state.py`); `Run.restore(run_dir)` reloads case & replays recorded facts; `threading.RLock` guards parallel subagent writes | ✅ tested (`test_scale_and_recovery.py`) |
+| Large vendor pack slices off Correspondence or Gaps | Priority-ordered section budgeting with head+tail excerpting keeps Master, top Correspondence, and Gaps intact while pointing to `expand(doc_id, page)` | ✅ tested (`test_scale_and_recovery.py`) |
+| Graph construction slowdown at rubric ceiling (100 vendors, 700 docs) | Single-pass parallel PDF ingestion (`ingest_case`) + rarest-trigram prefiltered `EvidenceGraph` (>97% regex skip rate) + lazy O(1) `CaseData.index()` | ✅ tested (`test_scale_and_recovery.py`, `test_graph_engineering.py`) |
 
 ## 4. Open risks (not yet mitigated), most serious first
 
@@ -72,15 +75,16 @@ Probes edit a fresh copy of the G1 sample (truth: ₹1,80,000 disallowed) and ru
 | **Model or gateway outage** | 429s or a gateway error stop subagents. Seen on the free Gemini tier; a run still finished because failed vendors are redone | Retries (6); switch model in one command (`make register MODEL=...`); Haiku 5.5 as the fallback |
 | Subtle prompt injection in completely novel phrasing | Could attempt to bias extraction on a supplier | Guarded in depth: broadened regex + buyer-sender check + verbatim grounding + entity ownership + deterministic rules + human approval |
 | Forged documents | A fake "signed PO" PDF linked to the supplier would be believed | Out of scope (document fraud); the evidence card shows the source so a reviewer sees it |
-| Server restart mid-run | State is in memory: the review restarts from `start_case` (slower, still correct) | Persist the run state to the run folder |
 | Sandbox and skill | With the skill on, G2 took 48 s and 133K tokens instead of 22–32 s and 28–80K | The default agent `msme-review` runs without the sandbox; `msme-review-skills` shows the skill |
 | Scale beyond the base case | Tested to 30 parallel subagents; the limit is 100 suppliers | Batch subagents above 30 |
 | Out of scope by rule | GST-inclusive amounts, one PAN with several GSTINs, scanned documents, non-INR | Stated in RUBRIC.md section 6; scanned documents are held, not guessed |
 
 ## 5. Where each guardrail lives
-- Input: `harness/ingest/normalize.py` (tolerant reading & slash-date tracking), `harness/ingest/validate.py` (column aliases, row and case checks),
+- Input: `harness/ingest/normalize.py` (tolerant reading & slash-date tracking), `harness/ingest/validate.py` (`ingest_case` single-pass parallel PDF + CSV validation), `harness/ingest/reader.py` (`CaseData.index()` lazy O(1) table indexes),
   `domains/msme_43bh/plugin.py: anomalies()` (row problems, duplicate payments, wrong-vendor refs, and implausible dates become holds).
-- Evidence graph & context: `harness/graph/store.py` (entity links, shared-doc detection, auditable link reasons), `harness/context/pack.py` (content-based PDF classification, `[SHARED]` warnings, context receipts).
+- Plugin boundary: `harness/plugin_api.py` (`DomainPlugin` protocol, `validate_domain_spec`, `validate_plugin`; proven domain-agnostic by `tests/test_domain_generality.py` on a Trade Finance LC domain).
+- Evidence graph & context: `harness/graph/store.py` (rarest-trigram prefiltered SQLite graph, batched inserts, `links(doc_id)` index, shared-doc detection, auditable link reasons), `harness/context/pack.py` (O(entity) indexed lookups, content-based PDF classification, priority-ordered section budgeting with head+tail excerpting, `[SHARED]` warnings, context receipts).
+- Resilience & concurrency: `harness/state.py` (atomic `checkpoint.json` + `Run.restore` crash recovery), `harness/mcp/server.py` (`threading.RLock` around parallel subagent writes, stage machine, findings hash, closed review), `harness/app_api.py` (`GET /api/health`, flat/nested ZIP staging, ZIP-bomb & path-traversal checks).
 - Facts & verification: `harness/verify/grounding.py` (strict verbatim quote check, findings hash), `domains/msme_43bh/plugin.py: validate_facts()` (document & email ownership, buyer-sender check, PO completeness, certificate and quarantine guards).
 - Deterministic rules & oracle: `domains/msme_43bh/rules.py` verified against zero-shared-code `domains/msme_43bh/oracle/oracle.py` (`tests/test_oracle_agreement.py` + 10-bug `tests/test_mutation.py`).
 - Actions & TrueForge agents: `harness/mcp/server.py` (stage machine, findings hash, Clause 22 schedule in approval, closed review), `agent/register.py` (`msme-review`, `msme-review-skills`, read-only `msme-due-watch`, selective `--deferred` preloading, `require_approval_for_tools: [release_payment_batch]`).

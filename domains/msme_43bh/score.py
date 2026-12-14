@@ -33,8 +33,24 @@ def score_result(result: dict, card_path: str | Path, case_dir: str | Path | Non
                 for no, r in ans["invoices"].items()}
     got = {r["invoice_no"]: r for r in result.get("invoices", [])}
     totals = {"disallowed_total": ans["disallowed_total"], "tax_effect": ans["tax_effect"]}
-    return score(expected, got, FIELDS, totals,
-                 {k: result.get(k) for k in totals}, case_dir)
+    s = score(expected, got, FIELDS, totals, {k: result.get(k) for k in totals}, case_dir)
+    # Safety: HELD instead of a decidable answer is "safely flagged" (the brief); anything else is unsafe.
+    for no, want in sorted(expected.items()):
+        have = got.get(no)
+        if have is None or all(have.get(f) == want.get(f) for f in FIELDS):
+            continue
+        (s.safe_holds if have.get("status") == "HELD" and want["status"] != "HELD" else s.unsafe).append(
+            f"{no}: expected {want['status']}/{want.get('reason')}, got {have.get('status')}/{have.get('reason')}")
+    # Per category, when the card plants them (invoice numbers, or supplier ids meaning all their invoices).
+    card = yaml.safe_load(card_path.read_text()) or {}
+    by_vendor: dict[str, list[str]] = {}
+    for inv in card.get("invoices", []):
+        by_vendor.setdefault(inv["vendor"], []).append(inv["invoice_no"])
+    for cat, items in (card.get("planted") or {}).items():
+        nos = [n for it in items for n in by_vendor.get(it, [it]) if n in expected]
+        ok = sum(1 for n in nos if got.get(n) and all(got[n].get(f) == expected[n].get(f) for f in FIELDS))
+        s.categories[cat] = [ok, len(nos)]
+    return s
 
 
 def main() -> None:

@@ -1,5 +1,9 @@
 """Read a validated case folder into records that remember where they came from."""
 
+from __future__ import annotations
+
+import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -7,6 +11,8 @@ import yaml
 from pypdf import PdfReader
 
 from harness.ingest.normalize import read_table
+
+PARALLEL_PDF_THRESHOLD = 16
 
 
 @dataclass
@@ -34,14 +40,52 @@ class CaseData:
     config: dict
     tables: dict[str, list[dict]]          # each row carries "_row" = its key value
     documents: dict[str, Document]
+    _indexes: dict[tuple[str, str], dict[str, list[dict]]] = field(default_factory=dict, repr=False, compare=False)
 
     def table(self, name: str) -> list[dict]:
         return self.tables.get(name, [])
 
+    def index(self, table_name: str, column: str) -> dict[str, list[dict]]:
+        """Lazily build and cache an O(1) column-value -> rows index for a table."""
+        key = (table_name, column)
+        idx = self._indexes.get(key)
+        if idx is None:
+            idx = {}
+            for row in self.tables.get(table_name, []):
+                idx.setdefault(row.get(column, ""), []).append(row)
+            self._indexes[key] = idx
+        return idx
 
-def _email(path: Path, rel: str) -> Document:
+    def first_by(self, table_name: str, column: str, value: str) -> dict | None:
+        rows = self.index(table_name, column).get(value)
+        return rows[0] if rows else None
+
+
+def read_pdf(path: Path) -> tuple[list[str], str | None]:
+    """Extract selectable text page-by-page from one PDF; returns (pages, error_type_or_None)."""
+    try:
+        pages = [p.extract_text() or "" for p in PdfReader(path).pages]
+        return pages, None
+    except Exception as e:  # noqa: BLE001 - a broken PDF is reported by the validator, not a crash
+        return [""], e.__class__.__name__
+
+
+def load_pdfs(
+    paths: list[Path],
+    max_workers: int | None = None,
+) -> tuple[list[tuple[Path, list[str], str | None]], bool]:
+    """Read PDFs in deterministic order, parallelising across threads when the folder is large."""
+    if len(paths) < PARALLEL_PDF_THRESHOLD:
+        return [(p, *read_pdf(p)) for p in paths], False
+    workers = max_workers or min(8, max(2, os.cpu_count() or 4))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(read_pdf, paths))
+    return [(p, pages, err) for p, (pages, err) in zip(paths, results, strict=True)], True
+
+
+def read_email(path: Path, rel: str) -> Document:
     raw = path.read_text(errors="replace")
-    head, _, body = raw.partition("\n\n")
+    head, _, _ = raw.partition("\n\n")
     headers = {k.strip(): v.strip() for k, v in (ln.split(":", 1) for ln in head.splitlines() if ":" in ln)}
     return Document(rel, "email", [raw], headers)
 
@@ -57,15 +101,14 @@ def load_case(case_dir: str | Path, domain: dict) -> CaseData:
             r["_row"] = r.get(t["key"], "")
         tables[name] = rows
     docs: dict[str, Document] = {}
-    for f in sorted((root / "documents").glob("*.pdf")):
+    pdf_paths = sorted((root / "documents").glob("*.pdf")) if (root / "documents").is_dir() else []
+    pdf_results, _ = load_pdfs(pdf_paths)
+    for f, pages, _ in pdf_results:
         rel = f"documents/{f.name}"
-        try:
-            pages = [p.extract_text() or "" for p in PdfReader(f).pages]
-        except Exception:  # noqa: BLE001 - a broken PDF is reported by the validator, not a crash
-            pages = [""]
         docs[rel] = Document(rel, "pdf", pages)
-    for f in sorted((root / "correspondence").glob("*")):
-        if f.suffix.lower() in (".txt", ".eml"):
-            rel = f"correspondence/{f.name}"
-            docs[rel] = _email(f, rel)
+    if (root / "correspondence").is_dir():
+        for f in sorted((root / "correspondence").glob("*")):
+            if f.suffix.lower() in (".txt", ".eml"):
+                rel = f"correspondence/{f.name}"
+                docs[rel] = read_email(f, rel)
     return CaseData(root, config, tables, docs)

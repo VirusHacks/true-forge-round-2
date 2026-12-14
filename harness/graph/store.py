@@ -2,10 +2,20 @@
 
 A document is linked to an entity (and to a record, such as an invoice) when one of that entity's
 identifiers appears in its text as a whole word. Deterministic: no model calls.
+
+To scale cleanly to thousands of documents and identifiers without O(Pages * Identifiers) regex
+scans, every identifier is bucketed by its rarest alphanumeric 3-gram (or 2-gram for 2-char IDs).
+Because stripping non-alphanumeric characters preserves match substrings for both exact and loose
+patterns, the prefilter is mathematically lossless: every candidate that passes is verified with
+the exact boundary regex.
 """
+
+from __future__ import annotations
 
 import re
 import sqlite3
+import time
+from collections import Counter
 
 from harness.ingest.reader import CaseData
 
@@ -14,7 +24,14 @@ CREATE TABLE docs (doc_id TEXT PRIMARY KEY, kind TEXT, title TEXT, date TEXT);
 CREATE TABLE links (doc_id TEXT, page INTEGER, entity TEXT, record TEXT, via TEXT, value TEXT);
 CREATE INDEX links_entity ON links(entity);
 CREATE INDEX links_record ON links(record);
+CREATE INDEX links_doc ON links(doc_id);
 """
+
+_NON_ALNUM = re.compile(r"[^a-z0-9]+")
+
+
+def _compact(text: str) -> str:
+    return _NON_ALNUM.sub("", text.lower())
 
 
 def _matches(row: dict, where: dict | None) -> bool:
@@ -23,11 +40,15 @@ def _matches(row: dict, where: dict | None) -> bool:
 
 class EvidenceGraph:
     def __init__(self, case: CaseData, domain: dict):
+        t0 = time.perf_counter()
         self.case = case
         self.db = sqlite3.connect(":memory:", check_same_thread=False)
         self.db.executescript(SCHEMA)
+        self._shared_cache: dict[str | None, dict[str, list[str]]] = {}
+
         g = domain["graph"]
-        index: list[tuple[re.Pattern, str, str | None, str]] = []   # (pattern, entity, record, via)
+        # Each entry: (pattern, compact_val, entity, record, via)
+        entries: list[tuple[re.Pattern, str, str, str | None, str]] = []
         for ident in g["identifiers"]:
             for row in case.table(ident["table"]):
                 if not _matches(row, ident.get("where")):
@@ -43,16 +64,63 @@ class EvidenceGraph:
                 else:
                     body = re.escape(value)
                 pattern = re.compile(rf"(?<![\w/-]){body}(?![\w/-])", flags)
-                index.append((pattern, entity, record, ident["column"]))
+                entries.append((pattern, _compact(value), entity, record, ident["column"]))
+
+        # Build rarest-trigram / bigram inverted index over compact identifier forms.
+        trigram_freq: Counter[str] = Counter()
+        for _, cv, _, _, _ in entries:
+            if len(cv) >= 3:
+                for i in range(len(cv) - 2):
+                    trigram_freq[cv[i:i + 3]] += 1
+
+        trigram_idx: dict[str, list[int]] = {}
+        bigram_idx: dict[str, list[int]] = {}
+        always_check: list[int] = []
+        for idx, (_, cv, _, _, _) in enumerate(entries):
+            if len(cv) >= 3:
+                rarest = min((cv[i:i + 3] for i in range(len(cv) - 2)), key=trigram_freq.__getitem__)
+                trigram_idx.setdefault(rarest, []).append(idx)
+            elif len(cv) == 2:
+                bigram_idx.setdefault(cv, []).append(idx)
+            else:
+                always_check.append(idx)
+
+        doc_rows: list[tuple[str, str, str, str | None]] = []
+        link_rows: list[tuple[str, int, str, str | None, str, str]] = []
+        pages_scanned = 0
+        regex_checks = 0
+
         for doc in case.documents.values():
             date = doc.headers.get("Date") if doc.kind == "email" else None
-            self.db.execute("INSERT INTO docs VALUES (?,?,?,?)", (doc.doc_id, doc.kind, doc.title, date))
+            doc_rows.append((doc.doc_id, doc.kind, doc.title, date))
             for page_no, text in enumerate(doc.pages, 1):
-                for pattern, entity, record, via in index:
+                pages_scanned += 1
+                cp = _compact(text)
+                if not cp and not always_check:
+                    continue
+                candidates: set[int] = set(always_check)
+                if bigram_idx and len(cp) >= 2:
+                    for bg in {cp[i:i + 2] for i in range(len(cp) - 1)}:
+                        if hit := bigram_idx.get(bg):
+                            candidates.update(hit)
+                if trigram_idx and len(cp) >= 3:
+                    for tg in {cp[i:i + 3] for i in range(len(cp) - 2)}:
+                        if hit := trigram_idx.get(tg):
+                            candidates.update(hit)
+                for idx in sorted(candidates):
+                    pattern, cv, entity, record, via = entries[idx]
+                    if cv and cv not in cp:
+                        continue
+                    regex_checks += 1
                     if pattern.search(text):
-                        self.db.execute("INSERT INTO links VALUES (?,?,?,?,?,?)",
-                                        (doc.doc_id, page_no, entity, record, via, pattern.pattern))
+                        link_rows.append((doc.doc_id, page_no, entity, record, via, pattern.pattern))
+
+        self.db.executemany("INSERT INTO docs VALUES (?,?,?,?)", doc_rows)
+        self.db.executemany("INSERT INTO links VALUES (?,?,?,?,?,?)", link_rows)
         self.db.commit()
+        self.build_ms = round((time.perf_counter() - t0) * 1000)
+        self.total_pairs = pages_scanned * len(entries)
+        self.regex_checks = regex_checks
 
     def docs_for_entity(self, entity: str) -> list[str]:
         rows = self.db.execute("SELECT DISTINCT doc_id FROM links WHERE entity=? ORDER BY doc_id", (entity,))
@@ -68,6 +136,8 @@ class EvidenceGraph:
 
     def shared_docs(self, kind: str | None = "pdf") -> dict[str, list[str]]:
         """Documents linked to more than one entity (useful to warn against cross-entity bleed)."""
+        if kind in self._shared_cache:
+            return self._shared_cache[kind]
         sql = ("SELECT l.doc_id, l.entity FROM links l JOIN docs d ON d.doc_id = l.doc_id "
                + ("WHERE d.kind = ? " if kind else "")
                + "GROUP BY l.doc_id, l.entity ORDER BY l.doc_id, l.entity")
@@ -75,7 +145,9 @@ class EvidenceGraph:
         by_doc: dict[str, list[str]] = {}
         for doc_id, ent in rows:
             by_doc.setdefault(doc_id, []).append(ent)
-        return {d: ents for d, ents in by_doc.items() if len(ents) > 1}
+        shared = {d: ents for d, ents in by_doc.items() if len(ents) > 1}
+        self._shared_cache[kind] = shared
+        return shared
 
     def link_reasons(self, entity: str, doc_id: str) -> list[dict]:
         rows = self.db.execute(
@@ -94,4 +166,6 @@ class EvidenceGraph:
                 "links": q("SELECT COUNT(*) FROM links"),
                 "linked_documents": q("SELECT COUNT(DISTINCT doc_id) FROM links"),
                 "unlinked_documents": len(self.unlinked_docs()),
-                "shared_documents": len(self.shared_docs())}
+                "shared_documents": len(self.shared_docs()),
+                "build_ms": self.build_ms,
+                "prefilter_skips": max(self.total_pairs - self.regex_checks, 0)}

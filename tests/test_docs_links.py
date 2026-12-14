@@ -27,9 +27,9 @@ def _check_file(doc_path: Path) -> list[str]:
 
 def test_top_level_doc_links_exist() -> None:
     missing: list[str] = []
-    for name in ("README.md", "AGENTS.md"):
-        doc = ROOT / name
-        assert doc.exists(), f"Missing {name}"
+    targets = [ROOT / "README.md", ROOT / "AGENTS.md", ROOT / "CONTRIBUTING.md", *sorted((ROOT / "docs").glob("*.md"))]
+    for doc in targets:
+        assert doc.exists(), f"Missing {doc}"
         missing.extend(_check_file(doc))
     assert not missing, f"Broken local doc links: {missing}"
 

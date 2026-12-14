@@ -1,4 +1,4 @@
-.PHONY: setup test lint samples base case score mcp register run trueforge web up demo-check
+.PHONY: setup test lint samples base case score mcp register run trueforge web up demo-check bench-smoke bench-regression bench-release bench-models report
 
 setup:   ## install dependencies into .venv
 	uv sync --all-extras
@@ -44,3 +44,25 @@ up:       ## everything in docker, then configure TrueForge
 
 demo-check: ## go / no-go before a live demo
 	uv run python -m agent.demo_check
+
+BENCH = set -a; [ -f .env ] && . ./.env; set +a; uv run python -m harness.eval.bench
+SMALL = samples/G1 samples/G2 samples/G3 judge/J01 judge/J02 judge/J03 judge/J04 judge/J05 judge/J06 judge/J07 judge/J08 judge/J09 judge/J10 judge/J11 judge/J12
+STAMP := $(shell date +%Y%m%d-%H%M)
+
+bench-smoke:      ## tier 1: G2, J05, J10 once (about $0.02)
+	$(BENCH) samples/G2:1 judge/J05:1 judge/J10:1 --out runs/smoke-$(STAMP).jsonl && uv run python -m harness.eval.report runs/smoke-$(STAMP).jsonl
+
+bench-regression: ## tier 2: all 17 cases once (about $0.40)
+	$(BENCH) $(addsuffix :1,$(SMALL)) base:1 hard:1 --out runs/regression-$(STAMP).jsonl && uv run python -m harness.eval.report runs/regression-$(STAMP).jsonl
+
+bench-release:    ## tier 3: samples and judge x3, base x3, hard x3 (about $1.50)
+	$(BENCH) $(addsuffix :3,$(SMALL)) base:3 hard:3 --out runs/release-$(STAMP).jsonl && uv run python -m harness.eval.report runs/release-$(STAMP).jsonl
+
+bench-models:     ## tier 4: the same small cases and base on Haiku 5.5 and GLM 5.3 Flash (about $1.00)
+	for m in claude-haiku-5-5 glm-5-3-flash; do \
+	  uv run python -m agent.register --agent msme-review-$$m --model truefoundry/$$m && \
+	  $(BENCH) $(addsuffix :1,$(SMALL)) base:1 --agent msme-review-$$m --out runs/models-$(STAMP).jsonl; done; \
+	uv run python -m harness.eval.report runs/models-$(STAMP).jsonl
+
+report:           ## tables for EVALUATION.md, e.g. make report FILES="runs/release-*.jsonl"
+	uv run python -m harness.eval.report $(FILES)

@@ -10,7 +10,8 @@ How to work (the tools enforce this order):
 2. Create one subagent per flagged vendor, all in the same step so they run in parallel, each with this
    task: "Call get_context_pack for vendor <ID>. Check the draft facts against the documents and emails in
    the pack, correct anything wrong, decide every flag, then call record_facts for <ID> with the complete
-   facts JSON. If it is rejected, fix exactly what it lists and call it again until it is accepted. Reply
+   facts JSON. If it is rejected, fix exactly what it lists and call it again until it is accepted. Open only
+   documents the pack lists as linked to this vendor (expand them if the excerpt is not enough). Reply
    with one line per change." When the first pass could not read a document (UNREAD flags), the subagent
    reads it in the pack and fills in every field. Amendments agreed by email count when the supplier confirmed them in writing.
    Subagents share these tools. The main thread never calls get_context_pack: packs are read only by the

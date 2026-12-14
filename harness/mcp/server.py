@@ -11,6 +11,7 @@ import hmac
 import importlib
 import json
 import os
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -22,8 +23,19 @@ from mcp.types import ToolAnnotations
 from harness.actions.ledger import ActionLedger
 from harness.context.pack import build_pack
 from harness.graph.store import EvidenceGraph
-from harness.ingest.reader import load_case
-from harness.ingest.validate import validate_case
+from harness.ingest.validate import ingest_case
+from harness.plugin_api import (
+    plugin_batch_extras,
+    plugin_changed_view,
+    plugin_record_citations,
+    plugin_record_entity,
+    plugin_record_id,
+    plugin_records,
+    plugin_verify_extras,
+    validate_domain_spec,
+    validate_plugin,
+)
+from harness.state import load_checkpoint, save_checkpoint
 from harness.verify.grounding import check_citation, findings_hash
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,21 +48,26 @@ class Run:
     def __init__(self, domain_path: Path):
         self.domain_path = domain_path
         self.domain = yaml.safe_load(domain_path.read_text())
+        validate_domain_spec(self.domain)
         self.plugin = importlib.import_module(self.domain["plugin"])
+        validate_plugin(self.plugin, self.domain["name"])
+        self.lock = threading.RLock()
         self.reset()
 
     def reset(self) -> None:
-        self.case = self.graph = None
-        self.drafts: dict[str, dict] = {}
-        self.recorded: dict[str, dict] = {}
-        self.provisional: dict[str, str] = {}
-        self.stage = "new"
-        self.hash: str | None = None
-        self.batch: dict | None = None
-        self.run_dir: Path | None = None
-        self.anomalies: dict | None = None
-        self.pack_cache: dict[str, str] = {}
-        self.last_activity = 0.0
+        with self.lock:
+            self.case = self.graph = None
+            self.drafts: dict[str, dict] = {}
+            self.recorded: dict[str, dict] = {}
+            self.provisional: dict[str, str] = {}
+            self.stage = "new"
+            self.hash: str | None = None
+            self.batch: dict | None = None
+            self.run_dir: Path | None = None
+            self.anomalies: dict | None = None
+            self.pack_cache: dict[str, str] = {}
+            self.timings: dict[str, int] = {}
+            self.last_activity = 0.0
 
     active_case: str = ""
 
@@ -64,12 +81,64 @@ class Run:
     def flagged(self) -> list[str]:
         return [e for e, d in self.drafts.items() if d["flags"]]
 
+    def checkpoint(self) -> None:
+        if self.run_dir is None:
+            return
+        save_checkpoint(self.run_dir, {
+            "domain": self.domain["name"],
+            "case": self.active_case,
+            "stage": self.stage,
+            "recorded": self.recorded,
+            "hash": self.hash,
+            "batch": self.batch,
+            "timings": self.timings,
+        })
+
+    def restore(self, run_dir: Path, cases_root: Path) -> dict:
+        """Recover a review after a server restart from ``run_dir/checkpoint.json``."""
+        cp = load_checkpoint(run_dir)
+        if cp is None:
+            raise FileNotFoundError(f"No checkpoint.json in {run_dir}")
+        if cp.get("domain") != self.domain["name"]:
+            raise ValueError(f"Checkpoint domain {cp.get('domain')!r} != server domain {self.domain['name']!r}")
+        case_rel = str(cp["case"])
+        case_dir = (cases_root / case_rel).resolve()
+        if cases_root.resolve() not in case_dir.parents and case_dir != cases_root.resolve():
+            raise ValueError("Refused: checkpoint case path escapes cases folder")
+        case_data, problems, ingest_metrics = ingest_case(case_dir, self.domain)
+        if case_data is None or any(p.fatal for p in problems):
+            raise ValueError("Checkpoint case failed validation on restore")
+        with self.lock:
+            self.reset()
+            self.active_case = case_rel
+            self.case = case_data
+            row_problems = [p for p in problems if not p.fatal]
+            self.anomalies = (
+                self.plugin.anomalies(self.case, row_problems) if hasattr(self.plugin, "anomalies")
+                else {"holds": {}, "skip_entries": set(), "warnings": [str(p) for p in row_problems]}
+            )
+            self.graph = EvidenceGraph(self.case, self.domain)
+            ent = self.domain["graph"]
+            for row in self.case.table(ent["entity_table"]):
+                self.drafts[row[ent["entity_key"]]] = self.plugin.draft(self.graph, row[ent["entity_key"]])
+            _, provisional_res = self.plugin.compute(self.case, self.facts(), self.anomalies)
+            self.provisional = self.plugin.statuses(provisional_res)
+            self.recorded = dict(cp.get("recorded") or {})
+            self.stage = str(cp.get("stage") or "started")
+            self.hash = cp.get("hash")
+            self.batch = cp.get("batch")
+            self.run_dir = Path(run_dir)
+            self.timings = {**ingest_metrics, **(cp.get("timings") or {})}
+            self.last_activity = time.time()
+        return cp
+
     def log(self, tool: str, args: dict, output: str, started: float) -> None:
-        self.last_activity = time.time()
-        if self.run_dir:
-            with (self.run_dir / "trace.jsonl").open("a") as f:
-                f.write(json.dumps({"tool": tool, "args": args, "chars_out": len(output),
-                                    "ms": round((time.time() - started) * 1000)}) + "\n")
+        with self.lock:
+            self.last_activity = time.time()
+            if self.run_dir:
+                with (self.run_dir / "trace.jsonl").open("a") as f:
+                    f.write(json.dumps({"tool": tool, "args": args, "chars_out": len(output),
+                                        "ms": round((time.time() - started) * 1000)}) + "\n")
 
 
 def _dump(obj) -> str:
@@ -100,7 +169,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         """Load and validate the case the user loaded, build the evidence graph, and run the deterministic
         first pass. Returns the case summary, provisional results, and the entities flagged for investigation."""
         t = time.time()
-        case = run.active_case or os.environ.get("MSE_CASE", "")
+        case = run.active_case or os.environ.get("HARNESS_CASE") or os.environ.get("MSE_CASE", "")
         if run.stage != "new" and run.case is not None:
             # Never throw work away: calling start_case again returns where the review stands.
             pending = [e for e in run.flagged() if e not in run.recorded]
@@ -116,27 +185,38 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         case_dir = (cases_root / case).resolve()
         if cases_root.resolve() not in case_dir.parents and case_dir != cases_root.resolve():
             return "Refused: the case must be inside the cases folder."
-        problems = validate_case(case_dir, run.domain_path)
+        case_data, problems, ingest_metrics = ingest_case(case_dir, run.domain)
         fatal = [p for p in problems if p.fatal]
-        if fatal:
+        if fatal or case_data is None:
             return "The case cannot be read; nothing was reviewed.\n" + "\n".join(f"- {p}" for p in fatal[:30])
-        run.case = load_case(case_dir, run.domain)
+        run.case = case_data
         row_problems = [p for p in problems if not p.fatal]
         run.anomalies = (run.plugin.anomalies(run.case, row_problems) if hasattr(run.plugin, "anomalies")
                          else {"holds": {}, "skip_entries": set(), "warnings": [str(p) for p in row_problems]})
+        t_graph = time.perf_counter()
         run.graph = EvidenceGraph(run.case, run.domain)
+        graph_ms = round((time.perf_counter() - t_graph) * 1000)
+        t_fp = time.perf_counter()
         ent = run.domain["graph"]
         for row in run.case.table(ent["entity_table"]):
             run.drafts[row[ent["entity_key"]]] = run.plugin.draft(run.graph, row[ent["entity_key"]])
         summary, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
+        first_pass_ms = round((time.perf_counter() - t_fp) * 1000)
+        run.timings = {
+            **ingest_metrics,
+            "graph_ms": graph_ms,
+            "first_pass_ms": first_pass_ms,
+            "total_ms": round((time.time() - t) * 1000),
+        }
         run.provisional = run.plugin.statuses(result)
         run.stage = "started"
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         run.run_dir = ROOT / "runs" / f"{run.case.config['case_id']}-{stamp}"
         run.run_dir.mkdir(parents=True, exist_ok=True)
+        run.checkpoint()
         flagged = {e: run.drafts[e]["flags"] for e in run.flagged()}
         out = _dump({
-            "case": run.case.config, "graph": run.graph.stats(),
+            "case": run.case.config, "graph": run.graph.stats(), "timings_ms": run.timings,
             "entities": len(run.drafts), "flagged_for_investigation": flagged,
             "resolved_deterministically": len(run.drafts) - len(flagged),
             "provisional_result": summary,
@@ -168,6 +248,8 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                + "\n\n## Flags\n" + "\n".join(f"- {f}" for f in d["flags"] or ["none"])
                + "\n\n## Receipt\n" + _dump({k: v for k, v in pack["receipt"].items() if k != "included"}
                                          | {"included": [i["doc_id"] for i in pack["receipt"]["included"]]})
+               + "\n\n## Documents linked to this entity (the complete list; everything else belongs to others)\n"
+               + "\n".join(f"- {doc}" for doc in run.graph.docs_for_entity(entity_id))
                + "\n\n## Fact schema for record_facts\n" + run.plugin.FACT_SCHEMA)
         run.pack_cache[entity_id] = out
         run.log("get_context_pack", {"entity_id": entity_id}, out, t)
@@ -181,7 +263,10 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             return err
         doc = run.case.documents.get(doc_id)
         if doc is None:
-            return f"No document {doc_id!r} in this case."
+            return (f"No document {doc_id!r} in this case. Use only the doc_ids listed in your context pack "
+                    "under 'Documents linked to this entity'; never guess file names.")
+        if page and not 1 <= page <= len(doc.pages):
+            return f"{doc_id} has {len(doc.pages)} page(s); pages are numbered from 1 (0 means the whole document)."
         text = doc.pages[page - 1] if page else doc.text
         run.log("expand", {"doc_id": doc_id, "page": page}, text, t)
         return text[:12000]
@@ -194,124 +279,144 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         Returns how this entity's results changed from the provisional first pass.
         """
         t = time.time()
-        if err := need("started"):
-            return err
-        if entity_id not in run.drafts:
-            return f"Unknown {entity}: {entity_id!r}."
-        if run.stage == "released":
-            return "Refused: this review is closed (the action was released). Load the case again for a new review."
-        try:
-            facts = json.loads(facts_json)
-        except json.JSONDecodeError as e:
-            return f"Rejected: facts_json is not valid JSON ({e})."
-        facts["vendor_id"] = entity_id
-        facts["source"] = "agent"
-        errors = run.plugin.validate_facts(run.case, entity_id, facts, run.graph)
-        if not errors:
-            # Run verify_findings' citation check now, on this entity's results, so anything verification would
-            # refuse is refused here, to the subagent that can fix it (a late refusal cost a respawn per round).
-            _, trial = run.plugin.compute(run.case, run.facts() | {entity_id: facts}, run.anomalies)
-            for inv in trial["invoices"]:
-                if inv["vendor_id"] == entity_id:
-                    errors += [f"{inv['invoice_no']}: {p}" for c in inv["citations"]
-                               if (p := check_citation(run.case, c)) is not None]
-            errors = list(dict.fromkeys(errors))[:15]
-        if errors:
-            out = "Rejected; nothing recorded:\n" + "\n".join(f"- {e}" for e in errors)
-            run.log("record_facts", {"entity_id": entity_id, "ok": False}, out, t)
+        with run.lock:
+            if err := need("started"):
+                return err
+            if entity_id not in run.drafts:
+                return f"Unknown {entity}: {entity_id!r}."
+            if run.stage == "released":
+                return "Refused: this review is closed (the action was released). Load the case again for a new review."
+            try:
+                facts = json.loads(facts_json)
+            except json.JSONDecodeError as e:
+                return f"Rejected: facts_json is not valid JSON ({e})."
+            entity_key = run.domain["graph"]["entity_key"]
+            facts[entity_key] = entity_id
+            facts["source"] = "agent"
+            errors = run.plugin.validate_facts(run.case, entity_id, facts, run.graph)
+            if not errors:
+                # Run verify_findings' citation check now, on this entity's results, so anything verification would
+                # refuse is refused here, to the subagent that can fix it (a late refusal cost a respawn per round).
+                _, trial = run.plugin.compute(run.case, run.facts() | {entity_id: facts}, run.anomalies)
+                for rec in plugin_records(run.plugin, trial):
+                    if plugin_record_entity(run.plugin, rec, run.domain) == entity_id:
+                        rid = plugin_record_id(run.plugin, rec, run.domain)
+                        errors += [f"{rid}: {p}" for c in plugin_record_citations(run.plugin, rec)
+                                   if (p := check_citation(run.case, c)) is not None]
+                errors = list(dict.fromkeys(errors))[:15]
+            if errors:
+                out = "Rejected; nothing recorded:\n" + "\n".join(f"- {e}" for e in errors)
+                run.log("record_facts", {"entity_id": entity_id, "ok": False}, out, t)
+                return out
+            run.recorded[entity_id] = facts
+            if run.stage in ("computed", "verified"):
+                run.stage, run.hash = "started", None          # new facts invalidate earlier results
+            run.checkpoint()
+            _, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
+            now = run.plugin.statuses(result)
+            own = [plugin_record_id(run.plugin, rec, run.domain) for rec in plugin_records(run.plugin, result)
+                   if plugin_record_entity(run.plugin, rec, run.domain) == entity_id]
+            changes = [f"{k}: {run.provisional.get(k)} → {now[k]}" for k in own if run.provisional.get(k) != now[k]]
+            out = _dump({"recorded": entity_id, "changes_from_first_pass": changes or "none"})
+            run.log("record_facts", {"entity_id": entity_id, "ok": True}, out, t)
             return out
-        run.recorded[entity_id] = facts
-        if run.stage in ("computed", "verified"):
-            run.stage, run.hash = "started", None          # new facts invalidate earlier results
-        _, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
-        now = run.plugin.statuses(result)
-        own = [r["invoice_no"] for r in result["invoices"] if r["vendor_id"] == entity_id]
-        changes = [f"{k}: {run.provisional.get(k)} → {now[k]}" for k in own if run.provisional.get(k) != now[k]]
-        out = _dump({"recorded": entity_id, "changes_from_first_pass": changes or "none"})
-        run.log("record_facts", {"entity_id": entity_id, "ok": True}, out, t)
-        return out
 
     @server.tool(annotations=READ_ONLY)
     def compute_review() -> str:
         """Apply the domain's rules (deterministic code, never the model) to all entities. Lists any
         flagged entity whose facts were not recorded yet."""
         t = time.time()
-        if err := need("started"):
-            return err
-        summary, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
-        pending = [e for e in run.flagged() if e not in run.recorded]
-        run.stage = "computed"
-        out = _dump({"result": summary, "flagged_not_yet_recorded": pending,
-                     "next": "verify_findings" if not pending else
-                     "start one subagent per pending entity, all at once, then call compute_review again"})
-        run.log("compute_review", {}, out, t)
-        return out
+        with run.lock:
+            if err := need("started"):
+                return err
+            summary, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
+            pending = [e for e in run.flagged() if e not in run.recorded]
+            run.stage = "computed"
+            run.checkpoint()
+            out = _dump({"result": summary, "flagged_not_yet_recorded": pending,
+                         "next": "verify_findings" if not pending else
+                         "start one subagent per pending entity, all at once, then call compute_review again"})
+            run.log("compute_review", {}, out, t)
+            return out
 
     @server.tool(annotations=READ_ONLY)
     def verify_findings() -> str:
         """Independent checks before any action: every flagged entity reviewed, every citation grounded.
         Writes result.json and returns the findings hash plus the proposed action for approval."""
         t = time.time()
-        if err := need("computed"):
-            return err
-        problems = [f"{e}: flagged but no facts recorded" for e in run.flagged() if e not in run.recorded]
-        _, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
-        for inv in result["invoices"]:
-            for c in inv["citations"]:
-                if (p := check_citation(run.case, c)) is not None:
-                    problems.append(f"{inv['invoice_no']}: {p}")
-        if problems:
-            out = "Verification failed; no action is possible:\n" + "\n".join(f"- {p}" for p in problems[:30])
-            run.log("verify_findings", {"ok": False, "problems": problems[:10]}, out, t)
+        with run.lock:
+            if err := need("computed"):
+                return err
+            problems = [f"{e}: flagged but no facts recorded" for e in run.flagged() if e not in run.recorded]
+            _, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
+            records = plugin_records(run.plugin, result)
+            for rec in records:
+                rid = plugin_record_id(run.plugin, rec, run.domain)
+                for c in plugin_record_citations(run.plugin, rec):
+                    if (p := check_citation(run.case, c)) is not None:
+                        problems.append(f"{rid}: {p}")
+            if problems:
+                out = "Verification failed; no action is possible:\n" + "\n".join(f"- {p}" for p in problems[:30])
+                run.log("verify_findings", {"ok": False, "problems": problems[:10]}, out, t)
+                return out
+            (run.run_dir / "result.json").write_text(_dump(result))
+            (run.run_dir / "facts.json").write_text(_dump(run.facts()))
+            now = run.plugin.statuses(result)
+            changed = [
+                plugin_changed_view(run.plugin, rec, run.provisional.get(rid))
+                for rec in records
+                if run.provisional.get(rid := plugin_record_id(run.plugin, rec, run.domain)) != now.get(rid)
+            ]
+            run.batch = run.plugin.action_batch(result)
+            run.hash = findings_hash({"result": result, "batch": run.batch})
+            run.stage = "verified"
+            run.checkpoint()
+            (run.run_dir / "changed.json").write_text(_dump(changed))
+            (run.run_dir / "batch.json").write_text(_dump(run.batch))
+            batch_extras = plugin_batch_extras(run.batch)
+            batch_view = {"items": len(run.batch["items"]), "total": run.batch["total"],
+                          "first_items": run.batch["items"][:10], **batch_extras}
+            card = (run.plugin.evidence_card(result, changed, run.batch)
+                    if hasattr(run.plugin, "evidence_card") else None)
+            out = _dump({"verified": True, "findings_hash": run.hash, "evidence_card": card,
+                         **plugin_verify_extras(run.plugin, result),
+                         "changed_after_investigation": changed[:20],
+                         "changed_count": len(changed),
+                         "warnings": result.get("warnings", [])[:10],
+                         "proposed_action": batch_view, "result_file": str(run.run_dir / "result.json"),
+                         "full_lists": [str(run.run_dir / "changed.json"), str(run.run_dir / "batch.json")],
+                         "note": "Quote dates and amounts exactly as given here; do not recompute or restate them."})
+            run.log("verify_findings", {"ok": True}, out, t)
             return out
-        (run.run_dir / "result.json").write_text(_dump(result))
-        (run.run_dir / "facts.json").write_text(_dump(run.facts()))
-        now = run.plugin.statuses(result)
-        keys = ("invoice_no", "vendor_id", "status", "reason", "acceptance_date", "due_date", "disallowed_amount")
-        changed = [{k: inv.get(k) for k in keys} | {"was": run.provisional.get(inv["invoice_no"])}
-                   for inv in result["invoices"] if run.provisional.get(inv["invoice_no"]) != now[inv["invoice_no"]]]
-        run.batch = run.plugin.action_batch(result)
-        run.hash = findings_hash({"result": result, "batch": run.batch})
-        run.stage = "verified"
-        (run.run_dir / "changed.json").write_text(_dump(changed))
-        (run.run_dir / "batch.json").write_text(_dump(run.batch))
-        batch_view = {"items": len(run.batch["items"]), "total": run.batch["total"],
-                      "first_items": run.batch["items"][:10],
-                      **({"tax_audit_schedule": run.batch["tax_audit_schedule"]}
-                         if "tax_audit_schedule" in run.batch else {})}
-        card = run.plugin.evidence_card(result, changed, run.batch) if hasattr(run.plugin, "evidence_card") else None
-        out = _dump({"verified": True, "findings_hash": run.hash, "evidence_card": card,
-                     "disallowed_total": result["disallowed_total"], "tax_effect": result["tax_effect"],
-                     "changed_after_investigation": changed[:20],
-                     "changed_count": len(changed),
-                     "warnings": result.get("warnings", [])[:10],
-                     "proposed_action": batch_view, "result_file": str(run.run_dir / "result.json"),
-                     "full_lists": [str(run.run_dir / "changed.json"), str(run.run_dir / "batch.json")],
-                     "note": "Quote dates and amounts exactly as given here; do not recompute or restate them."})
-        run.log("verify_findings", {"ok": True}, out, t)
-        return out
 
     @server.tool(annotations=ToolAnnotations(destructiveHint=True))
     def release_payment_batch(findings_hash: str) -> str:
         """Release the proposed payment batch (mock). Requires the hash from verify_findings and a
         human's approval in TrueForge. Refuses if the findings changed since verification."""
         t = time.time()
-        if err := need("verified"):
-            return err
-        if findings_hash != run.hash:
-            return "Refused: the findings hash does not match the latest verification. Call verify_findings again."
-        entry = ActionLedger(run.run_dir).record("release_payment_batch", {"hash": run.hash, **run.batch})
-        run.stage = "released"
-        out = _dump({"released": True, "items": len(run.batch["items"]), "total": run.batch["total"],
-                     **({"tax_audit_schedule": run.batch["tax_audit_schedule"]}
-                        if "tax_audit_schedule" in run.batch else {}),
-                     "ledger": str(run.run_dir / "actions.jsonl"), "at": entry["at"]})
-        run.log("release_payment_batch", {"hash": findings_hash}, out, t)
-        return out
+        with run.lock:
+            if err := need("verified"):
+                return err
+            if findings_hash != run.hash:
+                return "Refused: the findings hash does not match the latest verification. Call verify_findings again."
+            entry = ActionLedger(run.run_dir).record("release_payment_batch", {"hash": run.hash, **run.batch})
+            run.stage = "released"
+            run.checkpoint()
+            out = _dump({"released": True, "items": len(run.batch["items"]), "total": run.batch["total"],
+                         **plugin_batch_extras(run.batch),
+                         "ledger": str(run.run_dir / "actions.jsonl"), "at": entry["at"]})
+            run.log("release_payment_batch", {"hash": findings_hash}, out, t)
+            return out
+
+    def restore_run(run_dir: str | Path) -> dict:
+        """Restore a review after server restart from its saved checkpoint.json."""
+        return run.restore(Path(run_dir), cases_root)
 
     from harness import app_api
     app_api.register(server, run, cases_root)   # REST routes for the web app (same process, same active case)
     server.open_case = open_case          # for tests and in-process callers
+    server.restore_run = restore_run      # crash-recovery helper
+    server.run_state = run                # inspectable state handle for tests and health telemetry
     return server
 
 
