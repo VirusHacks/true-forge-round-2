@@ -1,0 +1,282 @@
+"""REST routes for client workspaces, served with the rest of the app API.
+
+  GET   /api/clients                          every client: name, intake address, latest headline
+  POST  /api/clients                          {"name", "gstin", "allowed_senders": [], "recipients": []}
+  GET   /api/clients/{cid}                    settings, intake address, latest check, ingests, documents, outbox
+  PATCH /api/clients/{cid}                    settings (name, gstin, tax_rate, intake, alerts, tally)
+  POST  /api/clients/{cid}/upload             multipart "file" (one or more): .eml, .pdf, .csv or Tally .xml
+  POST  /api/clients/{cid}/ingests/{iid}/accept   take in an email that was held for its sender
+  POST  /api/clients/{cid}/check              run the daily check now
+  POST  /api/clients/{cid}/notify             {"kind": "alerts" | "weekly"}: send now
+  POST  /api/clients/{cid}/tally/sync         read the client's Tally now (read-only)
+  POST  /api/clients/{cid}/suppliers/{vid}    {"msme_flag": "N"|"Y"|"", "why"}: a decision kept across syncs
+  GET   /api/clients/{cid}/doc?path=...       a document or email of the client's living case
+  POST  /api/intake/email/{token}             an inbound-email service posts one raw email (secret link)
+  GET   /api/clients/{cid}/outbox/{name}      one email that was sent (or kept), as text and HTML
+  POST  /api/clients/{cid}/review             {"tax_year_end": "2027-03-31"}: freeze a copy and load it for the year-end
+                                              review (then Start review in the app, as for any case)
+
+Workspace work is file and PDF work, so every route runs it off the event loop.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import email
+import email.policy
+import hmac
+import os
+import re
+from datetime import date
+from pathlib import Path
+
+from starlette.requests import Request
+from starlette.responses import FileResponse, JSONResponse
+
+from harness.workspace import check, connectors, intake, mailbox, mailer, notify, store
+
+MAX_UPLOAD = 30 * 1024 * 1024
+NAME = re.compile(r"^[A-Za-z0-9._~-]+$")
+
+
+def _client(cid: str) -> store.Workspace:
+    return store.get(cid)
+
+
+def _detail(ws: store.Workspace) -> dict:
+    s = ws.settings
+    reviews = sorted((p.parent.name for p in (ws.root / "reviews").glob("*/case")), reverse=True) \
+        if (ws.root / "reviews").is_dir() else []
+    held = {i["accepts"] for i in ws.ingests(5000) if i.get("accepts")}
+    ingests = [{**i, "accepted": i["id"] in held} for i in ws.ingests(100)]
+    today = store.today()
+    years: dict[str, int] = {}
+    for r in ws.table("ledger.csv"):
+        if r.get("type") == "INVOICE" and r.get("date"):
+            try:
+                end = store.tax_year_of(date.fromisoformat(r["date"]))[1]
+            except ValueError:
+                continue
+            if end < today:
+                years[end.isoformat()] = years.get(end.isoformat(), 0) + 1
+    review_years = [{"end": e, "label": f"FY {int(e[:4]) - 1}-{e[2:4]}", "invoices": n}
+                    for e, n in sorted(years.items(), reverse=True)]
+    return {"id": ws.id, "settings": s, "intake_address": store.intake_address(ws.id), "review_years": review_years,
+            "mailbox": bool(store.intake_address(ws.id)), "smtp": mailer.smtp_configured(),
+            "status": ws.status(), "ingests": ingests, "documents": ws.documents(), "outbox": mailer.outbox(ws, 30),
+            "reviews": reviews, "today": today.isoformat()}
+
+
+def _error(e: Exception, code: int = 400) -> JSONResponse:
+    return JSONResponse({"error": str(e).strip("'\"")}, status_code=code)
+
+
+def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer and the harness Run
+    root = cases_root.resolve()
+
+    @server.custom_route("/api/intake/email/{token}", methods=["POST"])
+    async def inbound_email(request: Request):
+        """An inbound-email service (CloudMailin, SendGrid Inbound Parse, Mailgun) posting one email. The secret is in
+        the path (INTAKE_WEBHOOK_TOKEN); the email goes to its client by the address's +tag or, failing that, by the
+        one client that allows its sender. Accepts the raw message as the body (message/rfc822), or as the form field
+        "message" (CloudMailin's Raw format) or "email" (SendGrid's raw mode)."""
+        expected = os.environ.get("INTAKE_WEBHOOK_TOKEN", "")
+        if not expected or not hmac.compare_digest(request.path_params["token"], expected):
+            return JSONResponse({"error": "unknown intake link"}, status_code=403)
+        raw: bytes | None = None
+        ctype = request.headers.get("content-type", "")
+        if ctype.startswith(("multipart/form-data", "application/x-www-form-urlencoded")):
+            form = await request.form(max_part_size=intake.MAX_EMAIL)
+            for field in ("message", "email"):
+                value = form.get(field)
+                if value is not None:
+                    raw = await value.read() if hasattr(value, "read") else str(value).encode()
+                    break
+        else:
+            raw = await request.body()
+        if not raw or len(raw) > intake.MAX_EMAIL:
+            return JSONResponse({"error": "no email in the request (send the raw message)"}, status_code=422)
+        out = await asyncio.to_thread(mailbox.take_in, raw)
+        if out.get("routed") and not out.get("duplicate"):
+            await asyncio.to_thread(check.run_check, store.get(out["client"]))
+        elif not out.get("routed"):
+            await asyncio.to_thread(mailbox.unrouted, None, out["reason"], raw)
+        return JSONResponse(out)                 # 200 either way: an unknown client is logged, not bounced
+
+    @server.custom_route("/api/clients", methods=["GET", "POST"])
+    async def clients(request: Request):
+        if request.method == "GET":
+            return JSONResponse(await asyncio.to_thread(lambda: [w.summary() for w in store.all_workspaces()]))
+        body = await request.json()
+
+        def make() -> dict:
+            ws = store.create(str(body.get("name", "")), gstin=body.get("gstin") or "",
+                              intake={"allowed_senders": [s.strip() for s in body.get("allowed_senders") or []
+                                                          if s.strip()]},
+                              alerts={"recipients": [r.strip() for r in body.get("recipients") or [] if r.strip()]})
+            check.run_check(ws)
+            return _detail(ws)
+        try:
+            return JSONResponse(await asyncio.to_thread(make))
+        except ValueError as e:
+            return _error(e)
+
+    @server.custom_route("/api/clients/{cid}", methods=["GET", "PATCH"])
+    async def client(request: Request):
+        try:
+            ws = _client(request.path_params["cid"])
+        except KeyError as e:
+            return _error(e, 404)
+        if request.method == "PATCH":
+            body = await request.json()
+            try:
+                await asyncio.to_thread(ws.save_settings, body)
+                await asyncio.to_thread(check.run_check, ws)
+            except ValueError as e:
+                return _error(e)
+        return JSONResponse(await asyncio.to_thread(_detail, ws))
+
+    @server.custom_route("/api/clients/{cid}/upload", methods=["POST"])
+    async def upload(request: Request):
+        try:
+            ws = _client(request.path_params["cid"])
+        except KeyError as e:
+            return _error(e, 404)
+        form = await request.form()
+        files = [f for f in form.getlist("file") if hasattr(f, "read")]
+        if not files:
+            return _error(ValueError("send one or more files as the multipart field 'file'"))
+        payload = []
+        for f in files:
+            data = await f.read()
+            if len(data) > MAX_UPLOAD:
+                return _error(ValueError(f"{f.filename} is larger than {MAX_UPLOAD // 2**20} MB"))
+            payload.append((f.filename or "upload", data))
+
+        def take() -> dict:
+            records = [intake.ingest_file(ws, name, data) for name, data in payload]
+            status = check.run_check(ws)
+            return {"ingests": records, "status": status}
+        return JSONResponse(await asyncio.to_thread(take))
+
+    @server.custom_route("/api/clients/{cid}/ingests/{iid}/accept", methods=["POST"])
+    async def accept(request: Request):
+        try:
+            ws = _client(request.path_params["cid"])
+            rec = await asyncio.to_thread(intake.accept_held, ws, request.path_params["iid"])
+            await asyncio.to_thread(check.run_check, ws)
+        except KeyError as e:
+            return _error(e, 404)
+        return JSONResponse(rec)
+
+    @server.custom_route("/api/clients/{cid}/check", methods=["POST"])
+    async def check_now(request: Request):
+        try:
+            ws = _client(request.path_params["cid"])
+            return JSONResponse(await asyncio.to_thread(check.run_check, ws))
+        except KeyError as e:
+            return _error(e, 404)
+
+    @server.custom_route("/api/clients/{cid}/notify", methods=["POST"])
+    async def notify_now(request: Request):
+        kind = str((await request.json()).get("kind", "weekly"))
+        if kind not in ("alerts", "weekly"):
+            return _error(ValueError("kind must be 'alerts' or 'weekly'"))
+        try:
+            ws = _client(request.path_params["cid"])
+        except KeyError as e:
+            return _error(e, 404)
+
+        def send() -> list[dict]:
+            status = ws.status() or check.run_check(ws)
+            return notify.run_notifications(ws, status, force=kind)
+        return JSONResponse({"sent": await asyncio.to_thread(send)})
+
+    @server.custom_route("/api/clients/{cid}/tally/sync", methods=["POST"])
+    async def tally_sync(request: Request):
+        try:
+            ws = _client(request.path_params["cid"])
+        except KeyError as e:
+            return _error(e, 404)
+        if not ws.settings["tally"].get("enabled"):
+            return _error(ValueError("turn on the Tally connection in this client's settings first"))
+
+        def sync() -> dict:
+            rec = connectors.tally_sync(ws)
+            if rec["status"] != "failed":
+                check.run_check(ws)
+            return rec
+        return JSONResponse(await asyncio.to_thread(sync))
+
+    @server.custom_route("/api/clients/{cid}/suppliers/{vid}", methods=["POST"])
+    async def supplier(request: Request):
+        """{"msme_flag": "N", "why": "..."}: a person's decision about one supplier, kept across syncs."""
+        body = await request.json()
+        try:
+            ws = _client(request.path_params["cid"])
+            flag = str(body.get("msme_flag", ""))
+            vid = request.path_params["vid"]
+            name = next((r["vendor_name"] for r in ws.table("vendor_master.csv") if r["vendor_id"] == vid), vid)
+            said = {"N": "marked not MSME", "Y": "marked MSME", "": "MSME status cleared"}.get(flag, f"set to {flag}")
+            rec = await asyncio.to_thread(ws.set_override, "vendor_master.csv", vid, "msme_flag", flag,
+                                          str(body.get("why", ""))[:300], f"{name} {said} by a person in the app")
+            await asyncio.to_thread(check.run_check, ws)
+        except KeyError as e:
+            return _error(e, 404)
+        except ValueError as e:
+            return _error(e)
+        return JSONResponse(rec)
+
+    @server.custom_route("/api/clients/{cid}/doc", methods=["GET"])
+    async def doc(request: Request):
+        try:
+            ws = _client(request.path_params["cid"])
+        except KeyError as e:
+            return _error(e, 404)
+        base = ws.live.resolve()
+        target = (base / request.query_params.get("path", "")).resolve()
+        if base not in target.parents or not target.is_file():
+            return _error(ValueError("not a document of this client"), 404)
+        media = "application/pdf" if target.suffix == ".pdf" else "text/plain; charset=utf-8"
+        return FileResponse(target, media_type=media)
+
+    @server.custom_route("/api/clients/{cid}/outbox/{name}", methods=["GET"])
+    async def outbox_message(request: Request):
+        name = request.path_params["name"]
+        try:
+            ws = _client(request.path_params["cid"])
+        except KeyError as e:
+            return _error(e, 404)
+        path = ws.root / "outbox" / f"{name}.eml"
+        if not NAME.match(name) or not path.is_file():
+            return _error(ValueError("no such email"), 404)
+        msg = email.message_from_bytes(path.read_bytes(), policy=email.policy.default)
+        text = msg.get_body(("plain",))
+        rich = msg.get_body(("html",))
+        return JSONResponse({"subject": str(msg["Subject"]), "to": str(msg["To"]), "date": str(msg["Date"]),
+                             "text": text.get_content() if text else "", "html": rich.get_content() if rich else ""})
+
+    @server.custom_route("/api/clients/{cid}/review", methods=["POST"])
+    async def review(request: Request):
+        body = await request.json()
+        try:
+            ws = _client(request.path_params["cid"])
+            end = date.fromisoformat(str(body.get("tax_year_end") or ""))
+            if (end.month, end.day) != (3, 31):
+                raise ValueError("the tax year ends on 31 March")
+        except KeyError as e:
+            return _error(e, 404)
+        except ValueError as e:
+            return _error(ValueError(f"tax_year_end: {e}"))
+        if run.busy() and not body.get("force"):
+            return JSONResponse({"error": f"A review of {run.active_case} is in progress (stage {run.stage}).",
+                                 "busy": True}, status_code=409)
+        try:
+            case_dir = await asyncio.to_thread(ws.snapshot_for_review, root, end)
+        except ValueError as e:
+            return _error(e)
+        rel = str(case_dir.relative_to(root))
+        run.reset()
+        run.session = None
+        run.active_case = rel
+        return JSONResponse({"case": rel})

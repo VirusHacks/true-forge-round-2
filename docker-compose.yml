@@ -16,7 +16,15 @@ services:
     environment:
       MCP_TOKEN: "${MCP_TOKEN:?set MCP_TOKEN in .env}"
       TRUEFORGE_BASE_URL: http://trueforge:8790        # the app's Start review opens sessions here
-    volumes: [uploads:/app/cases/uploads, runs:/app/runs]
+      INTAKE_ADDRESS: "${INTAKE_ADDRESS:-}"             # each client's address is shown in the app
+    volumes: [uploads:/app/cases/uploads, runs:/app/runs, workspaces:/app/cases/workspaces]
+
+  watch:       # the year-round loop (docs/CLIENTS.md): intake mailbox, Tally sync, daily check, alert emails
+    build: { context: ., dockerfile: deploy/harness.Dockerfile }
+    command: ["python", "-m", "harness.workspace.daemon"]
+    env_file: .env                                      # INTAKE_ADDRESS, IMAP_*, SMTP_*, APP_URL (all optional)
+    volumes: [workspaces:/app/cases/workspaces]
+    depends_on: [harness]
 
   web:
     build:
@@ -37,4 +45,4 @@ services:
     command: ["python", "-m", "agent.setup_trueforge"]
     depends_on: [trueforge, harness]
 
-volumes: { trueforge-data: {}, uploads: {}, runs: {} }
+volumes: { trueforge-data: {}, uploads: {}, runs: {}, workspaces: {} }

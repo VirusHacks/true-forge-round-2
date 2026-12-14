@@ -6,16 +6,31 @@
 import argparse
 import importlib
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
 
 from harness.graph.store import EvidenceGraph
-from harness.ingest.reader import load_case
+from harness.ingest.reader import CaseData, load_case
 from harness.ingest.validate import ingest_case
 
 
-def first_pass(case_dir: Path, domain_path: Path) -> tuple[dict, dict, dict]:
+@dataclass
+class FirstPass:
+    """Everything the deterministic first pass knows about a case, with no model call."""
+    domain: dict
+    case: CaseData
+    problems: list            # validation problems (row-level ones become holds)
+    drafts: dict              # entity -> {"facts", "flags"}
+    result: dict              # the rules' result on the drafted facts
+
+    @property
+    def flags(self) -> dict[str, list[str]]:
+        return {e: [f.split(":")[0] for f in d["flags"]] for e, d in self.drafts.items() if d["flags"]}
+
+
+def evaluate(case_dir: Path, domain_path: Path) -> FirstPass:
     domain = yaml.safe_load(domain_path.read_text())
     plugin = importlib.import_module(domain["plugin"])
     case, problems, _ = ingest_case(case_dir, domain)       # the same reading and row holds as the live harness
@@ -28,8 +43,12 @@ def first_pass(case_dir: Path, domain_path: Path) -> tuple[dict, dict, dict]:
     key = domain["graph"]["entity_key"]
     drafts = {r[key]: plugin.draft(graph, r[key]) for r in case.table(domain["graph"]["entity_table"])}
     _, result = plugin.compute(case, {e: d["facts"] for e, d in drafts.items()}, anomalies)
-    flags = {e: [f.split(":")[0] for f in d["flags"]] for e, d in drafts.items() if d["flags"]}
-    return domain, result, flags
+    return FirstPass(domain, case, problems, drafts, result)
+
+
+def first_pass(case_dir: Path, domain_path: Path) -> tuple[dict, dict, dict]:
+    fp = evaluate(case_dir, domain_path)
+    return fp.domain, fp.result, fp.flags
 
 
 def main() -> None:

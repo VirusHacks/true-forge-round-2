@@ -8,6 +8,7 @@ COPY harness harness
 COPY domains domains
 COPY agent agent
 COPY skills skills
+COPY config config
 COPY cases cases
 EXPOSE 8765
 ENV PATH=/app/.venv/bin:$PATH

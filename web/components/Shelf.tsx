@@ -10,6 +10,7 @@ const GROUPS: [string, string][] = [
   ["hard", "Hard case"],
   ["hard-2", "Held-out case (written outside our generator)"],
   ["uploads", "Uploaded"],
+  ["workspaces", "Client year-end reviews"],
 ];
 
 export default function Shelf({ onLoaded }: { onLoaded: (c: CaseInfo) => void }) {

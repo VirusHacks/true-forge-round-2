@@ -1,4 +1,4 @@
-.PHONY: setup test lint samples base case score mcp register run trueforge web up demo-check bench-smoke bench-regression bench-release bench-models report testset configure rehearse router calibrate
+.PHONY: setup test lint samples base case score mcp register run trueforge web up demo-check bench-smoke bench-regression bench-release bench-models report testset configure rehearse router calibrate watch demo-client fake-tally
 
 setup:   ## install dependencies (Python into .venv, the web app's node_modules)
 	uv sync --all-extras && cd web && npm install --silent
@@ -41,6 +41,15 @@ run:      ## run the agent headlessly on a case, e.g. make run CASE=samples/G2/c
 trueforge: ## start TrueForge 0.189.0 locally on :8790
 	OUTBOUND_URL_ALLOWED_HOSTS='["localhost","127.0.0.1"]' MODEL_HTTP_MAX_RETRIES=6 MODEL_HTTP_BODY_TIMEOUT_MS=900000 \
 	MODEL_HTTP_HEADERS_TIMEOUT_MS=900000 npx -y @truefoundry/trueforge@0.189.0
+
+watch:    ## the year-round loop: intake mailbox, Tally sync, daily check, alert and weekly emails (reads .env)
+	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m harness.workspace.daemon
+
+demo-client: ## a demo client dated around today, its Tally export and three emails (FILL=1 takes them all in)
+	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m domains.msme_43bh.generator.client_demo --reset $(if $(FILL),--fill,)
+
+fake-tally: ## a stand-in TallyPrime on :9000 serving the demo client's books (Export requests only)
+	uv run python -m harness.workspace.fake_tally --dir examples/client-demo/tally --port 9000
 
 web:      ## start MSME Close Desk on :3000
 	cd web && npm install && npm run dev

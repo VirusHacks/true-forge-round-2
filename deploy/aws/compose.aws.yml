@@ -1,0 +1,39 @@
+# AWS overrides (deploy/aws/README.md): use with
+#   docker compose -f docker-compose.yml -f deploy/aws/compose.aws.yml up -d --build
+# Only Caddy is published (80/443); everything else talks inside the compose network.
+services:
+  trueforge:
+    ports: !reset []
+    restart: unless-stopped
+
+  harness:
+    env_file: .env                     # SMTP_*, INTAKE_*, APP_URL: the app's "send now" and the inbound-email link
+    restart: unless-stopped
+    volumes: [uploads:/app/cases/uploads, runs:/app/runs, workspaces:/app/cases/workspaces,
+              ./examples:/app/examples:ro]
+
+  web:
+    ports: !reset []
+    build:
+      args: { NEXT_PUBLIC_TRUEFORGE_URL: "https://${TF_HOST}" }
+    restart: unless-stopped
+
+  watch:
+    restart: unless-stopped
+
+  fake-tally:                          # the demo client's stand-in TallyPrime (Export requests only)
+    build: { context: ., dockerfile: deploy/harness.Dockerfile }
+    command: ["python", "-m", "harness.workspace.fake_tally", "--dir", "examples/client-demo/tally", "--port", "9000",
+              "--host", "0.0.0.0"]
+    volumes: [./examples:/app/examples:ro]
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    env_file: .env                     # APP_HOST, TF_HOST, BASE_HOST, BASIC_AUTH_*, GATE_SECRET, ACME_EMAIL
+    volumes: [./deploy/aws/Caddyfile:/etc/caddy/Caddyfile:ro, caddy-data:/data, caddy-config:/config]
+    depends_on: [web, trueforge, harness]
+    restart: unless-stopped
+
+volumes: { caddy-data: {}, caddy-config: {} }
