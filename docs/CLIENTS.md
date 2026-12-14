@@ -30,6 +30,21 @@ The client sees, and is emailed:
 At year end, **Review FY …** freezes a copy of the file for that tax year and loads it into the normal review: the agent
 investigates in a TrueForge session and a person approves the payment batch and the MSME-1 filing, as before.
 
+### One company or many
+
+**Many.** Each company is a separate client with its own file, settings, deliveries, alerts and year-end
+snapshots: **Clients → Add a client** (name, GSTIN, who may send documents, who gets the alerts). It fits two users:
+
+- **a CA firm**, the main target: one site, one client per company it audits;
+- **a company's own finance team**: one client, itself.
+
+What is shared today:
+- **One sign-in.** Everyone with the team password sees every client. That suits one firm's staff, not separate
+  companies on one site; per-company logins are the next step (section 5).
+- **One inbound email address.** Each email goes to the client that lists its sender. A sender listed by two clients
+  can't be placed and is set aside, not guessed; each client's own staff should forward from their own addresses.
+- **The TrueForge review runs one year-end review at a time.** The year-round checks run for every client.
+
 ## 2. Try it locally
 
 ```bash
@@ -67,7 +82,8 @@ All settings are environment variables (in `.env`, never committed):
 | Links in emails | `APP_URL` (default `http://localhost:3000`) | Where the app is reachable by the client |
 | Where files live | `HARNESS_WORKSPACES_DIR` (default `cases/workspaces`) | Must stay inside the cases folder for the year-end snapshot to load |
 
-Then run the year-round loop next to the harness:
+Then run the year-round loop next to the harness, as its own process, or inside the harness with
+`WORKSPACE_LOOP_SECONDS=300` (what the AWS deployment does):
 
 ```bash
 make watch                    # reads the mailbox, syncs Tally, checks each client, sends what is due
@@ -83,6 +99,28 @@ on the client's day (Monday by default). `python -m harness.workspace.daemon --o
 same office network, or through a tunnel. Then in the client's settings: turn on Tally, give the address and the company
 name as Tally shows it. A client who can't allow a connection can export the Day Book and the ledger list as XML from
 Tally and email or upload them; the same reader takes them in.
+
+### On the live deployment (AWS)
+
+The deployment ([deploy/aws/README.md](../deploy/aws/README.md)) is set up like this:
+
+- **Email out: Gmail.** Sent from the team's Gmail account with an app password (`smtp.gmail.com`, port 587). It is
+  free up to 500 messages a day.
+- **Email in: CloudMailin.** It gives one address (`xxxx@cloudmailin.net`) and posts every email it receives to the
+  harness's secret inbound link. Nobody's mailbox is read.
+
+To connect CloudMailin (once):
+
+1. In CloudMailin, create an inbound address. For *Where shall we send your email?* paste the inbound link from
+   `deploy/aws/ACCESS.local.md` (`https://<app>/api/intake/email/<secret>`), choose POST format **Raw**, then Next.
+2. CloudMailin shows the address it created. Put it in the server's settings as `INTAKE_ADDRESS` (the SSM parameter
+   `/closedesk/env`) and run `bash deploy/aws/redeploy.sh`, so each client's page shows where to forward.
+3. Add the people who forward documents to each client's *Who may send documents* (an address, or `@theirdomain`).
+4. Forward an email with a PDF to the CloudMailin address. Within seconds it appears under *Everything that came in*
+   on that client's page.
+
+If an email doesn't appear, CloudMailin's dashboard shows the delivery and the harness's answer. `routed: false`
+means no client lists the sender; a 403 means the link's secret is wrong.
 
 ## 4. How the pieces work
 
@@ -157,8 +195,11 @@ during the year, while a `year_end_review` still has to come after the year ends
 - **A purchase order number** is read from the voucher's order details when Tally has it. Without it, the rules
   cannot apply a signed PO's terms and use 15 days, the earliest date: safe for alerts, but the year-end review should
   link the PO.
-- No logins yet: the app API has no sign-in, so run it on a private network. Production needs users, roles (who may
-  accept an email, who may mark a supplier) and one workspace per client firm.
+- One shared sign-in: on AWS, CloudFront asks for one team password and everyone with it sees every client. The app
+  itself has no users yet. Production needs users, roles (who may accept an email, who may mark a supplier) and
+  separate access per client firm.
+- One inbound address for all clients, matched by sender: a sender that two clients both list is set aside, not
+  placed.
 - No OCR: scanned PDFs and photos are reported, not read.
 - One tax year per check (plus last year from April to October). A client's earlier years are reviewed through a
   snapshot.
