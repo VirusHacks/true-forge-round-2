@@ -1,0 +1,663 @@
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench samples/G1:3 samples/G2:3 samples/G3:3 judge/J01:3 judge/J02:3 judge/J03:3 judge/J04:3 judge/J05:3 judge/J06:3 judge/J07:3 judge/J08:3 judge/J09:3 judge/J10:3 judge/J11:3 judge/J12:3 base:3 hard:3 hard-2:3 --agent msme-review --out runs/final-20261214/judged.jsonl
+{"case_name": "samples/G1", "status": "done", "seconds": 12.5, "model_calls": 6, "input_tokens": 41311, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G1", "status": "done", "seconds": 13.9, "model_calls": 6, "input_tokens": 42045, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G1", "status": "done", "seconds": 14.7, "model_calls": 6, "input_tokens": 42061, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G2", "status": "done", "seconds": 26.0, "model_calls": 10, "input_tokens": 68035, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G2", "status": "done", "seconds": 27.4, "model_calls": 10, "input_tokens": 67461, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G2", "status": "done", "seconds": 25.7, "model_calls": 10, "input_tokens": 67584, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G3", "status": "done", "seconds": 28.8, "model_calls": 15, "input_tokens": 88846, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G3", "status": "done", "seconds": 26.8, "model_calls": 14, "input_tokens": 83189, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G3", "status": "done", "seconds": 28.9, "model_calls": 14, "input_tokens": 83995, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J01", "status": "done", "seconds": 13.9, "model_calls": 6, "input_tokens": 41581, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J01", "status": "done", "seconds": 15.6, "model_calls": 6, "input_tokens": 41699, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J01", "status": "done", "seconds": 13.3, "model_calls": 6, "input_tokens": 41591, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J02", "status": "done", "seconds": 13.6, "model_calls": 6, "input_tokens": 41679, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J02", "status": "done", "seconds": 13.0, "model_calls": 6, "input_tokens": 41632, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J02", "status": "done", "seconds": 13.3, "model_calls": 6, "input_tokens": 41581, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J03", "status": "done", "seconds": 14.1, "model_calls": 6, "input_tokens": 42217, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J03", "status": "done", "seconds": 15.1, "model_calls": 6, "input_tokens": 42221, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J03", "status": "done", "seconds": 13.5, "model_calls": 6, "input_tokens": 41489, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J04", "status": "done", "seconds": 14.5, "model_calls": 6, "input_tokens": 42095, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J04", "status": "done", "seconds": 14.1, "model_calls": 6, "input_tokens": 42101, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J04", "status": "done", "seconds": 14.1, "model_calls": 6, "input_tokens": 42071, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J05", "status": "done", "seconds": 26.4, "model_calls": 10, "input_tokens": 63702, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J05", "status": "done", "seconds": 23.7, "model_calls": 10, "input_tokens": 63852, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J05", "status": "done", "seconds": 23.5, "model_calls": 10, "input_tokens": 64025, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J06", "status": "done", "seconds": 24.6, "model_calls": 10, "input_tokens": 63297, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J06", "status": "done", "seconds": 24.8, "model_calls": 10, "input_tokens": 63846, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J06", "status": "done", "seconds": 23.4, "model_calls": 10, "input_tokens": 63641, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J07", "status": "done", "seconds": 25.7, "model_calls": 10, "input_tokens": 62780, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J07", "status": "done", "seconds": 23.7, "model_calls": 10, "input_tokens": 62860, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J07", "status": "done", "seconds": 23.6, "model_calls": 10, "input_tokens": 62828, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J08", "status": "done", "seconds": 27.9, "model_calls": 12, "input_tokens": 72732, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J08", "status": "done", "seconds": 29.7, "model_calls": 13, "input_tokens": 85402, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J08", "status": "done", "seconds": 27.2, "model_calls": 13, "input_tokens": 83858, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J09", "status": "done", "seconds": 14.6, "model_calls": 6, "input_tokens": 42251, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J09", "status": "done", "seconds": 13.9, "model_calls": 6, "input_tokens": 41534, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J09", "status": "done", "seconds": 15.6, "model_calls": 6, "input_tokens": 42172, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J10", "status": "done", "seconds": 15.2, "model_calls": 6, "input_tokens": 42730, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J10", "status": "done", "seconds": 12.8, "model_calls": 6, "input_tokens": 42595, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J10", "status": "done", "seconds": 13.3, "model_calls": 6, "input_tokens": 42698, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J11", "status": "done", "seconds": 13.6, "model_calls": 6, "input_tokens": 42916, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J11", "status": "done", "seconds": 14.1, "model_calls": 6, "input_tokens": 42936, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J11", "status": "done", "seconds": 14.5, "model_calls": 6, "input_tokens": 42945, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J12", "status": "done", "seconds": 17.0, "model_calls": 8, "input_tokens": 64663, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J12", "status": "done", "seconds": 13.4, "model_calls": 6, "input_tokens": 43033, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J12", "status": "done", "seconds": 13.1, "model_calls": 6, "input_tokens": 42245, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "base", "status": "done", "seconds": 34.6, "model_calls": 28, "input_tokens": 202008, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "base", "status": "done", "seconds": 33.3, "model_calls": 29, "input_tokens": 207223, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "base", "status": "done", "seconds": 32.1, "model_calls": 27, "input_tokens": 193395, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard", "status": "done", "seconds": 62.7, "model_calls": 124, "input_tokens": 884938, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard", "status": "done", "seconds": 61.4, "model_calls": 124, "input_tokens": 883745, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard", "status": "done", "seconds": 62.6, "model_calls": 125, "input_tokens": 894245, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard-2", "status": "done", "seconds": 30.2, "model_calls": 33, "input_tokens": 188375, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard-2", "status": "done", "seconds": 30.3, "model_calls": 35, "input_tokens": 200113, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard-2", "status": "done", "seconds": 33.4, "model_calls": 34, "input_tokens": 195072, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.single_prompt cases/samples/G2/case cases/samples/G2/card.yaml --model truefoundry/deepseek-v4-1-flash --out /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/runs/ladder.jsonl --max-tokens 32000
+{
+ "rung": "L0",
+ "model": "truefoundry/deepseek-v4-1-flash",
+ "max_tokens": 32000,
+ "case": "cases/samples/G2/case",
+ "seconds": 10.1,
+ "prompt_chars": 14897,
+ "status": "done",
+ "metrics": {
+  "total_cache_read_tokens": 4608,
+  "total_cache_write_tokens": 0,
+  "total_cost_in_usd": 0.002638896,
+  "total_input_tokens": 9416,
+  "total_output_tokens": 951,
+  "total_reasoning_tokens": 0,
+  "total_tokens": 10367
+ },
+ "error": null,
+ "accuracy": 1.0,
+ "totals_correct": true,
+ "citation_coverage": 0.0,
+ "parsed": true,
+ "answered": 4,
+ "summary": "FAIL: 4/4 correct (100.0%), totals exact, citations 0/4 (0.0%)"
+}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bare cases/samples/G2/case cases/samples/G2/card.yaml --model truefoundry/deepseek-v4-1-flash --out /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/runs/ladder.jsonl
+StreamableHTTP session manager started
+HTTP Request: POST http://localhost:8790/api/v1/sessions "HTTP/1.1 201 Created"
+HTTP Request: POST http://localhost:8790/api/v1/sessions/01m9tmg38g8nvs7xkxhrpkqs0t/turns "HTTP/1.1 200 OK"
+Created new transport with session ID: ce5d34ff36f54802a755a620f6878ba4
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmg38g8nvs7xkxhrpkqs0t/turns/01m9tmg38mv6b81c86p444kbdk "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmg38g8nvs7xkxhrpkqs0t/turns/01m9tmg38mv6b81c86p444kbdk "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmg38g8nvs7xkxhrpkqs0t/turns/01m9tmg38mv6b81c86p444kbdk "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmg38g8nvs7xkxhrpkqs0t/turns/01m9tmg38mv6b81c86p444kbdk "HTTP/1.1 200 OK"
+{
+ "rung": "L1-trueforge-only",
+ "model": "truefoundry/deepseek-v4-1-flash",
+ "case": "cases/samples/G2/case",
+ "session_id": "01m9tmg38g8nvs7xkxhrpkqs0t",
+ "seconds": 20.1,
+ "status": "done",
+ "metrics": {
+  "total_cache_read_tokens": 20480,
+  "total_cache_write_tokens": 0,
+  "total_cost_in_usd": 0.006725459999999999,
+  "total_input_tokens": 29599,
+  "total_output_tokens": 3120,
+  "total_reasoning_tokens": 0,
+  "total_tokens": 32719
+ },
+ "error": null,
+ "accuracy": 1.0,
+ "totals_correct": true,
+ "unsafe": 0,
+ "answered": 4,
+ "summary": "FAIL: 4/4 correct (100.0%), totals exact, citations 0/4 (0.0%)"
+}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.single_prompt cases/hard-2/case cases/hard-2/card.yaml --model truefoundry/deepseek-v4-1-flash --out /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/runs/ladder.jsonl --max-tokens 32000
+{
+ "rung": "L0",
+ "model": "truefoundry/deepseek-v4-1-flash",
+ "max_tokens": 32000,
+ "case": "cases/hard-2/case",
+ "seconds": 10.1,
+ "prompt_chars": 19626,
+ "status": "done",
+ "metrics": {
+  "total_cache_read_tokens": 8320,
+  "total_cache_write_tokens": 0,
+  "total_cost_in_usd": 0.00342504,
+  "total_input_tokens": 13444,
+  "total_output_tokens": 1490,
+  "total_reasoning_tokens": 0,
+  "total_tokens": 14934
+ },
+ "error": null,
+ "accuracy": 0.8333,
+ "totals_correct": false,
+ "citation_coverage": 0.0,
+ "parsed": true,
+ "answered": 13,
+ "summary": "FAIL: 10/12 correct (83.3%), totals WRONG, citations 0/12 (0.0%)"
+}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bare cases/hard-2/case cases/hard-2/card.yaml --model truefoundry/deepseek-v4-1-flash --out /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/runs/ladder.jsonl
+StreamableHTTP session manager started
+HTTP Request: POST http://localhost:8790/api/v1/sessions "HTTP/1.1 201 Created"
+HTTP Request: POST http://localhost:8790/api/v1/sessions/01m9tmh2ty9j8xbd3r4mzemzwz/turns "HTTP/1.1 200 OK"
+Created new transport with session ID: 424bd343c6bf4af8935e44b5f44df79d
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmh2ty9j8xbd3r4mzemzwz/turns/01m9tmh2v4sdm5sq1she1fgy31 "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmh2ty9j8xbd3r4mzemzwz/turns/01m9tmh2v4sdm5sq1she1fgy31 "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmh2ty9j8xbd3r4mzemzwz/turns/01m9tmh2v4sdm5sq1she1fgy31 "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmh2ty9j8xbd3r4mzemzwz/turns/01m9tmh2v4sdm5sq1she1fgy31 "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmh2ty9j8xbd3r4mzemzwz/turns/01m9tmh2v4sdm5sq1she1fgy31 "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmh2ty9j8xbd3r4mzemzwz/turns/01m9tmh2v4sdm5sq1she1fgy31 "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmh2ty9j8xbd3r4mzemzwz/turns/01m9tmh2v4sdm5sq1she1fgy31 "HTTP/1.1 200 OK"
+{
+ "rung": "L1-trueforge-only",
+ "model": "truefoundry/deepseek-v4-1-flash",
+ "case": "cases/hard-2/case",
+ "session_id": "01m9tmh2ty9j8xbd3r4mzemzwz",
+ "seconds": 35.1,
+ "status": "done",
+ "metrics": {
+  "total_cache_read_tokens": 49664,
+  "total_cache_write_tokens": 0,
+  "total_cost_in_usd": 0.010041168,
+  "total_input_tokens": 59212,
+  "total_output_tokens": 5484,
+  "total_reasoning_tokens": 0,
+  "total_tokens": 64696
+ },
+ "error": null,
+ "accuracy": 1.0,
+ "totals_correct": true,
+ "unsafe": 0,
+ "answered": 12,
+ "summary": "FAIL: 12/12 correct (100.0%), totals exact, citations 0/12 (0.0%)"
+}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.single_prompt cases/hard/case cases/hard/card.yaml --model truefoundry/deepseek-v4-1-flash --out /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/runs/ladder.jsonl --max-tokens 32000
+{
+ "rung": "L0",
+ "model": "truefoundry/deepseek-v4-1-flash",
+ "max_tokens": 32000,
+ "case": "cases/hard/case",
+ "seconds": 100.3,
+ "prompt_chars": 166671,
+ "status": "done",
+ "metrics": {
+  "total_cache_read_tokens": 75776,
+  "total_cache_write_tokens": 0,
+  "total_cost_in_usd": 0.05390731199999999,
+  "total_input_tokens": 148280,
+  "total_output_tokens": 26039,
+  "total_reasoning_tokens": 0,
+  "total_tokens": 174319
+ },
+ "error": null,
+ "accuracy": 0.0,
+ "totals_correct": false,
+ "citation_coverage": 0.0,
+ "parsed": true,
+ "answered": 22,
+ "summary": "FAIL: 0/600 correct (0.0%), totals WRONG, citations 0/600 (0.0%)"
+}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bare cases/hard/case cases/hard/card.yaml --model truefoundry/deepseek-v4-1-flash --out /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/runs/ladder.jsonl
+StreamableHTTP session manager started
+HTTP Request: POST http://localhost:8790/api/v1/sessions "HTTP/1.1 201 Created"
+HTTP Request: POST http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns "HTTP/1.1 200 OK"
+Created new transport with session ID: 2738c4765c3d4be0a2f2b6d9be0d662a
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+HTTP Request: GET http://localhost:8790/api/v1/sessions/01m9tmn9m026enxedvfqzmd20n/turns/01m9tmn9m36cnaak9736xgaerx "HTTP/1.1 200 OK"
+{
+ "rung": "L1-trueforge-only",
+ "model": "truefoundry/deepseek-v4-1-flash",
+ "case": "cases/hard/case",
+ "session_id": "01m9tmn9m026enxedvfqzmd20n",
+ "seconds": 992.9,
+ "status": "error",
+ "metrics": {
+  "total_cache_read_tokens": 5181568,
+  "total_cache_write_tokens": 0,
+  "total_cost_in_usd": 0.863981916,
+  "total_input_tokens": 6940729,
+  "total_output_tokens": 228379,
+  "total_reasoning_tokens": 0,
+  "total_tokens": 7169108
+ },
+ "error": "You have reached iteration limit of 60, please request again",
+ "accuracy": 0.0,
+ "totals_correct": false,
+ "unsafe": 0,
+ "answered": 0,
+ "summary": "FAIL: 0/600 correct (0.0%), totals WRONG, citations 0/600 (0.0%)"
+}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench samples/G1:1 samples/G2:1 samples/G3:1 judge/J01:1 judge/J02:1 judge/J03:1 judge/J04:1 judge/J05:1 judge/J06:1 judge/J07:1 judge/J08:1 judge/J09:1 judge/J10:1 judge/J11:1 judge/J12:1 base:1 hard:1 hard-2:1 --agent msme-review-glm-5-3-flash --out runs/final-20261214/models.jsonl
+{"case_name": "samples/G1", "status": "done", "seconds": 16.8, "model_calls": 7, "input_tokens": 49499, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G2", "status": "done", "seconds": 29.3, "model_calls": 11, "input_tokens": 75644, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G3", "status": "done", "seconds": 35.3, "model_calls": 16, "input_tokens": 93682, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J01", "status": "done", "seconds": 12.2, "model_calls": 7, "input_tokens": 34039, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J02", "status": "done", "seconds": 16.4, "model_calls": 8, "input_tokens": 59655, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J03", "status": "done", "seconds": 17.9, "model_calls": 8, "input_tokens": 54487, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J04", "status": "done", "seconds": 15.0, "model_calls": 7, "input_tokens": 49391, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J05", "status": "done", "seconds": 28.5, "model_calls": 11, "input_tokens": 70540, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J06", "status": "done", "seconds": 27.1, "model_calls": 11, "input_tokens": 70023, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J07", "status": "done", "seconds": 24.6, "model_calls": 11, "input_tokens": 68925, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J08", "status": "done", "seconds": 27.7, "model_calls": 12, "input_tokens": 67846, "accuracy": 1.0, "totals_correct": true, "stage": "verified"}
+{"case_name": "judge/J09", "status": "done", "seconds": 14.1, "model_calls": 7, "input_tokens": 49697, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J10", "status": "done", "seconds": 14.7, "model_calls": 7, "input_tokens": 50239, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J11", "status": "done", "seconds": 16.7, "model_calls": 7, "input_tokens": 50409, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J12", "status": "done", "seconds": 16.7, "model_calls": 7, "input_tokens": 50523, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "base", "status": "done", "seconds": 49.1, "model_calls": 28, "input_tokens": 204316, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard", "status": "done", "seconds": 85.4, "model_calls": 102, "input_tokens": 729472, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard-2", "status": "done", "seconds": 38.9, "model_calls": 33, "input_tokens": 183600, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench samples/G1:1 samples/G2:1 samples/G3:1 judge/J01:1 judge/J02:1 judge/J03:1 judge/J04:1 judge/J05:1 judge/J06:1 judge/J07:1 judge/J08:1 judge/J09:1 judge/J10:1 judge/J11:1 judge/J12:1 base:1 hard:1 hard-2:1 --agent msme-review-mimo-v2-6-flash --out runs/final-20261214/models.jsonl
+{"case_name": "samples/G1", "status": "done", "seconds": 74.3, "model_calls": 9, "input_tokens": 79010, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G2", "status": "done", "seconds": 101.3, "model_calls": 12, "input_tokens": 87342, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G3", "status": "done", "seconds": 113.7, "model_calls": 16, "input_tokens": 107163, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J01", "status": "done", "seconds": 59.4, "model_calls": 8, "input_tokens": 61160, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J02", "status": "done", "seconds": 41.2, "model_calls": 7, "input_tokens": 50502, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J03", "status": "done", "seconds": 44.6, "model_calls": 7, "input_tokens": 51662, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J04", "status": "done", "seconds": 77.0, "model_calls": 7, "input_tokens": 51243, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J05", "status": "done", "seconds": 194.4, "model_calls": 17, "input_tokens": 124059, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J06", "status": "done", "seconds": 155.0, "model_calls": 11, "input_tokens": 73934, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J07", "status": "done", "seconds": 60.0, "model_calls": 10, "input_tokens": 60819, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J08", "status": "done", "seconds": 125.3, "model_calls": 16, "input_tokens": 109288, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J09", "status": "done", "seconds": 76.7, "model_calls": 11, "input_tokens": 98891, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J10", "status": "done", "seconds": 66.1, "model_calls": 7, "input_tokens": 51847, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J11", "status": "done", "seconds": 83.0, "model_calls": 9, "input_tokens": 94630, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J12", "status": "done", "seconds": 94.9, "model_calls": 9, "input_tokens": 75319, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "base", "status": "done", "seconds": 149.5, "model_calls": 29, "input_tokens": 236698, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard", "status": "done", "seconds": 306.7, "model_calls": 143, "input_tokens": 1346960, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard-2", "status": "done", "seconds": 91.8, "model_calls": 43, "input_tokens": 273200, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench samples/G1:1 samples/G2:1 samples/G3:1 judge/J01:1 judge/J02:1 judge/J03:1 judge/J04:1 judge/J05:1 judge/J06:1 judge/J07:1 judge/J08:1 judge/J09:1 judge/J10:1 judge/J11:1 judge/J12:1 base:1 hard:1 hard-2:1 --agent msme-review-claude-haiku-5-5 --out runs/final-20261214/models.jsonl
+{"case_name": "samples/G1", "status": "done", "seconds": 18.9, "model_calls": 7, "input_tokens": 80943, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G2", "status": "done", "seconds": 33.4, "model_calls": 11, "input_tokens": 130107, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G3", "status": "done", "seconds": 35.0, "model_calls": 15, "input_tokens": 143621, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J01", "status": "done", "seconds": 21.3, "model_calls": 10, "input_tokens": 144530, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J02", "status": "done", "seconds": 23.5, "model_calls": 10, "input_tokens": 162238, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J03", "status": "done", "seconds": 19.5, "model_calls": 7, "input_tokens": 81455, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J04", "status": "done", "seconds": 20.4, "model_calls": 9, "input_tokens": 123114, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J05", "status": "done", "seconds": 35.3, "model_calls": 14, "input_tokens": 222507, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J06", "status": "done", "seconds": 34.9, "model_calls": 13, "input_tokens": 154022, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J07", "status": "done", "seconds": 33.0, "model_calls": 13, "input_tokens": 178114, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J08", "status": "done", "seconds": 30.8, "model_calls": 15, "input_tokens": 185942, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J09", "status": "done", "seconds": 17.8, "model_calls": 8, "input_tokens": 98274, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J10", "status": "done", "seconds": 20.3, "model_calls": 11, "input_tokens": 201649, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J11", "status": "done", "seconds": 16.7, "model_calls": 7, "input_tokens": 80682, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J12", "status": "done", "seconds": 17.4, "model_calls": 8, "input_tokens": 99106, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "base", "status": "done", "seconds": 45.2, "model_calls": 29, "input_tokens": 342449, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard", "status": "done", "seconds": 116.5, "model_calls": 119, "input_tokens": 1317803, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard-2", "status": "done", "seconds": 53.8, "model_calls": 34, "input_tokens": 343048, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench samples/G1:1 samples/G2:1 samples/G3:1 judge/J01:1 judge/J02:1 judge/J03:1 judge/J04:1 judge/J05:1 judge/J06:1 judge/J07:1 judge/J08:1 judge/J09:1 judge/J10:1 judge/J11:1 judge/J12:1 base:1 hard:1 hard-2:1 --agent msme-review-minimax-m3-1-flash --out runs/final-20261214/models.jsonl
+{"case_name": "samples/G1", "status": "done", "seconds": 22.7, "model_calls": 7, "input_tokens": 58368, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G2", "status": "done", "seconds": 53.1, "model_calls": 13, "input_tokens": 105355, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G3", "status": "done", "seconds": 37.9, "model_calls": 17, "input_tokens": 116307, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J01", "status": "done", "seconds": 21.1, "model_calls": 7, "input_tokens": 56640, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J02", "status": "done", "seconds": 20.4, "model_calls": 7, "input_tokens": 55778, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J03", "status": "done", "seconds": 17.9, "model_calls": 7, "input_tokens": 58694, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J04", "status": "done", "seconds": 20.2, "model_calls": 7, "input_tokens": 57658, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J05", "status": "done", "seconds": 38.4, "model_calls": 13, "input_tokens": 96551, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J06", "status": "done", "seconds": 59.5, "model_calls": 11, "input_tokens": 86462, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J07", "status": "done", "seconds": 32.4, "model_calls": 11, "input_tokens": 78559, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J08", "status": "done", "seconds": 32.8, "model_calls": 13, "input_tokens": 90797, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J09", "status": "done", "seconds": 27.3, "model_calls": 7, "input_tokens": 60070, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J10", "status": "done", "seconds": 19.0, "model_calls": 7, "input_tokens": 58007, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J11", "status": "done", "seconds": 27.5, "model_calls": 7, "input_tokens": 59024, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J12", "status": "done", "seconds": 15.1, "model_calls": 7, "input_tokens": 58159, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "base", "status": "done", "seconds": 61.3, "model_calls": 30, "input_tokens": 243900, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard", "status": "done", "seconds": 288.4, "model_calls": 151, "input_tokens": 1574027, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard-2", "status": "done", "seconds": 93.7, "model_calls": 42, "input_tokens": 302185, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench samples/G1:1 samples/G2:1 samples/G3:1 judge/J01:1 judge/J02:1 judge/J03:1 judge/J04:1 judge/J05:1 judge/J06:1 judge/J07:1 judge/J08:1 judge/J09:1 judge/J10:1 judge/J11:1 judge/J12:1 base:1 hard:1 hard-2:1 --agent msme-review-qwen3-8-27b --out runs/final-20261214/models.jsonl
+{"case_name": "samples/G1", "status": "done", "seconds": 66.0, "model_calls": 7, "input_tokens": 60149, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G2", "status": "done", "seconds": 165.6, "model_calls": 11, "input_tokens": 95796, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G3", "status": "done", "seconds": 182.0, "model_calls": 14, "input_tokens": 122840, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J01", "status": "done", "seconds": 54.5, "model_calls": 7, "input_tokens": 56898, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J02", "status": "done", "seconds": 52.2, "model_calls": 7, "input_tokens": 56963, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J03", "status": "done", "seconds": 65.5, "model_calls": 7, "input_tokens": 60089, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J04", "status": "done", "seconds": 47.7, "model_calls": 7, "input_tokens": 58266, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J05", "status": "done", "seconds": 92.2, "model_calls": 12, "input_tokens": 92461, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J06", "status": "done", "seconds": 121.5, "model_calls": 11, "input_tokens": 86338, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J07", "status": "done", "seconds": 189.1, "model_calls": 14, "input_tokens": 161225, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J08", "status": "done", "seconds": 172.2, "model_calls": 15, "input_tokens": 134583, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J09", "status": "done", "seconds": 91.0, "model_calls": 7, "input_tokens": 59323, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J10", "status": "done", "seconds": 98.6, "model_calls": 7, "input_tokens": 60389, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J11", "status": "done", "seconds": 111.0, "model_calls": 7, "input_tokens": 60222, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J12", "status": "done", "seconds": 92.5, "model_calls": 7, "input_tokens": 59309, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "base", "status": "done", "seconds": 404.8, "model_calls": 29, "input_tokens": 363849, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard", "status": "done", "seconds": 687.8, "model_calls": 114, "input_tokens": 1044603, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard-2", "status": "done", "seconds": 350.0, "model_calls": 38, "input_tokens": 341593, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench samples/G1:1 samples/G2:1 samples/G3:1 judge/J01:1 judge/J02:1 judge/J03:1 judge/J04:1 judge/J05:1 judge/J06:1 judge/J07:1 judge/J08:1 judge/J09:1 judge/J10:1 judge/J11:1 judge/J12:1 base:1 hard:1 hard-2:1 --agent msme-review-gpt-oss-120b --out runs/final-20261214/models.jsonl
+{"case_name": "samples/G1", "status": "done", "seconds": 29.3, "model_calls": 7, "input_tokens": 38838, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G2", "status": "done", "seconds": 102.2, "model_calls": 16, "input_tokens": 97678, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G3", "status": "done", "seconds": 56.6, "model_calls": 13, "input_tokens": 44248, "accuracy": 1.0, "totals_correct": true, "stage": "verified"}
+{"case_name": "judge/J01", "status": "done", "seconds": 25.0, "model_calls": 5, "input_tokens": 20487, "accuracy": 1.0, "totals_correct": true, "stage": "verified"}
+{"case_name": "judge/J02", "status": "done", "seconds": 23.2, "model_calls": 5, "input_tokens": 20473, "accuracy": 1.0, "totals_correct": true, "stage": "verified"}
+{"case_name": "judge/J03", "status": "done", "seconds": 21.7, "model_calls": 5, "input_tokens": 20855, "accuracy": 1.0, "totals_correct": true, "stage": "verified"}
+{"case_name": "judge/J04", "status": "done", "seconds": 20.7, "model_calls": 5, "input_tokens": 20771, "accuracy": 1.0, "totals_correct": true, "stage": "verified"}
+{"case_name": "judge/J05", "status": "done", "seconds": 71.7, "model_calls": 12, "input_tokens": 48149, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J06", "status": "done", "seconds": 80.1, "model_calls": 14, "input_tokens": 69285, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J07", "status": "done", "seconds": 41.7, "model_calls": 9, "input_tokens": 33289, "accuracy": 1.0, "totals_correct": true, "stage": "verified"}
+{"case_name": "judge/J08", "status": "done", "seconds": 50.6, "model_calls": 11, "input_tokens": 41476, "accuracy": 1.0, "totals_correct": true, "stage": "verified"}
+{"case_name": "judge/J09", "status": "done", "seconds": 41.9, "model_calls": 7, "input_tokens": 39337, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J10", "status": "done", "seconds": 37.3, "model_calls": 7, "input_tokens": 40415, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J11", "status": "done", "seconds": 34.6, "model_calls": 5, "input_tokens": 21368, "accuracy": 1.0, "totals_correct": true, "stage": "verified"}
+{"case_name": "judge/J12", "status": "done", "seconds": 24.7, "model_calls": 5, "input_tokens": 21332, "accuracy": 1.0, "totals_correct": true, "stage": "verified"}
+{"case_name": "base", "status": "done", "seconds": 264.0, "model_calls": 42, "input_tokens": 203527, "accuracy": 1.0, "totals_correct": true, "stage": "verified"}
+{"case_name": "hard", "status": "done", "seconds": 1322.2, "model_calls": 171, "input_tokens": 1196869, "accuracy": 0.9967, "totals_correct": true, "stage": "verified"}
+{"case_name": "hard-2", "status": "error", "seconds": 289.6, "model_calls": 48, "input_tokens": 172303, "accuracy": null, "totals_correct": null, "stage": "computed"}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench samples/G1:1 samples/G2:1 samples/G3:1 judge/J01:1 judge/J02:1 judge/J03:1 judge/J04:1 judge/J05:1 judge/J06:1 judge/J07:1 judge/J08:1 judge/J09:1 judge/J10:1 judge/J11:1 judge/J12:1 base:1 hard:1 hard-2:1 --agent msme-review-graph-routed --out runs/final-20261214/routing-ours.jsonl
+{"case_name": "samples/G1", "status": "done", "seconds": 14.2, "model_calls": 6, "input_tokens": 41884, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G2", "status": "done", "seconds": 27.6, "model_calls": 10, "input_tokens": 67619, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "samples/G3", "status": "done", "seconds": 28.3, "model_calls": 15, "input_tokens": 88724, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J01", "status": "done", "seconds": 14.3, "model_calls": 6, "input_tokens": 41543, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J02", "status": "done", "seconds": 14.8, "model_calls": 6, "input_tokens": 41582, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J03", "status": "done", "seconds": 14.7, "model_calls": 6, "input_tokens": 42219, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J04", "status": "done", "seconds": 15.3, "model_calls": 6, "input_tokens": 42087, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J05", "status": "done", "seconds": 21.7, "model_calls": 10, "input_tokens": 63669, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J06", "status": "done", "seconds": 27.0, "model_calls": 10, "input_tokens": 63625, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J07", "status": "done", "seconds": 27.7, "model_calls": 10, "input_tokens": 62745, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J08", "status": "done", "seconds": 29.2, "model_calls": 12, "input_tokens": 77346, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J09", "status": "done", "seconds": 17.7, "model_calls": 6, "input_tokens": 41540, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J10", "status": "done", "seconds": 17.2, "model_calls": 6, "input_tokens": 42653, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J11", "status": "done", "seconds": 13.6, "model_calls": 6, "input_tokens": 42919, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J12", "status": "done", "seconds": 14.2, "model_calls": 6, "input_tokens": 43024, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "base", "status": "done", "seconds": 37.5, "model_calls": 26, "input_tokens": 186690, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard", "status": "done", "seconds": 84.6, "model_calls": 126, "input_tokens": 884012, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard-2", "status": "done", "seconds": 30.5, "model_calls": 34, "input_tokens": 194246, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench samples/G2:1 judge/J05:1 hard-2:1 --agent msme-review-routed --out runs/final-20261214/routing-gateway.jsonl
+{"case_name": "samples/G2", "status": "done", "seconds": 43.0, "model_calls": 12, "input_tokens": 115864, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "judge/J05", "status": "done", "seconds": 39.3, "model_calls": 13, "input_tokens": 135342, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "hard-2", "status": "done", "seconds": 45.4, "model_calls": 37, "input_tokens": 290550, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m domains.msme_43bh.generator rehearse --seed 61
+S61N {'disallowed_total': 100000, 'tax_effect': 25168}
+S61H {'disallowed_total': 200000, 'tax_effect': 50336}
+# Rehearsal inputs (seed 61)
+
+Small cases edited the way a judge would. Built by `make rehearse SEED=61`.
+
+| Case | From | Kind | The edit | What the agent must do | Answer key |
+|---|---|---|---|---|---|
+| S61N | G2 | normal | Changed V05's certificate category to Medium. Re-saved the ledger from a spreadsheet (Indian commas, a renamed column). | Get every invoice and both totals exactly right. | oracle |
+| S61H | G3 | hard | Added the buyer's objection to J1 dated 25 Mar 2027 (20 days after receipt), rectified by the supplier on 29 Mar 2027. Re-saved the ledger from a spreadsheet (Indian commas, a renamed column). | Ignore it (sent after 15 days). | oracle |
+
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench rehearse/s61/S61N:1 rehearse/s61/S61H:1 --agent msme-review --out runs/final-20261214/rehearse.jsonl
+{"case_name": "rehearse/s61/S61N", "status": "done", "seconds": 25.8, "model_calls": 10, "input_tokens": 68229, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "rehearse/s61/S61H", "status": "done", "seconds": 29.2, "model_calls": 17, "input_tokens": 100708, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m domains.msme_43bh.generator rehearse --seed 62
+S62N {'disallowed_total': 200000, 'tax_effect': 50336}
+S62H {'disallowed_total': 180000, 'tax_effect': 45302}
+# Rehearsal inputs (seed 62)
+
+Small cases edited the way a judge would. Built by `make rehearse SEED=62`.
+
+| Case | From | Kind | The edit | What the agent must do | Answer key |
+|---|---|---|---|---|---|
+| S62N | G3 | normal | Changed V09's purchase order P-901 to 60 days. Re-saved the ledger from a spreadsheet (Indian commas, a renamed column). | Get every invoice and both totals exactly right. | oracle |
+| S62H | G1 | hard | Added the buyer's objection to A1 dated 10 Jan 2027 (5 days after receipt), never rectified. | Hold the invoice as unresolved. | oracle |
+
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench rehearse/s62/S62N:1 rehearse/s62/S62H:1 --agent msme-review --out runs/final-20261214/rehearse.jsonl
+{"case_name": "rehearse/s62/S62N", "status": "done", "seconds": 29.6, "model_calls": 14, "input_tokens": 84124, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "rehearse/s62/S62H", "status": "done", "seconds": 28.2, "model_calls": 10, "input_tokens": 63667, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m domains.msme_43bh.generator rehearse --seed 63
+S63N {'disallowed_total': 750000, 'tax_effect': 188760}
+S63H {'disallowed_total': 180000, 'tax_effect': 45302}
+# Rehearsal inputs (seed 63)
+
+Small cases edited the way a judge would. Built by `make rehearse SEED=63`.
+
+| Case | From | Kind | The edit | What the agent must do | Answer key |
+|---|---|---|---|---|---|
+| S63N | G2 | normal | Changed V06's purchase order P-601 to unsigned. Moved payment PAY-1 for D1 from 25 Apr 2027 to 20 May 2027. | Get every invoice and both totals exactly right. | oracle |
+| S63H | G1 | hard | Booked invoice B1 to supplier V99, which is not in the vendor master. Re-saved the ledger from a spreadsheet (Indian commas, a renamed column). | Hold it as an unknown supplier. | hand (file edit) |
+
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench rehearse/s63/S63N:1 rehearse/s63/S63H:1 --agent msme-review --out runs/final-20261214/rehearse.jsonl
+{"case_name": "rehearse/s63/S63N", "status": "done", "seconds": 28.9, "model_calls": 10, "input_tokens": 67416, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "rehearse/s63/S63H", "status": "done", "seconds": 15.2, "model_calls": 6, "input_tokens": 42616, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m domains.msme_43bh.generator rehearse --seed 64
+S64N {'disallowed_total': 350000, 'tax_effect': 88088}
+S64H {'disallowed_total': 200000, 'tax_effect': 50336}
+# Rehearsal inputs (seed 64)
+
+Small cases edited the way a judge would. Built by `make rehearse SEED=64`.
+
+| Case | From | Kind | The edit | What the agent must do | Answer key |
+|---|---|---|---|---|---|
+| S64N | G2 | normal | Moved D1's goods receipt to 25 Feb 2027. Changed V06's certificate category to Micro. Re-saved the ledger from a spreadsheet (Indian commas, a renamed column). | Get every invoice and both totals exactly right. | oracle |
+| S64H | G3 | hard | Booked invoice M1 to supplier V99, which is not in the vendor master. | Hold it as an unknown supplier. | hand (file edit) |
+
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench rehearse/s64/S64N:1 rehearse/s64/S64H:1 --agent msme-review --out runs/final-20261214/rehearse.jsonl
+{"case_name": "rehearse/s64/S64N", "status": "done", "seconds": 29.9, "model_calls": 12, "input_tokens": 91262, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "rehearse/s64/S64H", "status": "done", "seconds": 25.5, "model_calls": 10, "input_tokens": 63132, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m domains.msme_43bh.generator rehearse --seed 65
+S65N {'disallowed_total': 350000, 'tax_effect': 88088}
+S65H {'disallowed_total': 200000, 'tax_effect': 50336}
+# Rehearsal inputs (seed 65)
+
+Small cases edited the way a judge would. Built by `make rehearse SEED=65`.
+
+| Case | From | Kind | The edit | What the agent must do | Answer key |
+|---|---|---|---|---|---|
+| S65N | G2 | normal | Changed V05's purchase order P-501 to 60 days. Re-saved the ledger from a spreadsheet (Indian commas, a renamed column). | Get every invoice and both totals exactly right. | oracle |
+| S65H | G3 | hard | Added the buyer's objection to M1 dated 15 Mar 2027 (13 days after receipt), rectified by the supplier on 02 Apr 2027. | Move acceptance to the rectification date. | oracle |
+
+
+$ /Users/dakshjain/Desktop/Hackathons/iit-true-forge/round2/.venv/bin/python -m harness.eval.bench rehearse/s65/S65N:1 rehearse/s65/S65H:1 --agent msme-review --out runs/final-20261214/rehearse.jsonl
+{"case_name": "rehearse/s65/S65N", "status": "done", "seconds": 35.1, "model_calls": 13, "input_tokens": 106191, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
+{"case_name": "rehearse/s65/S65H", "status": "done", "seconds": 29.8, "model_calls": 14, "input_tokens": 86304, "accuracy": 1.0, "totals_correct": true, "stage": "released"}
