@@ -2,7 +2,7 @@
 
 *MSME Close Desk, team Husttlers. December 2026. All company and supplier data shown to you is made up.*
 
-We have built a tool for companies and CA firms. We would value your view on two things: **whether we read the law
+We have built a tool for companies and CA firms. A small worked case (four invoices, with the documents and our answer) comes with this note: `ca-sample/Acme_sample_case.zip`. We would value your view on two things: **whether we read the law
 correctly**, and **whether the tool would help in practice**. The questions are in section 6. You can answer only the
 ones you have a view on.
 
