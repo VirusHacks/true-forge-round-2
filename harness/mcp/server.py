@@ -149,9 +149,13 @@ class Run:
         with self.lock:
             self.last_activity = time.time()
             if self.run_dir:
+                line = {"tool": tool, "args": args, "chars_out": len(output),
+                        "ms": round((time.time() - started) * 1000),
+                        "at": datetime.now().isoformat(timespec="milliseconds")}
+                if output.startswith(ERROR_PREFIXES):      # the reason a step was refused, for the live view
+                    line["note"] = output[:240]
                 with (self.run_dir / "trace.jsonl").open("a") as f:
-                    f.write(json.dumps({"tool": tool, "args": args, "chars_out": len(output),
-                                        "ms": round((time.time() - started) * 1000)}) + "\n")
+                    f.write(json.dumps(line) + "\n")
 
 
 # Tool replies that mean "this did not happen": returned with isError so TrueForge and the model both see a failure.

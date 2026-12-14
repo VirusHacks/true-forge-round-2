@@ -222,14 +222,18 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
                              "run_dir": str(run.run_dir) if run.run_dir else None})
 
     @server.custom_route("/api/run", methods=["GET"])
-    async def progress(_: Request):
+    async def progress(request: Request):
         out = {"case": run.active_case, "stage": run.stage, "flagged": run.flagged() if run.drafts else [],
                "recorded": sorted(run.recorded), "timings": run.timings, "trace": [], "result": None,
-               "filed": run.filed}
+               "filed": run.filed, "trace_total": 0, "session": (getattr(run, "session", None) or {}).get("id")}
         if run.run_dir:
             trace = run.run_dir / "trace.jsonl"
             if trace.exists():
-                out["trace"] = [json.loads(line) for line in trace.read_text().splitlines()[-40:]]
+                lines = trace.read_text().splitlines()
+                since = request.query_params.get("since")      # the live view asks for the lines it has not shown yet
+                start = max(0, min(int(since), len(lines))) if since and since.isdigit() else max(0, len(lines) - 40)
+                out["trace"] = [json.loads(line) for line in lines[start:]]
+                out["trace_from"], out["trace_total"] = start, len(lines)
             result = run.run_dir / "result.json"
             if result.exists() and run.stage in ("verified", "released"):
                 res = json.loads(result.read_text())
@@ -366,6 +370,8 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             "batch": batch, "filing": _json(d / "filing.json", cp.get("filing")), "ledger": _jsonl(d / "actions.jsonl"),
             "facts": _json(d / "facts.json", {}), "entities": case.table(ent_table),
             "entity_key": run.domain["graph"]["entity_key"], "case_dir": str(case_dir.relative_to(root)),
+            "trace": _jsonl(d / "trace.jsonl"), "timings": cp.get("timings") or {},
+            "changed": _json(d / "changed.json", []),
             "routing": decisions_for(RUNS_ROOT / "router" / "decisions.jsonl", d, cp.get("case"), cp.get("updated_at")),
         }, default=str)))
 

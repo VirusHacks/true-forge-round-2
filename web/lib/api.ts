@@ -42,12 +42,19 @@ export type Trace = {
   steps: string[];
 };
 
+/** One tool call the agent made through our MCP server (runs/<id>/trace.jsonl). */
+export type TraceLine = { tool: string; args: Record<string, unknown>; chars_out: number; ms: number; at?: string; note?: string };
+
 export type RunState = {
   case: string;
   stage: "new" | "started" | "computed" | "verified" | "released";
   flagged: string[];
   recorded: string[];
-  trace: { tool: string; args: Record<string, unknown>; chars_out: number; ms: number }[];
+  trace: TraceLine[];
+  trace_total?: number;
+  trace_from?: number;
+  session?: string | null;
+  timings?: Record<string, number>;
   result: { card: EvidenceCard | null; invoices: InvoiceRow[]; findings_hash: string } | null;
   filed?: { filed: boolean; form: string; at: string } | null;
   usage?: { session_id: string; seconds: number; input_tokens: number; cost_usd: number } | null;
@@ -74,7 +81,9 @@ export const api = {
       json<{ case: string; fatal: string[]; held: string[] }>(r),
     );
   },
-  run: () => fetch("/api/run", { cache: "no-store" }).then((r) => json<RunState>(r)),
+  run: (since?: number) =>
+    fetch(`/api/run${since != null ? `?since=${since}` : ""}`, { cache: "no-store" }).then((r) => json<RunState>(r)),
+  active: () => fetch("/api/active-case", { cache: "no-store" }).then((r) => json<{ case: string | null; stage: string; busy: boolean }>(r)),
   startReview: (agent: string) =>
     fetch("/api/start-review", {
       method: "POST",
@@ -138,6 +147,9 @@ export type Report = RunSummary & {
   entities: Record<string, string>[];
   entity_key: string;
   routing: RouteDecision[];
+  trace?: TraceLine[];
+  timings?: Record<string, number>;
+  changed?: (InvoiceRow & { was: string })[];
 };
 
 export type RouteDecision = {
