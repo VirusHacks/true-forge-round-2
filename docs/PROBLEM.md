@@ -1,6 +1,6 @@
 # PS1: MSME supplier-liability investigation agent
 
-> **Status:** **FINAL problem statement, frozen 11 Dec 2026.** Fallback: [PS2, trade-finance discrepancy investigation](alternatives/PS2_TRADE_FINANCE_INVESTIGATION.md). Build plan: [PLAN.md](PLAN.md). Users, how often each obligation falls due, and deployment: [PRODUCT.md](PRODUCT.md).
+> **Status:** **FINAL problem statement, frozen 11 Dec 2026.** Users, how often each obligation falls due, and deployment: [PRODUCT.md](PRODUCT.md). Architecture: [ARCHITECTURE.md](ARCHITECTURE.md).
 > **Working title:** MSE Liability Investigator (brand name TBD; avoid "MSMEGuard", an ICAI-listed tool)
 > **Domain:** corporate finance, accounts payable and direct tax (India)
 > **One line:** Before the books close, the agent investigates what the company owes its micro and small suppliers, **without trusting the accounting system**. It rebuilds each legal due date from the source documents, puts a figure on the tax and compliance exposure, and prepares corrective actions for approval.

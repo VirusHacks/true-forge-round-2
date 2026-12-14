@@ -230,7 +230,6 @@ Built during the TrueFoundry Forge-a-thon Finale build window. Reused components
 | [docs/RUN_IT_YOURSELF.md](docs/RUN_IT_YOURSELF.md) | Cold-start guide from laptop clone to approved review |
 | [docs/JUDGES.md](docs/JUDGES.md) | Judging criteria mapped directly to verifiable evidence |
 | [docs/DEMO.md](docs/DEMO.md) | 12-minute live slot runbook, contingency plan, and Q&A |
-| [docs/PLAN.md](docs/PLAN.md) | Original build plan, phases, and engineering gates |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branching, Conventional Commits, PR workflow, and code invariants |
 | [SECURITY.md](SECURITY.md) | Security controls, Bearer auth, synthetic data policy, and disclosure |
 

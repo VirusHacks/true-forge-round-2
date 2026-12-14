@@ -38,14 +38,19 @@ def test_consolidated_core_docs_exist() -> None:
     required = [
         "AGENTS.md",
         "CONTRIBUTING.md",
+        "SECURITY.md",
         "docs/PROBLEM.md",
-        "docs/PLAN.md",
+        "docs/PRODUCT.md",
         "docs/ARCHITECTURE.md",
+        "docs/ROUTING.md",
         "docs/RUBRIC.md",
         "docs/CONTEXT_ENGINEERING.md",
         "docs/HARDNESS.md",
         "docs/FAILURE_MODES.md",
         "docs/EVALUATION.md",
+        "docs/RUNS.md",
+        "docs/JUDGES.md",
+        "docs/DEMO.md",
     ]
     missing = [p for p in required if not (ROOT / p).exists()]
     assert not missing, f"Missing required docs: {missing}"

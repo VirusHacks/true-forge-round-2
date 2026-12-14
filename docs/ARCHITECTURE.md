@@ -1,7 +1,7 @@
 # Architecture
 
 > **Status:** agreed 12 Dec: stock TrueForge, Next.js app plus Python backend, docker compose locally and on EC2. Input format and judge workflow: section 13.
-> Problem: [PROBLEM.md](PROBLEM.md) · Plan: [PLAN.md](PLAN.md) · Users and deployment: [PRODUCT.md](PRODUCT.md) · Model routing: [ROUTING.md](ROUTING.md)
+> Problem: [PROBLEM.md](PROBLEM.md) · Users and deployment: [PRODUCT.md](PRODUCT.md) · Model routing: [ROUTING.md](ROUTING.md)
 >
 > **Updated 14 Dec:** model routing is done by our own router ([ROUTING.md](ROUTING.md)), not Jev auto routing. TrueForge reports auto routing as not supported, and the gateway router routed our agent calls to Sonnet on their wording. Where this file still says "Jev" or "routing for cost", read it as the plan of 12 Dec.
 
