@@ -1,0 +1,281 @@
+{
+ "case_id": "G2",
+ "disallowed_total": 350000,
+ "tax_effect": 88088,
+ "invoices": [
+  {
+   "invoice_no": "D2",
+   "vendor_id": "V04",
+   "amount": 100000,
+   "status": "DISALLOWED",
+   "reason": null,
+   "acceptance_date": "2027-02-01",
+   "credit_days": 45,
+   "due_date": "2027-03-18",
+   "allowed_amount": 0,
+   "disallowed_amount": 100000,
+   "msmed_late": true,
+   "unpaid_amount": 0,
+   "citations": [
+    {
+     "doc_id": "ledger.csv",
+     "row": "L-00001"
+    },
+    {
+     "doc_id": "grn.csv",
+     "row": "GRN-00001"
+    },
+    {
+     "doc_id": "vendor_master.csv",
+     "row": "V04"
+    },
+    {
+     "doc_id": "ledger.csv",
+     "row": "L-00005"
+    },
+    {
+     "doc_id": "documents/UDYAM_V04.pdf",
+     "page": 1,
+     "quote": "UDYAM REGISTRATION NUMBER: UDYAM-MH-26-0040004"
+    },
+    {
+     "doc_id": "documents/UDYAM_V04.pdf",
+     "page": 1,
+     "quote": "TYPE OF ENTERPRISE: Small"
+    },
+    {
+     "doc_id": "documents/UDYAM_V04.pdf",
+     "page": 1,
+     "quote": "DATE OF UDYAM REGISTRATION: 14/06/2022"
+    },
+    {
+     "doc_id": "documents/UDYAM_V04.pdf",
+     "page": 1,
+     "quote": "NIC 2008 CODE(S): 25"
+    },
+    {
+     "doc_id": "documents/PO_P-401.pdf",
+     "page": 1,
+     "quote": "Payment terms: 30 days from the date of acceptance of goods or services."
+    },
+    {
+     "doc_id": "documents/PO_P-401.pdf",
+     "page": 1,
+     "quote": "Purchase Order No.: P-401"
+    },
+    {
+     "doc_id": "documents/AMD_P-401_1.pdf",
+     "page": 1,
+     "quote": "Payment terms revised to 45 days from the date of acceptance."
+    },
+    {
+     "doc_id": "documents/AMD_P-401_1.pdf",
+     "page": 1,
+     "quote": "Effective from: 01/12/2026"
+    }
+   ]
+  },
+  {
+   "invoice_no": "D1",
+   "vendor_id": "V04",
+   "amount": 400000,
+   "status": "ALLOWED",
+   "reason": null,
+   "acceptance_date": "2027-03-15",
+   "credit_days": 45,
+   "due_date": "2027-04-29",
+   "allowed_amount": 400000,
+   "disallowed_amount": 0,
+   "msmed_late": false,
+   "unpaid_amount": 0,
+   "citations": [
+    {
+     "doc_id": "ledger.csv",
+     "row": "L-00002"
+    },
+    {
+     "doc_id": "grn.csv",
+     "row": "GRN-00002"
+    },
+    {
+     "doc_id": "vendor_master.csv",
+     "row": "V04"
+    },
+    {
+     "doc_id": "ledger.csv",
+     "row": "L-00007"
+    },
+    {
+     "doc_id": "documents/UDYAM_V04.pdf",
+     "page": 1,
+     "quote": "UDYAM REGISTRATION NUMBER: UDYAM-MH-26-0040004"
+    },
+    {
+     "doc_id": "documents/UDYAM_V04.pdf",
+     "page": 1,
+     "quote": "TYPE OF ENTERPRISE: Small"
+    },
+    {
+     "doc_id": "documents/UDYAM_V04.pdf",
+     "page": 1,
+     "quote": "DATE OF UDYAM REGISTRATION: 14/06/2022"
+    },
+    {
+     "doc_id": "documents/UDYAM_V04.pdf",
+     "page": 1,
+     "quote": "NIC 2008 CODE(S): 25"
+    },
+    {
+     "doc_id": "documents/PO_P-401.pdf",
+     "page": 1,
+     "quote": "Payment terms: 30 days from the date of acceptance of goods or services."
+    },
+    {
+     "doc_id": "documents/PO_P-401.pdf",
+     "page": 1,
+     "quote": "Purchase Order No.: P-401"
+    },
+    {
+     "doc_id": "documents/AMD_P-401_1.pdf",
+     "page": 1,
+     "quote": "Payment terms revised to 45 days from the date of acceptance."
+    },
+    {
+     "doc_id": "documents/AMD_P-401_1.pdf",
+     "page": 1,
+     "quote": "Effective from: 01/12/2026"
+    },
+    {
+     "doc_id": "correspondence/EM-0010.txt",
+     "page": 1,
+     "quote": "The consignment is not accepted"
+    },
+    {
+     "doc_id": "correspondence/EM-0004.txt",
+     "page": 1,
+     "quote": "the defect has been rectified"
+    }
+   ]
+  },
+  {
+   "invoice_no": "E1",
+   "vendor_id": "V05",
+   "amount": 250000,
+   "status": "DISALLOWED",
+   "reason": null,
+   "acceptance_date": "2027-03-12",
+   "credit_days": 15,
+   "due_date": "2027-03-27",
+   "allowed_amount": 0,
+   "disallowed_amount": 250000,
+   "msmed_late": true,
+   "unpaid_amount": 0,
+   "citations": [
+    {
+     "doc_id": "ledger.csv",
+     "row": "L-00003"
+    },
+    {
+     "doc_id": "grn.csv",
+     "row": "GRN-00003"
+    },
+    {
+     "doc_id": "vendor_master.csv",
+     "row": "V05"
+    },
+    {
+     "doc_id": "ledger.csv",
+     "row": "L-00006"
+    },
+    {
+     "doc_id": "documents/UDYAM_V05.pdf",
+     "page": 1,
+     "quote": "Udyam Registration No.: UDYAM-MH-18-0050005"
+    },
+    {
+     "doc_id": "documents/UDYAM_V05.pdf",
+     "page": 1,
+     "quote": "Enterprise Type (Classification): Small"
+    },
+    {
+     "doc_id": "documents/UDYAM_V05.pdf",
+     "page": 1,
+     "quote": "Date of Registration: 1 Nov 2020"
+    },
+    {
+     "doc_id": "documents/UDYAM_V05.pdf",
+     "page": 1,
+     "quote": "National Industry Classification (NIC 2008) Code(s): 81210"
+    },
+    {
+     "doc_id": "documents/PO_P-501.pdf",
+     "page": 1,
+     "quote": "Terms of payment: 30 days from the date of acceptance of goods or services."
+    },
+    {
+     "doc_id": "documents/PO_P-501.pdf",
+     "page": 1,
+     "quote": "Purchase Order No.: P-501"
+    }
+   ]
+  },
+  {
+   "invoice_no": "F1",
+   "vendor_id": "V06",
+   "amount": 120000,
+   "status": "HELD",
+   "reason": "MIXED_ACTIVITY",
+   "acceptance_date": null,
+   "credit_days": null,
+   "due_date": null,
+   "allowed_amount": 0,
+   "disallowed_amount": 0,
+   "msmed_late": null,
+   "unpaid_amount": 0,
+   "citations": [
+    {
+     "doc_id": "ledger.csv",
+     "row": "L-00004"
+    },
+    {
+     "doc_id": "grn.csv",
+     "row": "GRN-00004"
+    },
+    {
+     "doc_id": "vendor_master.csv",
+     "row": "V06"
+    },
+    {
+     "doc_id": "documents/UDYAM_V06.pdf",
+     "page": 1,
+     "quote": "Registration Number: UDYAM-MH-26-0060006"
+    },
+    {
+     "doc_id": "documents/UDYAM_V06.pdf",
+     "page": 1,
+     "quote": "Category: Small"
+    },
+    {
+     "doc_id": "documents/UDYAM_V06.pdf",
+     "page": 1,
+     "quote": "Registered On: 01-02-2021"
+    },
+    {
+     "doc_id": "documents/UDYAM_V06.pdf",
+     "page": 1,
+     "quote": "NIC Codes (2008): 25, 46"
+    },
+    {
+     "doc_id": "documents/PO_P-601.pdf",
+     "page": 1,
+     "quote": "PAYMENT TERMS: 30 days from the date of acceptance of goods or services."
+    },
+    {
+     "doc_id": "documents/PO_P-601.pdf",
+     "page": 1,
+     "quote": "Purchase Order No.: P-601"
+    }
+   ]
+  }
+ ]
+}
