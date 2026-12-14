@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@saffron-it-services-industries.example
+Date: 2026-05-26
+Subject: GRN posted - invoice SIS27/019
+
+Hi,
+
+Goods against invoice SIS27/019 are received and the GRN is posted. No issues observed.
+
+Stores

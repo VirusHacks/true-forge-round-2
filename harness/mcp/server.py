@@ -80,16 +80,31 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             return f"Not yet: call {nxt} first (current stage: {run.stage})."
         return None
 
-    @server.tool(annotations=READ_ONLY)
-    def start_case(case: str = "") -> str:
-        """Load and validate the case, build the evidence graph, and run the deterministic first pass.
-
-        Returns the case summary, provisional results, and the entities flagged for investigation.
-        `case` is a folder under the cases root (e.g. "samples/G2/case"); leave empty for the active case.
-        """
-        t = time.time()
+    def open_case(case: str) -> str:
+        """Load a case by folder name (used by tests and the /active-case route, never by the model)."""
         run.reset()
-        case_dir = (cases_root / (case or run.active_case or os.environ.get("MSE_CASE", ""))).resolve()
+        run.active_case = case
+        return start_case()
+
+    @server.tool(annotations=READ_ONLY)
+    def start_case() -> str:
+        """Load and validate the case the user loaded, build the evidence graph, and run the deterministic
+        first pass. Returns the case summary, provisional results, and the entities flagged for investigation."""
+        t = time.time()
+        case = run.active_case or os.environ.get("MSE_CASE", "")
+        if run.stage != "new" and run.case is not None:
+            # Never throw work away: calling start_case again returns where the review stands.
+            pending = [e for e in run.flagged() if e not in run.recorded]
+            out = _dump({"already_started": True, "stage": run.stage, "recorded": sorted(run.recorded),
+                         "flagged_not_yet_recorded": pending,
+                         "next": "record facts for the pending entities" if pending else "compute_review"})
+            run.log("start_case", {"repeat": True}, out, t)
+            return out
+        run.reset()
+        run.active_case = case
+        if not case:
+            return "No case is loaded. Ask the user to load a case first."
+        case_dir = (cases_root / case).resolve()
         if cases_root.resolve() not in case_dir.parents and case_dir != cases_root.resolve():
             return "Refused: the case must be inside the cases folder."
         problems = validate_case(case_dir, run.domain_path)
@@ -214,7 +229,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                     problems.append(f"{inv['invoice_no']}: {p}")
         if problems:
             out = "Verification failed; no action is possible:\n" + "\n".join(f"- {p}" for p in problems[:30])
-            run.log("verify_findings", {"ok": False}, out, t)
+            run.log("verify_findings", {"ok": False, "problems": problems[:10]}, out, t)
             return out
         (run.run_dir / "result.json").write_text(_dump(result))
         (run.run_dir / "facts.json").write_text(_dump(run.facts()))
@@ -258,10 +273,12 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             case = str(body.get("case", ""))
             if not (cases_root / case).is_dir():
                 return JSONResponse({"error": f"no case folder {case!r}"}, status_code=400)
+            run.reset()                  # a newly loaded case starts a fresh review
             run.active_case = case
         return JSONResponse({"case": run.active_case, "stage": run.stage,
                              "run_dir": str(run.run_dir) if run.run_dir else None})
 
+    server.open_case = open_case          # for tests and in-process callers
     return server
 
 

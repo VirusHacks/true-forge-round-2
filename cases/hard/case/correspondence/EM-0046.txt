@@ -1,0 +1,10 @@
+From: sales@national-bearings-industries.example
+To: accounts@acme-components.example
+Date: 2026-04-25
+Subject: Payment follow-up - invoice NBI15/004
+
+Dear Accounts,
+
+Kindly arrange payment for invoice NBI15/004 at the earliest. Please share the UTR once released.
+
+Regards

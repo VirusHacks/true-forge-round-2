@@ -1,0 +1,10 @@
+From: sales@saffron-it-services-industries.example
+To: accounts@acme-components.example
+Date: 2027-03-17
+Subject: Dispatch details - invoice SIS27/008
+
+Dear Sir,
+
+The material against invoice SIS27/008 has been dispatched by road. LR copy attached.
+
+Regards, Logistics

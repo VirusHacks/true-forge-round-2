@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@classic-alloys.example
+Date: 2026-10-15
+Subject: GRN posted - invoice CA13/006
+
+Hi,
+
+Goods against invoice CA13/006 are received and the GRN is posted. No issues observed.
+
+Stores

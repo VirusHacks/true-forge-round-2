@@ -1,0 +1,10 @@
+From: sales@nimbus-facility-services.example
+To: accounts@acme-components.example
+Date: 2027-03-17
+Subject: Dispatch details - invoice NFS07/001
+
+Dear Sir,
+
+The material against invoice NFS07/001 has been dispatched by road. LR copy attached.
+
+Regards, Logistics

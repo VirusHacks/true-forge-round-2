@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@tara-electricals.example
+Date: 2026-07-07
+Subject: GRN posted - invoice TE14/006
+
+Hi,
+
+Goods against invoice TE14/006 are received and the GRN is posted. No issues observed.
+
+Stores

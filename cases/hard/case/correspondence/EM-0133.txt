@@ -1,0 +1,10 @@
+From: sales@galaxy-moulders.example
+To: accounts@acme-components.example
+Date: 2027-03-25
+Subject: Payment follow-up - invoice GM28/009
+
+Dear Accounts,
+
+Kindly arrange payment for invoice GM28/009 at the earliest. Please share the UTR once released.
+
+Regards

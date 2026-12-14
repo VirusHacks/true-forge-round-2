@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@saraswati-printers.example
+Date: 2026-08-15
+Subject: About Inv no. SP26 004
+
+Hello,
+
+Reminder: the replacement you sent last year for an older order is still pending GRN. No action on Inv no. SP26 004.
+
+Thanks

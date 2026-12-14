@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@galaxy-moulders.example
+Date: 2027-01-12
+Subject: GM28-003 - quality
+
+Hi,
+
+QC has failed the lot against GM28-003. Please arrange to lift the material; we are not taking it into stock.
+
+Stores, Acme Components

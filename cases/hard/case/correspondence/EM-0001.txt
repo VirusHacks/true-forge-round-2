@@ -1,0 +1,10 @@
+From: sales@classic-alloys.example
+To: accounts@acme-components.example
+Date: 2027-02-13
+Subject: Dispatch details - invoice CA13/015
+
+Dear Sir,
+
+The material against invoice CA13/015 has been dispatched by road. LR copy attached.
+
+Regards, Logistics

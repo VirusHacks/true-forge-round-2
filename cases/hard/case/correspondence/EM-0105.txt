@@ -1,0 +1,13 @@
+From: sales@neel-moulds.example
+To: accounts@acme-components.example
+Date: 2027-03-12
+Subject: RE: Lot against NM25-002
+
+Dear Sir,
+
+Re-supplied the full quantity against NM25-002 today; your QC has inspected and cleared it.
+
+Regards, Despatch
+
+-----Original message-----
+On 2027-02-23 Stores wrote: the lot against NM25-002 is not accepted.

@@ -1,0 +1,10 @@
+From: sales@saraswati-printers.example
+To: accounts@acme-components.example
+Date: 2026-11-19
+Subject: Payment follow-up - invoice SP26/008
+
+Dear Accounts,
+
+Kindly arrange payment for invoice SP26/008 at the earliest. Please share the UTR once released.
+
+Regards

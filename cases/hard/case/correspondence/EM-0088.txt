@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@arya-wires-industries.example
+Date: 2026-11-11
+Subject: About AWI18/004
+
+Hello,
+
+Good news - no rejection this time on AWI18/004, quality is fine. Please send the next lot on schedule.
+
+Thanks

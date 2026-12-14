@@ -1,0 +1,10 @@
+From: sales@national-bearings-industries.example
+To: accounts@acme-components.example
+Date: 2026-08-29
+Subject: Dispatch details - invoice NBI15/017
+
+Dear Sir,
+
+The material against invoice NBI15/017 has been dispatched by road. LR copy attached.
+
+Regards, Logistics

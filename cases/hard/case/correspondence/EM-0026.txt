@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@kavya-precision-tools.example
+Date: 2026-06-26
+Subject: GRN posted - invoice KPT23/012
+
+Hi,
+
+Goods against invoice KPT23/012 are received and the GRN is posted. No issues observed.
+
+Stores

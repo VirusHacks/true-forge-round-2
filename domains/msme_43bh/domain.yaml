@@ -3,6 +3,7 @@ name: msme_43bh
 title: MSME 45-day payment review (MSMED Act s.15; Income-tax Act 2025 s.37(2)(g))
 entity: vendor
 plugin: domains.msme_43bh.plugin
+scorer: domains.msme_43bh.score
 
 input:
   config_file: case.yaml
@@ -43,8 +44,9 @@ graph:
     - {table: vendor_master.csv, column: udyam_number}
     - {table: vendor_master.csv, column: gstin}
     - {table: vendor_master.csv, column: vendor_name, ignore_case: true}
-    - {table: ledger.csv, column: po_no, entity_column: vendor_id, where: {type: INVOICE}}
-    - {table: ledger.csv, column: doc_no, entity_column: vendor_id, record_column: doc_no, where: {type: INVOICE}}
+    - {table: ledger.csv, column: po_no, entity_column: vendor_id, where: {type: INVOICE}, loose: true}
+    - {table: ledger.csv, column: doc_no, entity_column: vendor_id, record_column: doc_no, where: {type: INVOICE},
+       loose: true}
 
 pack:
   budget_chars: 12000

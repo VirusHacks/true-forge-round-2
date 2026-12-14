@@ -1,0 +1,10 @@
+From: sales@coastal-freight.example
+To: accounts@acme-components.example
+Date: 2027-02-09
+Subject: Payment follow-up - invoice CF01/006
+
+Dear Accounts,
+
+Kindly arrange payment for invoice CF01/006 at the earliest. Please share the UTR once released.
+
+Regards

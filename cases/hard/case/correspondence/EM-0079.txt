@@ -1,0 +1,13 @@
+From: sales@vikas-forgings.example
+To: accounts@acme-components.example
+Date: 2027-03-18
+Subject: RE: Lot against VF19-001
+
+Dear Sir,
+
+Rework on VF19-001 completed and redelivered today. Kindly treat the earlier rejection as closed.
+
+Regards, Despatch
+
+-----Original message-----
+On 2027-02-25 Stores wrote: the lot against VF19-001 is not accepted.

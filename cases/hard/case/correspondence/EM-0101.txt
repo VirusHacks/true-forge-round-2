@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@arya-wires-industries.example
+Date: 2027-02-25
+Subject: Incoming inspection
+
+Hi,
+
+Material against AWI18/001 rejected at incoming inspection (porosity). Debit note will follow if not replaced.
+
+Stores, Acme Components

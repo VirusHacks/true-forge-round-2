@@ -1,0 +1,10 @@
+From: sales@metro-wholesale-supplies-industries.example
+To: accounts@acme-components.example
+Date: 2026-11-16
+Subject: Dispatch details - invoice MWS09/017
+
+Dear Sir,
+
+The material against invoice MWS09/017 has been dispatched by road. LR copy attached.
+
+Regards, Logistics

@@ -29,8 +29,9 @@ def build_case(case: CaseData, facts: dict[str, dict]) -> Case:
     for row in case.table("vendor_master.csv"):
         f = facts.get(row["vendor_id"], {})
         c = f.get("certificate") or {}
+        complete = c.get("present") and all(k in c for k in ("udyam_number", "category", "registered_on", "nic_codes"))
         cert = Certificate(c["udyam_number"], c["category"], _d(c["registered_on"]),
-                           tuple(c.get("nic_codes", ())), c.get("gstin")) if c.get("present") else None
+                           tuple(c.get("nic_codes", ())), c.get("gstin")) if complete else None
         vendors.append(Vendor(
             id=row["vendor_id"], name=row["vendor_name"], gstin=row["gstin"],
             master=MasterRow(row["msme_flag"] or None, row["msme_category"] or None, row["udyam_number"] or None),

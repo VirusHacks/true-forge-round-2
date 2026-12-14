@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@sai-fabricators.example
+Date: 2027-03-01
+Subject: GRN posted - invoice SF02/020
+
+Hi,
+
+Goods against invoice SF02/020 are received and the GRN is posted. No issues observed.
+
+Stores

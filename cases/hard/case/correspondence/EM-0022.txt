@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@galaxy-moulders.example
+Date: 2026-09-25
+Subject: GRN posted - invoice GM28/019
+
+Hi,
+
+Goods against invoice GM28/019 are received and the GRN is posted. No issues observed.
+
+Stores

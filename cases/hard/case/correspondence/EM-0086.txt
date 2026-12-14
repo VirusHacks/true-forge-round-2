@@ -1,0 +1,10 @@
+From: sales@raj-hydraulics.example
+To: accounts@acme-components.example
+Date: 2026-04-11
+Subject: Dispatch details - invoice RH10/007
+
+Dear Sir,
+
+The material against invoice RH10/007 has been dispatched by road. LR copy attached.
+
+Regards, Logistics

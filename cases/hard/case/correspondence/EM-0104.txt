@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@sahyadri-logistics.example
+Date: 2026-09-17
+Subject: GRN posted - invoice SL22/014
+
+Hi,
+
+Goods against invoice SL22/014 are received and the GRN is posted. No issues observed.
+
+Stores

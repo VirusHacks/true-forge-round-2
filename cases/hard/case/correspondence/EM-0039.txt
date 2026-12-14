@@ -1,0 +1,10 @@
+From: sales@coastal-freight.example
+To: accounts@acme-components.example
+Date: 2027-01-26
+Subject: Dispatch details - invoice CF01/007
+
+Dear Sir,
+
+The material against invoice CF01/007 has been dispatched by road. LR copy attached.
+
+Regards, Logistics
