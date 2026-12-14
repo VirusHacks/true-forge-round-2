@@ -65,7 +65,7 @@ def render_case(card: dict, out: Path, seed: int = 0) -> Path:
     entries.sort(key=lambda e: (e[0], e[1], e[4]))
     _write_csv(out / "ledger.csv",
                ["entry_id", "date", "vendor_id", "type", "doc_no", "amount", "reference", "po_no", "expense_type"],
-               [[f"L-{n:05d}", e[0].isoformat(), *e[3:]] for n, e in enumerate(entries, 1)])
+               [[f"L-{n:05d}", e[0].isoformat(), e[3], e[2], *e[4:]] for n, e in enumerate(entries, 1)])
 
     invoices = sorted(card["invoices"], key=lambda i: (i["received_on"], i["invoice_no"]))
     _write_csv(out / "grn.csv", ["grn_no", "invoice_no", "received_on"],

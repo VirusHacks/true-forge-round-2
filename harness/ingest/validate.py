@@ -1,0 +1,149 @@
+"""Validate a case folder against a domain's input spec before any work starts.
+
+Every problem names the file, the row and what is wrong, so a judge's bad edit gets a clear message.
+"""
+
+import csv
+import re
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+
+_ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+@dataclass(frozen=True)
+class Problem:
+    file: str
+    row: str | None
+    message: str
+
+    def __str__(self) -> str:
+        where = f"{self.file}" + (f" row {self.row}" if self.row else "")
+        return f"{where}: {self.message}"
+
+
+def _read_table(path: Path) -> list[dict]:
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        return list(csv.DictReader(f))
+
+
+def _matches(row: dict, where: dict | None) -> bool:
+    return all(row.get(k) == v for k, v in (where or {}).items())
+
+
+def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem]:
+    case = Path(case_dir)
+    spec = yaml.safe_load(Path(domain_yaml).read_text())["input"]
+    problems: list[Problem] = []
+    add = lambda f, r, m: problems.append(Problem(f, r, m))  # noqa: E731
+
+    cfg_path = case / spec["config_file"]
+    if not cfg_path.exists():
+        add(spec["config_file"], None, "missing")
+    else:
+        cfg = yaml.safe_load(cfg_path.read_text()) or {}
+        for key in spec.get("config_required", []):
+            if key not in cfg:
+                add(spec["config_file"], None, f"missing field '{key}'")
+        for key, allowed in spec.get("config_enums", {}).items():
+            if key in cfg and cfg[key] not in allowed:
+                add(spec["config_file"], None, f"'{key}' must be one of {allowed}, got {cfg[key]!r}")
+
+    for d in spec.get("required_dirs", []):
+        if not (case / d).is_dir():
+            add(d + "/", None, "folder missing")
+
+    tables: dict[str, list[dict]] = {}
+    for name, t in spec["tables"].items():
+        path = case / name
+        if not path.exists():
+            add(name, None, "missing")
+            continue
+        rows = _read_table(path)
+        tables[name] = rows
+        header = list(rows[0].keys()) if rows else path.read_text().splitlines()[0].split(",")
+        missing = [c for c in t["columns"] if c not in header]
+        if missing:
+            add(name, None, f"missing columns {missing}")
+            continue
+        seen = set()
+        for n, row in enumerate(rows, 2):
+            rid = row.get(t["key"]) or str(n)
+            if row[t["key"]] in seen:
+                add(name, rid, f"duplicate {t['key']}")
+            seen.add(row[t["key"]])
+            for col in t.get("dates", []):
+                if not _ISO.fullmatch(row[col] or ""):
+                    add(name, rid, f"'{col}' must be a date like 2027-03-31, got {row[col]!r}")
+            for col in t.get("positive_ints", []):
+                if not (row[col] or "").isdigit() or int(row[col]) <= 0:
+                    add(name, rid, f"'{col}' must be a whole number of rupees above 0, got {row[col]!r}")
+            for col, allowed in t.get("enums", {}).items():
+                if row[col] not in allowed:
+                    add(name, rid, f"'{col}' must be one of {[a for a in allowed if a]}, got {row[col]!r}")
+
+    for ref in spec.get("references", []):
+        src_file, src_col = ref["from"].rsplit(".", 1)
+        dst_file, dst_col = ref["to"].rsplit(".", 1)
+        if src_file not in tables or dst_file not in tables:
+            continue
+        targets = {r[dst_col] for r in tables[dst_file] if _matches(r, ref.get("to_where"))}
+        key = spec["tables"][src_file]["key"]
+        for row in tables[src_file]:
+            if not _matches(row, ref.get("from_where")):
+                continue
+            value = row.get(src_col) or ""
+            if not value and ref.get("allow_blank"):
+                continue
+            if value not in targets:
+                msg = ref.get("message") or f"'{src_col}' {value!r} not found in {dst_file} ({dst_col})"
+                add(src_file, row.get(key), msg)
+
+    for name, limit in spec.get("limits", {}).items():
+        path = case / name
+        count = (len(tables.get(name, [])) if name.endswith(".csv")
+                 else len(list(path.iterdir())) if path.is_dir() else 0)
+        if count > limit:
+            add(name, None, f"{count} items exceeds the limit of {limit}")
+
+    docs = spec.get("documents", {})
+    for f in sorted((case / "documents").glob("*")) if (case / "documents").is_dir() else []:
+        if f.suffix.lower() not in docs.get("extensions", [f.suffix]):
+            add(f"documents/{f.name}", None, f"unsupported file type (expected {docs['extensions']})")
+        elif docs.get("require_text") and f.suffix.lower() == ".pdf":
+            from pypdf import PdfReader
+            try:
+                if not "".join(p.extract_text() or "" for p in PdfReader(f).pages).strip():
+                    add(f"documents/{f.name}", None, "no selectable text (scanned PDFs are out of scope)")
+            except Exception as e:  # noqa: BLE001 - any unreadable PDF is a problem to report
+                add(f"documents/{f.name}", None, f"unreadable PDF ({e.__class__.__name__})")
+
+    mail = spec.get("correspondence", {})
+    for f in sorted((case / "correspondence").glob("*")) if (case / "correspondence").is_dir() else []:
+        if f.suffix.lower() not in mail.get("extensions", [f.suffix]):
+            add(f"correspondence/{f.name}", None, f"unsupported file type (expected {mail['extensions']})")
+            continue
+        head = f.read_text(errors="replace").split("\n\n", 1)[0]
+        fields = dict(line.split(":", 1) for line in head.splitlines() if ":" in line)
+        for h in mail.get("headers", []):
+            if h not in fields:
+                add(f"correspondence/{f.name}", None, f"missing header '{h}:'")
+        if "Date" in fields and not _ISO.fullmatch(fields["Date"].strip()):
+            add(f"correspondence/{f.name}", None, f"Date must look like 2027-03-05, got {fields['Date'].strip()!r}")
+    return problems
+
+
+def main() -> None:
+    case_dir, domain = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "domains/msme_43bh/domain.yaml"
+    problems = validate_case(case_dir, domain)
+    for p in problems:
+        print(p)
+    print("OK" if not problems else f"{len(problems)} problem(s)")
+    sys.exit(1 if problems else 0)
+
+
+if __name__ == "__main__":
+    main()
