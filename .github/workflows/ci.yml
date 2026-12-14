@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint & Hygiene (ruff + repo checks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install dev dependencies (locked)
+        run: uv sync --locked --all-extras
+      - name: Ruff lint
+        run: uv run ruff check --output-format=github .
+      - name: Verify no secret files are tracked
+        run: |
+          if git ls-files | grep -E '(^\.env$|\.pem$|\.key$)'; then
+            echo "::error::Sensitive file tracked in git"
+            exit 1
+          fi
+          echo "No sensitive files tracked."
+
+  test:
+    name: Python Test Suite (683 tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install dependencies (locked)
+        run: uv sync --locked --all-extras
+      - name: Run full pytest suite
+        run: |
+          set -o pipefail
+          uv run pytest -q | tee pytest.out
+          echo "### Python Test Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 5 pytest.out >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  web:
+    name: Web App Build & Typecheck (Next.js)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install web dependencies
+        run: npm ci
+      - name: Build & TypeScript check
+        run: npm run build
+
+  docker:
+    name: Docker Smoke Test (Harness + Bearer Auth)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build harness container
+        run: docker build -f deploy/harness.Dockerfile -t msme-harness:ci .
+      - name: Start harness and verify /api/health, /api/cases, and /mcp 401 auth
+        run: |
+          docker run -d --name msme-harness -e MCP_TOKEN=ci-smoke-token -p 8765:8765 msme-harness:ci
+          trap 'docker rm -f msme-harness >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/api/health; then
+              echo ""
+              echo "Harness healthy after ${attempt} attempt(s)"
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              docker logs msme-harness
+              exit 1
+            fi
+            sleep 1
+          done
+          echo "Checking /api/cases..."
+          curl -fsS http://127.0.0.1:8765/api/cases | head -c 300
+          echo ""
+          echo "Checking /mcp rejects unauthenticated request with 401..."
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:8765/mcp -H "Content-Type: application/json" -d '{}')
+          if [ "$code" != "401" ]; then
+            echo "::error::Expected 401 without Bearer token, got $code"
+            exit 1
+          fi
+          echo "Bearer token guard verified (HTTP 401)."
