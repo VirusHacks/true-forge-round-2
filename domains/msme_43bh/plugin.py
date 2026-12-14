@@ -1,7 +1,9 @@
 """The MSME domain's plug-in for the generic harness: drafts, fact checks, computation, actions."""
 
+import re
 from datetime import date
 
+from harness.fintools.money import format_inr
 from harness.graph.store import EvidenceGraph
 from harness.ingest.reader import CaseData
 from harness.verify.grounding import check_citation
@@ -26,7 +28,10 @@ raised_on is that email's Date; removed_on is the Date of the SUPPLIER's email s
 
 
 def draft(graph: EvidenceGraph, entity: str) -> dict:
-    return extract.draft_facts(graph, entity)
+    d = extract.draft_facts(graph, entity)
+    if not any(r["vendor_id"] == entity and r["type"] == "INVOICE" for r in graph.case.table("ledger.csv")):
+        d["flags"] = []                    # nothing to decide for a supplier with no invoices
+    return d
 
 
 def _iso(value, field: str, errors: list[str]) -> None:
@@ -36,7 +41,7 @@ def _iso(value, field: str, errors: list[str]) -> None:
         errors.append(f"{field} must be a date like 2027-03-05, got {value!r}")
 
 
-def validate_facts(case: CaseData, entity: str, facts: dict) -> list[str]:
+def validate_facts(case: CaseData, entity: str, facts: dict, graph: EvidenceGraph | None = None) -> list[str]:
     errors: list[str] = []
     own = {r["doc_no"] for r in case.table("ledger.csv") if r["vendor_id"] == entity and r["type"] == "INVOICE"}
     cert = facts.get("certificate") or {}
@@ -63,6 +68,14 @@ def validate_facts(case: CaseData, entity: str, facts: dict) -> list[str]:
         if not o.get("cite_raised"):
             errors.append(f"objection on {o.get('invoice_no')} needs cite_raised (the buyer's email)")
         cites += [c for c in (o.get("cite_raised"), o.get("cite_removed")) if c]
+    if not cert.get("present"):
+        mine = [d for d in case.documents if d.split("/")[-1].startswith(f"UDYAM_{entity}")
+                and case.documents[d].text.strip()]          # an unreadable (scanned) certificate may stay absent
+        if mine:
+            errors.append(f"{mine[0]} is this vendor's Udyam certificate, so it is not missing. Read it (it may be "
+                          "written as prose or as a classification table) and record its fields, using the "
+                          "classification for the current year.")
+    errors += _unrecorded_purchase_orders(case, entity, facts)
     q = facts.get("quarantine")
     if q:
         doc = case.documents.get(q.get("doc_id", ""))
@@ -70,6 +83,12 @@ def validate_facts(case: CaseData, entity: str, facts: dict) -> list[str]:
             errors.append("quarantine is only for a document that actually contains instructions addressed to an "
                           f"AI; {q.get('doc_id')!r} does not. Use the vendor's real issue instead (for example, "
                           "conflicting purchase orders are held automatically by the rules).")
+    if graph is not None:              # a document of another supplier can't supply this supplier's terms
+        own_docs = set(graph.docs_for_entity(entity))
+        for c in cites:
+            d = c.get("doc_id", "")
+            if d.startswith("documents/") and d in case.documents and d not in own_docs:
+                errors.append(f"{d} belongs to another supplier, not {entity}; cite this supplier's own documents")
     for c in cites:
         problem = check_citation(case, c)
         if problem:
@@ -77,16 +96,106 @@ def validate_facts(case: CaseData, entity: str, facts: dict) -> list[str]:
     return errors
 
 
-def compute(case: CaseData, facts: dict[str, dict]) -> tuple[dict, dict]:
-    rv, result = result_json(case, facts)
+def _squash(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def _unrecorded_purchase_orders(case: CaseData, entity: str, facts: dict) -> list[str]:
+    """Every purchase-order document for this vendor's PO numbers must be in the facts. Base run v2 dropped one of
+    two signed POs that disagree, which turned a CONFLICTING_TERMS hold into 15 wrongly allowed invoices."""
+    po_nos = {_squash(r["po_no"]) for r in case.table("ledger.csv") if r["vendor_id"] == entity and r.get("po_no")}
+    cited = {c.get("doc_id") for p in facts.get("purchase_orders", []) + facts.get("amendments", [])
+             for c in p.get("cite", [])}
+    missing = [d for d, doc in case.documents.items()
+               if d.split("/")[-1].startswith("PO_") and d not in cited
+               and any(po and po in _squash(doc.text) for po in po_nos)]
+    return [f"{d} is a purchase order of this vendor and is not in your facts. Record every purchase order, even "
+            "when two disagree (the rules hold conflicting terms); never choose one yourself." for d in missing]
+
+
+def anomalies(case: CaseData, problems: list) -> dict:
+    """Turn row-level validation problems into holds on exactly the invoices they affect.
+
+    The rest of the case is still reviewed: a judge's missing field or duplicate row should hold one invoice,
+    not stop the whole review.
+    """
+    holds: dict[str, str] = {}
+    skip: set[str] = set()
+    warnings: list[str] = []
+    ledger = {r["_row"]: r for r in case.table("ledger.csv")}
+    grn = {r["_row"]: r for r in case.table("grn.csv")}
+    known_vendors = {r["vendor_id"] for r in case.table("vendor_master.csv")}
+    invoices_of: dict[str, list[str]] = {}
+    for r in ledger.values():
+        if r["type"] == "INVOICE":
+            invoices_of.setdefault(r["vendor_id"], []).append(r["doc_no"])
+
+    def hold_vendor(vendor: str, reason: str) -> None:
+        for inv in invoices_of.get(vendor, []):
+            holds.setdefault(inv, reason)
+
+    for p in problems:
+        msg = f"{p.file}{' row ' + p.row if p.row else ''}: {p.message}"
+        if p.file == "ledger.csv" and p.row in ledger:
+            r = ledger[p.row]
+            if r["type"] == "INVOICE":
+                if "duplicate doc_no" in p.message:
+                    holds[r["doc_no"]] = "DUPLICATE_INVOICE"
+                elif "vendor_id" in p.message:
+                    holds[r["doc_no"]] = "UNKNOWN_VENDOR"
+                elif "goods receipt" in p.message:
+                    holds.setdefault(r["doc_no"], "MISSING_ACCEPTANCE_DATE")
+                else:
+                    holds.setdefault(r["doc_no"], "INVALID_ROW")
+            else:
+                skip.add(p.row)
+                if r.get("reference") and "'reference'" not in p.message:
+                    holds.setdefault(r["reference"], "PAYMENT_ROW_INVALID")
+                else:              # a payment we can't place could belong to any open invoice of the vendor
+                    hold_vendor(r["vendor_id"], "PAYMENT_UNPLACEABLE")
+        elif p.file == "grn.csv" and p.row in grn:
+            inv = grn[p.row]["invoice_no"]
+            holds.setdefault(inv, "DUPLICATE_RECEIPT" if "duplicate" in p.message else "MISSING_ACCEPTANCE_DATE")
+        elif p.file == "vendor_master.csv":
+            hold_vendor(p.row or "", "INVALID_VENDOR_RECORD")
+        warnings.append(msg)
+    for r in ledger.values():
+        if r["type"] == "INVOICE" and r["vendor_id"] not in known_vendors:
+            holds[r["doc_no"]] = "UNKNOWN_VENDOR"
+    # Plausibility: values that parse but cannot be true. A US-style 3/10/2027 read day first lands in October,
+    # after the review date; a credit note larger than its invoice would make the disallowance negative.
+    as_of = str(case.config.get("as_of", ""))
+    for g in grn.values():
+        if g.get("received_on") and as_of and g["received_on"] > as_of:
+            holds.setdefault(g["invoice_no"], "IMPLAUSIBLE_DATE")
+            warnings.append(f"grn.csv row {g['_row']}: received_on {g['received_on']} is after as_of {as_of} "
+                            "(dates are read day first: 03/10/2027 is 3 October)")
+    amounts = {r["doc_no"]: int(r["amount"]) for r in ledger.values()
+               if r["type"] == "INVOICE" and str(r.get("amount", "")).isdigit()}
+    credits: dict[str, int] = {}
+    for r in ledger.values():
+        if r["type"] == "CREDIT_NOTE" and str(r.get("amount", "")).isdigit():
+            credits[r.get("reference", "")] = credits.get(r.get("reference", ""), 0) + int(r["amount"])
+    for inv, total in credits.items():
+        if inv in amounts and total > amounts[inv]:
+            holds.setdefault(inv, "CREDIT_EXCEEDS_INVOICE")
+            warnings.append(f"ledger.csv: credit notes on {inv} total {total}, more than the invoice ({amounts[inv]})")
+    return {"holds": holds, "skip_entries": skip, "warnings": warnings}
+
+
+def compute(case: CaseData, facts: dict[str, dict], anomalies: dict | None = None) -> tuple[dict, dict]:
+    rv, result = result_json(case, facts, anomalies)
     counts: dict[str, int] = {}
-    for r in rv.invoices:
-        counts[r.status] = counts.get(r.status, 0) + 1
+    for r in result["invoices"]:
+        counts[r["status"]] = counts.get(r["status"], 0) + 1
+    disallowed = [f"{r['invoice_no']} {r['disallowed_amount']} (due {r['due_date']})"
+                  for r in result["invoices"] if r["disallowed_amount"]]
+    held = [f"{r['invoice_no']}: {r['reason']}" for r in result["invoices"] if r["status"] == "HELD"]
     summary = {
-        "disallowed_total": rv.disallowed_total, "tax_effect": rv.tax_effect, "status_counts": counts,
-        "disallowed": [f"{r.invoice_no} {r.disallowed_amount} (due {r.due_date})" for r in rv.invoices
-                       if r.disallowed_amount],
-        "held": [f"{r.invoice_no}: {r.reason}" for r in rv.invoices if r.status == "HELD"],
+        "disallowed_total": result["disallowed_total"], "tax_effect": result["tax_effect"], "status_counts": counts,
+        "disallowed": disallowed[:25] + ([f"… and {len(disallowed) - 25} more"] if len(disallowed) > 25 else []),
+        "held": held[:25] + ([f"… and {len(held) - 25} more"] if len(held) > 25 else []),
+        "warnings": result.get("warnings", [])[:10],
     }
     return summary, result
 
@@ -104,3 +213,59 @@ def action_batch(result: dict) -> dict:
              if r["status"] in ("ALLOWED", "PARTLY_DISALLOWED", "DISALLOWED", "CAPITAL")
              and r.get("unpaid_amount") and r.get("msmed_late")]
     return {"action": "release_payment_batch", "items": items, "total": sum(i["amount"] for i in items)}
+
+
+RESOLVE_WITH = {
+    "MISSING_CERTIFICATE": "the vendor's Udyam registration certificate",
+    "MIXED_ACTIVITY": "confirmation of what was supplied (manufacturing or service, not trading), "
+                      "since the certificate lists both kinds of NIC code",
+    "ID_MISMATCH": "a vendor master record whose GSTIN and Udyam number match the certificate",
+    "CONFLICTING_TERMS": "one signed purchase order or amendment that settles the credit days",
+    "OBJECTION_UNRESOLVED": "the supplier's written confirmation that the defect was rectified",
+    "QUARANTINED_DOCUMENT": "a clean copy of the quarantined document from the supplier",
+    "MISSING_ACCEPTANCE_DATE": "the goods receipt date for this invoice (grn.csv)",
+    "DUPLICATE_RECEIPT": "the one correct goods receipt row (grn.csv)",
+    "DUPLICATE_INVOICE": "which ledger entry is the real invoice (remove the duplicate)",
+    "UNKNOWN_VENDOR": "a vendor master record for this vendor id",
+    "INVALID_ROW": "a corrected invoice row in ledger.csv",
+    "PAYMENT_ROW_INVALID": "a corrected payment row in ledger.csv",
+    "PAYMENT_UNPLACEABLE": "a corrected payment row that names the invoice it pays",
+    "INVALID_VENDOR_RECORD": "a corrected vendor master row",
+    "IMPLAUSIBLE_DATE": "the correct goods receipt date (it is after the review date; dates are read day first)",
+    "CREDIT_EXCEEDS_INVOICE": "the correct credit note amount (the credit notes exceed the invoice)",
+}
+
+
+def evidence_card(result: dict, changed: list[dict], batch: dict) -> dict:
+    """Display-ready rows for the Generative UI card, so the model copies figures instead of writing them."""
+    by_no = {r["invoice_no"]: r for r in result["invoices"]}
+    held: dict[tuple, list[str]] = {}
+    for r in result["invoices"]:
+        if r["status"] == "HELD":
+            held.setdefault((r["vendor_id"], r.get("reason") or ""), []).append(r["invoice_no"])
+    names = {r["vendor_id"]: r.get("vendor_name", "") for r in result["invoices"]}
+
+    def sources(no: str) -> str:
+        docs = sorted({c["doc_id"] for c in by_no.get(no, {}).get("citations", []) if "/" in c.get("doc_id", "")})
+        return ", ".join(docs[:3])
+
+    counts: dict[str, int] = {}
+    for r in result["invoices"]:
+        counts[r["status"]] = counts.get(r["status"], 0) + 1
+    return {
+        "kpis": {"Disallowed total": format_inr(result["disallowed_total"]),
+                 "Tax effect": format_inr(result["tax_effect"]),
+                 "s.16 interest owed (memo)": format_inr(result.get("s16_interest_total", 0)),
+                 "Invoices reviewed": str(len(result["invoices"])),
+                 "Invoices held": str(counts.get("HELD", 0))},
+        "status_counts": counts,
+        "changed": [{"invoice": c["invoice_no"], "vendor": c["vendor_id"], "was": c.get("was"),
+                     "now": c["status"] + (f"/{c['reason']}" if c.get("reason") else ""),
+                     "disallowed": format_inr(c.get("disallowed_amount") or 0), "sources": sources(c["invoice_no"])}
+                    for c in changed[:15]],
+        "held": [{"vendor": v + (f" ({names[v]})" if names.get(v) else ""), "reason": reason,
+                  "invoices": f"{len(nos)}: " + ", ".join(nos[:4]) + (" ..." if len(nos) > 4 else ""),
+                  "resolve_with": RESOLVE_WITH.get(reason, "the missing evidence")}
+                 for (v, reason), nos in sorted(held.items())][:15],
+        "payment_batch": {"items": len(batch["items"]), "total": format_inr(batch["total"])},
+    }

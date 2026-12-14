@@ -1,0 +1,218 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { api, type Citation, type InvoiceRow, type RunState } from "@/lib/api";
+
+const STAGES: [RunState["stage"], string][] = [
+  ["started", "Case read and first pass done"],
+  ["computed", "Rules applied"],
+  ["verified", "Findings verified"],
+  ["released", "Payment batch approved"],
+];
+
+function Cites({ cites, open }: { cites: Citation[]; open: (c: Citation) => void }) {
+  const seen = new Set<string>();
+  const unique = cites.filter((c) => {
+    const key = `${c.doc_id}|${c.page ?? c.row ?? ""}`;
+    return seen.has(key) ? false : (seen.add(key), true);
+  });
+  return (
+    <span>
+      {unique.map((c, i) => (
+        <button key={i} className="cite" onClick={() => open(c)} title={c.quote ?? c.doc_id}>
+          {c.doc_id.split("/").pop()}
+          {c.page ? ` p${c.page}` : c.row ? ` ${c.row}` : ""}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+function Viewer({ cite, close }: { cite: Citation; close: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
+  const src = api.docUrl(cite.doc_id) + (cite.page && cite.doc_id.endsWith(".pdf") ? `#page=${cite.page}` : "");
+  return (
+    <div className="viewer" role="dialog" aria-modal="true" aria-label={cite.doc_id} onClick={close}>
+      <div className="paper" onClick={(e) => e.stopPropagation()}>
+        <header>
+          <span>
+            <strong>{cite.doc_id}</strong>
+            {cite.page ? `, page ${cite.page}` : ""}
+            {cite.row ? `, row ${cite.row}` : ""}
+            {cite.quote && <> · <q>{cite.quote}</q></>}
+          </span>
+          <button onClick={close} autoFocus>Close</button>
+        </header>
+        <iframe src={src} title={cite.doc_id} />
+      </div>
+    </div>
+  );
+}
+
+export default function Register({ caseKey }: { caseKey: string }) {
+  const [run, setRun] = useState<RunState | null>(null);
+  const [cite, setCite] = useState<Citation | null>(null);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    const tick = () => api.run().then((r) => alive && setRun(r)).catch(() => {});
+    tick();
+    const id = setInterval(tick, 2000);
+    return () => { alive = false; clearInterval(id); };
+  }, [caseKey]);
+
+  const byNo = useMemo(() => {
+    const m = new Map<string, InvoiceRow>();
+    run?.result?.invoices.forEach((r) => m.set(r.invoice_no, r));
+    return m;
+  }, [run?.result]);
+
+  if (!run || !run.case) {
+    return (
+      <aside className="register" aria-label="Register">
+        <h2>Register</h2>
+        <p className="empty">Load a case on the left. Progress and every figure, with its source, appear here.</p>
+      </aside>
+    );
+  }
+
+  const card = run.result?.card;
+  const reached = STAGES.findIndex(([s]) => s === run.stage);
+  const found = query.trim() ? byNo.get(query.trim()) : undefined;
+
+  return (
+    <aside className="register" aria-label="Register">
+      <h2>{run.case.replace(/\/case$/, "")}</h2>
+
+      {run.stage === "new" ? (
+        <p className="empty">Loaded. In the session, ask: “Run the year-end MSME review for this case.”</p>
+      ) : (
+        <div className="progress" aria-live="polite">
+          {run.flagged.length > 0 && (
+            <>
+              <div>
+                Suppliers investigated: {run.recorded.length} of {run.flagged.length}
+              </div>
+              <div className="bar" aria-hidden="true">
+                <span style={{ width: `${(100 * run.recorded.length) / run.flagged.length}%` }} />
+              </div>
+              <div className="chips">
+                {run.flagged.map((v) => (
+                  <span key={v} className={`chip ${run.recorded.includes(v) ? "done" : ""}`}>{v}</span>
+                ))}
+              </div>
+            </>
+          )}
+          <ol className="steps">
+            {STAGES.map(([s, label], i) => (
+              <li key={s} style={{ color: i <= reached ? "var(--ink)" : undefined }}>{label}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {card && (
+        <>
+          <h3>Totals</h3>
+          <ul className="ruled">
+            <li className="total">
+              <span className="label">Disallowed for the year</span>
+              <span className="fig st-DISALLOWED">{card.kpis["Disallowed total"]}</span>
+            </li>
+            <li>
+              <span className="label">Tax effect (deduction moves to the year of payment)</span>
+              <span className="fig">{card.kpis["Tax effect"]}</span>
+            </li>
+            <li>
+              <span className="label">
+                Interest owed to suppliers for paying late
+                <small>MSMED s.16: compound, monthly rests, 3 × the RBI bank rate. A memo: never deductible.</small>
+              </span>
+              <span className="fig st-DISALLOWED">{card.kpis["s.16 interest owed (memo)"]}</span>
+            </li>
+            <li>
+              <span className="label">Invoices reviewed</span>
+              <span className="fig">{card.kpis["Invoices reviewed"]}</span>
+            </li>
+            <li>
+              <span className="label">Held for a document</span>
+              <span className="fig st-HELD">{card.kpis["Invoices held"]}</span>
+            </li>
+          </ul>
+
+          <h3>Changed by the investigation</h3>
+          {card.changed.length === 0 ? (
+            <p className="empty">Nothing changed from the first pass.</p>
+          ) : (
+            <ul className="ruled">
+              {card.changed.map((c) => (
+                <li key={c.invoice}>
+                  <span className="label">
+                    {c.invoice} <small>{c.was} → {c.now}</small>
+                    <Cites cites={(byNo.get(c.invoice)?.citations ?? []).filter((x) => x.doc_id.includes("/"))} open={setCite} />
+                  </span>
+                  <span className={`fig st-${c.now.split("/")[0]}`}>{c.disallowed}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <h3>Held, and what would resolve it</h3>
+          {card.held.length === 0 ? (
+            <p className="empty">Nothing is held.</p>
+          ) : (
+            <ul className="ruled">
+              {card.held.map((h) => (
+                <li key={h.vendor + h.reason}>
+                  <span className="label">
+                    {h.vendor}, {h.reason.toLowerCase().replace(/_/g, " ")}
+                    <small>{h.invoices}. Needs {h.resolve_with}.</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <h3>Payment batch</h3>
+          <ul className="ruled">
+            <li>
+              <span className="label">
+                {card.payment_batch.items} late invoices to pay now
+                <small>{run.stage === "released" ? "Approved in the session." : "Waiting for approval in the session."}</small>
+              </span>
+              <span className="fig">{card.payment_batch.total}</span>
+            </li>
+          </ul>
+
+          <h3>Check one invoice</h3>
+          <div className="lookup">
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Invoice number, e.g. D1"
+              aria-label="Invoice number" />
+          </div>
+          {query.trim() && !found && <p className="empty">No invoice {query.trim()} in this case.</p>}
+          {found && (
+            <ul className="ruled">
+              <li>
+                <span className="label">
+                  {found.invoice_no} <small>{found.vendor_id}, {found.status}{found.reason ? ` (${found.reason})` : ""}</small>
+                  <small>Accepted {found.acceptance_date ?? "—"}, due {found.due_date ?? "—"}</small>
+                  <Cites cites={found.citations} open={setCite} />
+                </span>
+                <span className={`fig st-${found.status}`}>
+                  ₹{found.disallowed_amount.toLocaleString("en-IN")}
+                </span>
+              </li>
+            </ul>
+          )}
+        </>
+      )}
+
+      {cite && <Viewer cite={cite} close={() => setCite(null)} />}
+    </aside>
+  );
+}

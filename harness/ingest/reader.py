@@ -1,11 +1,12 @@
 """Read a validated case folder into records that remember where they came from."""
 
-import csv
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
 from pypdf import PdfReader
+
+from harness.ingest.normalize import read_table
 
 
 @dataclass
@@ -51,15 +52,18 @@ def load_case(case_dir: str | Path, domain: dict) -> CaseData:
     config = yaml.safe_load((root / spec["config_file"]).read_text())
     tables = {}
     for name, t in spec["tables"].items():
-        with (root / name).open(newline="", encoding="utf-8-sig") as f:
-            rows = list(csv.DictReader(f))
+        rows, _, _ = read_table(root / name, t)        # the same normalisation the validator checked
         for r in rows:
-            r["_row"] = r[t["key"]]
+            r["_row"] = r.get(t["key"], "")
         tables[name] = rows
     docs: dict[str, Document] = {}
     for f in sorted((root / "documents").glob("*.pdf")):
         rel = f"documents/{f.name}"
-        docs[rel] = Document(rel, "pdf", [p.extract_text() or "" for p in PdfReader(f).pages])
+        try:
+            pages = [p.extract_text() or "" for p in PdfReader(f).pages]
+        except Exception:  # noqa: BLE001 - a broken PDF is reported by the validator, not a crash
+            pages = [""]
+        docs[rel] = Document(rel, "pdf", pages)
     for f in sorted((root / "correspondence").glob("*")):
         if f.suffix.lower() in (".txt", ".eml"):
             rel = f"correspondence/{f.name}"

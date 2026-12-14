@@ -28,6 +28,13 @@ def test_out_of_order_calls_are_refused(server):
     assert "call verify_findings first" in call(server, "release_payment_batch", findings_hash="x")
 
 
+def test_a_repeated_pack_call_returns_the_whole_pack(server):
+    # A subagent asking for a pack the main thread already read must get the evidence, not an "already sent" stub.
+    server.open_case("samples/G2/case")
+    first = call(server, "get_context_pack", entity_id="V04")
+    assert call(server, "get_context_pack", entity_id="V04") == first
+
+
 def test_g2_end_to_end_with_the_objection_found(server):
     start = json.loads(server.open_case("samples/G2/case"))
     assert list(start["flagged_for_investigation"]) == ["V04"]
@@ -81,3 +88,72 @@ def test_start_case_again_keeps_the_work(server):
     assert "recorded" in call(server, "record_facts", entity_id="V04", facts_json=json.dumps(draft))
     again = json.loads(call(server, "start_case"))
     assert again["already_started"] is True and again["recorded"] == ["V04"]
+
+
+def test_record_facts_refuses_what_verification_would_refuse(server):
+    # Hard run v1: a table citation without a row passed record_facts and failed verify_findings four times.
+    server.open_case("samples/G2/case")
+    pack = call(server, "get_context_pack", entity_id="V04")
+    marker = "## Draft facts from the first pass (check and correct)\n"
+    draft = json.loads(pack.split(marker)[1].split("\n\n## Flags")[0])
+    draft["certificate"]["cite"] = [{"doc_id": "vendor_master.csv"}]
+    out = call(server, "record_facts", entity_id="V04", facts_json=json.dumps(draft))
+    assert out.startswith("Rejected") and "a table citation needs a row" in out
+
+
+def test_a_purchase_order_cannot_be_dropped():
+    # Base run v2: the model kept one of V47's two conflicting signed POs; 15 invoices were wrongly allowed.
+    import yaml
+
+    from domains.msme_43bh import plugin
+    from harness.graph.store import EvidenceGraph
+    from harness.ingest.reader import load_case
+
+    domain = yaml.safe_load((ROOT / "domains/msme_43bh/domain.yaml").read_text())
+    case = load_case(ROOT / "cases/base/case", domain)
+    facts = plugin.draft(EvidenceGraph(case, domain), "V47")["facts"]
+    assert len(facts["purchase_orders"]) == 2 and plugin.validate_facts(case, "V47", facts) == []
+    facts["purchase_orders"] = facts["purchase_orders"][:1]
+    assert any("never choose one yourself" in e for e in plugin.validate_facts(case, "V47", facts))
+
+
+def _draft(server, vendor):
+    pack = call(server, "get_context_pack", entity_id=vendor)
+    marker = "## Draft facts from the first pass (check and correct)\n"
+    return json.loads(pack.split(marker)[1].split("\n\n## Flags")[0])
+
+
+def test_another_suppliers_document_is_refused(server):
+    server.open_case("samples/G2/case")
+    facts = _draft(server, "V04")
+    facts["purchase_orders"].append({"po_no": "P-601", "credit_days": 45, "signed": True,
+                                     "cite": [{"doc_id": "documents/PO_P-601.pdf", "page": 1, "quote": "P-601"}]})
+    out = call(server, "record_facts", entity_id="V04", facts_json=json.dumps(facts))
+    assert out.startswith("Rejected") and "belongs to another supplier" in out
+
+
+def test_the_review_closes_on_release(server):
+    server.open_case("samples/G2/case")
+    facts = json.dumps(_draft(server, "V04"))
+    call(server, "record_facts", entity_id="V04", facts_json=facts)
+    call(server, "compute_review")
+    h = json.loads(call(server, "verify_findings"))["findings_hash"]
+    first = call(server, "release_payment_batch", findings_hash=h)
+    assert call(server, "release_payment_batch", findings_hash=h) == first          # idempotent
+    after = call(server, "record_facts", entity_id="V04", facts_json=facts)
+    assert after.startswith("Refused: this review is closed")
+
+
+def test_a_running_review_cannot_be_overwritten(server):
+    from starlette.testclient import TestClient
+
+    from harness.mcp.server import require_token
+    with TestClient(server.streamable_http_app()) as http:
+        assert http.post("/api/active-case", json={"case": "samples/G2/case"}).status_code == 200
+        server.open_case("samples/G2/case")                           # a session starts the review
+        busy = http.post("/api/active-case", json={"case": "samples/G1/case"})
+        assert busy.status_code == 409 and busy.json()["busy"]
+        assert http.post("/api/active-case", json={"case": "samples/G1/case", "force": True}).status_code == 200
+    with TestClient(require_token(server.streamable_http_app(), "s3cret")) as http:
+        assert http.post("/mcp", json={}).status_code == 401
+        assert http.get("/api/cases").status_code == 200                # the app's read API is not the tool API

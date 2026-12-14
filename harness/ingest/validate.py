@@ -3,13 +3,15 @@
 Every problem names the file, the row and what is wrong, so a judge's bad edit gets a clear message.
 """
 
-import csv
 import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
+
+from harness.fintools.dates import parse_date
+from harness.ingest.normalize import read_table
 
 _ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -19,26 +21,34 @@ class Problem:
     file: str
     row: str | None
     message: str
+    fatal: bool = False          # True: the case cannot be read at all. False: only this row is affected.
 
     def __str__(self) -> str:
         where = f"{self.file}" + (f" row {self.row}" if self.row else "")
         return f"{where}: {self.message}"
 
 
-def _read_table(path: Path) -> list[dict]:
-    with path.open(newline="", encoding="utf-8-sig") as f:
-        return list(csv.DictReader(f))
-
-
 def _matches(row: dict, where: dict | None) -> bool:
     return all(row.get(k) == v for k, v in (where or {}).items())
+
+
+def _is_date(value: str | None) -> bool:
+    """The same parser the reader uses: ISO, or numeric day first (31/03/2027), or 31 Mar 2027."""
+    try:
+        parse_date(value or "")
+        return True
+    except ValueError:
+        return False
 
 
 def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem]:
     case = Path(case_dir)
     spec = yaml.safe_load(Path(domain_yaml).read_text())["input"]
     problems: list[Problem] = []
-    add = lambda f, r, m: problems.append(Problem(f, r, m))  # noqa: E731
+    def add(file: str, row: str | None, message: str) -> None:
+        # A problem without a row, outside the document folders, means the case can't be read at all.
+        fatal = row is None and not file.startswith(("documents/", "correspondence/"))
+        problems.append(Problem(file, row, message, fatal))
 
     cfg_path = case / spec["config_file"]
     if not cfg_path.exists():
@@ -48,6 +58,12 @@ def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem
         for key in spec.get("config_required", []):
             if key not in cfg:
                 add(spec["config_file"], None, f"missing field '{key}'")
+        for later, earlier in spec.get("config_after", {}).items():   # e.g. as_of after tax_year.end
+            a_val, b_val = cfg.get(later), cfg
+            for part in earlier.split("."):
+                b_val = b_val.get(part) if isinstance(b_val, dict) else None
+            if a_val and b_val and str(a_val) <= str(b_val):
+                add(spec["config_file"], None, f"'{later}' ({a_val}) must be after {earlier} ({b_val})")
         for key, allowed in spec.get("config_enums", {}).items():
             if key in cfg and cfg[key] not in allowed:
                 add(spec["config_file"], None, f"'{key}' must be one of {allowed}, got {cfg[key]!r}")
@@ -62,9 +78,9 @@ def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem
         if not path.exists():
             add(name, None, "missing")
             continue
-        rows = _read_table(path)
+        rows, header, notes = read_table(path, t)
         tables[name] = rows
-        header = list(rows[0].keys()) if rows else path.read_text().splitlines()[0].split(",")
+        problems += [Problem(name, None, note, False) for note in notes]   # reported, never fatal
         missing = [c for c in t["columns"] if c not in header]
         if missing:
             add(name, None, f"missing columns {missing}")
@@ -76,14 +92,28 @@ def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem
                 add(name, rid, f"duplicate {t['key']}")
             seen.add(row[t["key"]])
             for col in t.get("dates", []):
-                if not _ISO.fullmatch(row[col] or ""):
-                    add(name, rid, f"'{col}' must be a date like 2027-03-31, got {row[col]!r}")
+                if not _is_date(row[col]):
+                    add(name, rid, f"'{col}' must be a date like 2027-03-31 or 31/03/2027, got {row[col]!r}")
             for col in t.get("positive_ints", []):
                 if not (row[col] or "").isdigit() or int(row[col]) <= 0:
                     add(name, rid, f"'{col}' must be a whole number of rupees above 0, got {row[col]!r}")
             for col, allowed in t.get("enums", {}).items():
                 if row[col] not in allowed:
                     add(name, rid, f"'{col}' must be one of {[a for a in allowed if a]}, got {row[col]!r}")
+            for col in t.get("required", []):
+                if not (row.get(col) or "").strip():
+                    add(name, rid, f"'{col}' is empty")
+        for u in t.get("unique", []):
+            seen_values: dict[str, str] = {}
+            for row in rows:
+                if not all(row.get(k) == v for k, v in (u.get("where") or {}).items()):
+                    continue
+                value = row.get(u["column"]) or ""
+                if value in seen_values:
+                    other = seen_values[value]
+                    add(name, row.get(t["key"]), f"duplicate {u['column']} {value!r} (also in row {other})")
+                else:
+                    seen_values[value] = row.get(t["key"])
 
     for ref in spec.get("references", []):
         src_file, src_col = ref["from"].rsplit(".", 1)
@@ -131,7 +161,7 @@ def validate_case(case_dir: str | Path, domain_yaml: str | Path) -> list[Problem
         for h in mail.get("headers", []):
             if h not in fields:
                 add(f"correspondence/{f.name}", None, f"missing header '{h}:'")
-        if "Date" in fields and not _ISO.fullmatch(fields["Date"].strip()):
+        if "Date" in fields and not _is_date(fields["Date"]):
             add(f"correspondence/{f.name}", None, f"Date must look like 2027-03-05, got {fields['Date'].strip()!r}")
     return problems
 

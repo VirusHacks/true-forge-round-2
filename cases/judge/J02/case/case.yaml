@@ -1,0 +1,10 @@
+case_id: J02-G1
+company:
+  name: Acme Components Pvt Ltd
+  gstin: 27AAACA1234A1Z5
+tax_year:
+  start: 2026-04-01
+  end: 2027-03-31
+mode: year_end_review
+as_of: 2027-05-15
+tax_rate: '0.25168'

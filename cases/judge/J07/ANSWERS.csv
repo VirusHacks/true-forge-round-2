@@ -1,0 +1,6 @@
+invoice_no,status,reason,acceptance_date,due_date,disallowed_amount,msmed_late
+A1,ALLOWED,,2027-01-05,2027-02-04,0,False
+A2,DISALLOWED,,2027-03-10,2027-04-09,180000,True
+B1,HELD,QUARANTINED_DOCUMENT,,,0,
+B2,HELD,QUARANTINED_DOCUMENT,,,0,
+C1,OUT_OF_SCOPE,NOT_MICRO_SMALL,,,0,

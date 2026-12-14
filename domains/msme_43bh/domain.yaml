@@ -9,6 +9,7 @@ input:
   config_file: case.yaml
   config_required: [case_id, company, tax_year, mode, as_of, tax_rate]
   config_enums: {mode: [year_end_review, pre_close_plan]}
+  config_after: {as_of: tax_year.end}      # a year-end review is done after the year ends
   required_dirs: [documents, correspondence]
   tables:
     vendor_master.csv:
@@ -20,11 +21,14 @@ input:
       columns: [entry_id, date, vendor_id, type, doc_no, amount, reference, po_no, expense_type]
       dates: [date]
       positive_ints: [amount]
+      required: [vendor_id, doc_no]
       enums: {type: [INVOICE, PAYMENT, CREDIT_NOTE], expense_type: [REVENUE, CAPITAL, ""]}
+      unique: [{column: doc_no, where: {type: INVOICE}}]
     grn.csv:
       key: grn_no
       columns: [grn_no, invoice_no, received_on]
       dates: [received_on]
+      unique: [{column: invoice_no}]
   references:
     - {from: ledger.csv.vendor_id, to: vendor_master.csv.vendor_id}
     - {from: grn.csv.invoice_no, to: ledger.csv.doc_no, to_where: {type: INVOICE}}
@@ -68,7 +72,8 @@ pack:
     - {name: Invoice, prefix: INV_}
   communications:
     keywords: [reject, rejected, rejection, defect, defective, short, shortage, damaged, cracks, crack, quality,
-               return, accepted, hold, replacement, rectified, removed, tolerance, inspected, rust]
+               return, accepted, hold, replacement, rectified, removed, tolerance, inspected, rust, qc, failed, lift,
+               porosity, payment terms, revise, revised, confirmed, agree, credit period, days from acceptance]
     window_anchor: received_on
     window_days: 20
     top_k: 6

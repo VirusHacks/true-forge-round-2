@@ -7,11 +7,12 @@ Income-tax Act 2025 s.37(2)(g) (formerly 1961 Act s.43B(h)); Indian Contract Act
 
 from dataclasses import asdict, dataclass
 from datetime import date
+from decimal import Decimal
 
 from harness.fintools.allocation import Debt, allocate
 from harness.fintools.allocation import Payment as AllocPayment
 from harness.fintools.dates import TaxYear, add_days, days_between
-from harness.fintools.money import apply_rate
+from harness.fintools.money import apply_rate, compound_interest
 
 from .facts import Case, Invoice, Vendor
 
@@ -37,6 +38,7 @@ class InvoiceResult:
     disallowed_amount: int = 0
     msmed_late: bool | None = None
     unpaid_amount: int = 0
+    s16_interest: int = 0     # memo: MSMED s.16 compound interest owed for late payment, never deductible
 
 
 @dataclass(frozen=True)
@@ -45,6 +47,8 @@ class Review:
     invoices: tuple[InvoiceResult, ...]
     disallowed_total: int
     tax_effect: int
+    warnings: tuple[str, ...] = ()
+    s16_interest_total: int = 0
 
     def by_invoice(self) -> dict[str, InvoiceResult]:
         return {r.invoice_no: r for r in self.invoices}
@@ -54,6 +58,8 @@ class Review:
             "case_id": self.case_id,
             "disallowed_total": self.disallowed_total,
             "tax_effect": self.tax_effect,
+            "s16_interest_total": self.s16_interest_total,
+            "warnings": list(self.warnings),
             "invoices": [
                 {k: (v.isoformat() if isinstance(v, date) else v) for k, v in asdict(r).items()}
                 for r in self.invoices
@@ -127,10 +133,11 @@ def review(case: Case) -> Review:
     net = {i.no: i.amount for i in invoices}
     for cn in case.credit_notes:
         if cn.reference in net:
-            net[cn.reference] -= cn.amount
+            net[cn.reference] = max(net[cn.reference] - cn.amount, 0)
 
     # Step 5: allocate each vendor's payments (only those known by the as-of date).
     paid_on: dict[str, list[tuple[date, int]]] = {i.no: [] for i in invoices}
+    warnings: list[str] = []
     for vendor_id in vendors:
         debts = [Debt(i.no, (i.date, i.no), net[i.no]) for i in invoices if i.vendor_id == vendor_id]
         pays = [p for p in case.payments if p.vendor_id == vendor_id and p.date <= case.as_of]
@@ -139,6 +146,9 @@ def review(case: Case) -> Review:
                                   for p in pays]):
             if a.debt_id is not None:
                 paid_on[a.debt_id].append((when[a.payment_id], a.amount))
+            elif debts:
+                warnings.append(f"{vendor_id}: payment {a.payment_id} has {a.amount} more than the open invoices "
+                                "(overpayment or a payment for an invoice outside the period)")
 
     results = []
     for inv in sorted(invoices, key=lambda i: (i.vendor_id, i.date, i.no)):
@@ -169,8 +179,14 @@ def review(case: Case) -> Review:
         allowed = sum(amt for d, amt in payments if d <= tax_year.end or d <= due)
         unpaid = net[inv.no] - sum(amt for _, amt in payments)
         late = any(d > due for d, _ in payments) or (unpaid > 0 and case.as_of > due)
+        # s.16: compound interest at 3 x the bank rate with monthly rests, from the day after the due date
+        # until payment (or as_of while unpaid). A memo: it never changes the disallowance.
+        rate = Decimal(case.bank_rate) * 3
+        interest = sum(compound_interest(amt, due, d, rate) for d, amt in payments if d > due)
+        if unpaid > 0:
+            interest += compound_interest(unpaid, due, case.as_of, rate)
         detail = {"acceptance_date": accepted, "credit_days": days, "due_date": due,
-                  "msmed_late": late, "unpaid_amount": unpaid}
+                  "msmed_late": late, "unpaid_amount": unpaid, "s16_interest": interest}
 
         if inv.expense_type == "CAPITAL":       # not deducted as an expense, so never disallowed
             results.append(InvoiceResult(**base, status="CAPITAL", **detail))
@@ -182,4 +198,5 @@ def review(case: Case) -> Review:
                                      disallowed_amount=disallowed, **detail))
 
     total = sum(r.disallowed_amount for r in results)
-    return Review(case.case_id, tuple(results), total, apply_rate(total, case.tax_rate))
+    return Review(case.case_id, tuple(results), total, apply_rate(total, case.tax_rate), tuple(warnings),
+                  sum(r.s16_interest for r in results))

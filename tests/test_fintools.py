@@ -71,3 +71,12 @@ class TestAllocation:
 def test_citation_location():
     assert Citation("ledger.csv", row="L-17").is_located()
     assert not Citation("ledger.csv").is_located()
+
+
+def test_compound_interest_monthly_rests():
+    from datetime import date
+
+    from harness.fintools.money import compound_interest
+    assert compound_interest(100000, date(2027, 1, 31), date(2027, 3, 31), "0.1875") == 3149   # 2 rests, month-end
+    assert compound_interest(180000, date(2027, 4, 9), date(2027, 4, 20), "0.1875") == 1017    # 11 days, simple
+    assert compound_interest(100000, date(2027, 1, 10), date(2027, 1, 10), "0.1875") == 0

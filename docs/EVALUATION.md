@@ -1,0 +1,110 @@
+# Evaluation
+
+> Every number here comes from a recorded run (`runs/*.jsonl`, scored by `domains/msme_43bh/score.py` against the
+> independent oracle). Failures are reported, not hidden. Credits are read from TrueForge's turn metrics
+> (`python -m harness.eval.spend`).
+
+## Baseline v0 (frozen 12 Dec 2026)
+
+Harness v0 = the first end-to-end version (Phase 3). Model for harness runs: **Gemini 3.5 Flash-Lite (free)**.
+
+### Accuracy
+
+| System | G2 (4 invoices) | Base: clean (1,495) | Hard: realistic (600) |
+|---|---|---|---|
+| No AI: deterministic first pass + rules | 75% | 99.9% (1,493) | **16.7%** (100) |
+| L0 single prompt, Gemini Flash-Lite (free) | 25% | — | 0.2% (answered 2 of 600) |
+| L0 single prompt, gpt-oss-120b | 100% (no citations) | — | 0% (returned only totals of 0) |
+| L0 single prompt, Claude Haiku 5.5 | 100% (cited) | — | no answer: output limit hit at 64K and 32K tokens |
+| L0 single prompt, Claude Sonnet 5.5 | 100% | — | not run (cost) |
+| **Harness v0**, Flash-Lite | **100%, 5/5 runs** | **100%, 2/2 runs** | **96.0%** (576), 1 run |
+
+### Cost and speed (harness v0)
+
+| Case | Time | Model calls | Input tokens | Subagent threads |
+|---|---|---|---|---|
+| G2 | 9–57 s | 9–11 | ~31K | 1 |
+| Base | 88–95 s | 27–29 | 171–187K | 6 |
+| Hard | 736 s | 124 | 3.1M | 11 |
+
+### Known v0 failures on the hard case
+- H15: certificate written as prose recorded as "missing" → 20 invoices wrongly held.
+- H16: credit days changed by an email exchange not recorded → 4 invoices wrongly disallowed.
+- `verify_findings` returned 114K characters; 74 context-pack calls for 30 vendors; 42 `expand` calls.
+
+### Credits used to date
+$0.42 (Haiku 5.5 $0.34, gpt-oss-120b $0.05, Sonnet 5.5 $0.03). All harness runs used the free Gemini tier.
+
+## Harness v1 (12 Dec 2026)
+
+v1 adds row-level holds for bad data (judge inputs J1–J3), compact `verify_findings`, cached packs, idempotent
+`start_case`, the quarantine and certificate guards, and day-first dates in the CSV tables. Same free model
+(Gemini 3.5 Flash-Lite). Raw records: `runs/bench-v1.jsonl`; the hard run is session `01m9mvv3p3a34taebe7d0j51y4`.
+
+| Case | Accuracy | Totals | Time | Model calls | Input tokens | vs v0 |
+|---|---|---|---|---|---|---|
+| G2 | 100%, 3/3 runs | exact | 27–33 s | 8–9 | 28–32K | same accuracy, faster |
+| Base | 100%, 1 run | exact | 234 s | 34 | 605K | **3× the tokens** (bug below) |
+| Hard | **100%** (600/600), 1 run | exact | 539 s | 155 | 1.0M | 96% → 100%; tokens 3.1M → 1.0M |
+
+- H15 (prose certificate) and H16 (email amendment) are now right.
+- Two hard subagents hit the free tier's daily quota (HTTP 429); the run still finished correctly. One G2 run ended
+  with status "error" after writing a correct result.
+- **Bug found by the base run:** a repeated `get_context_pack` returned an "already sent" stub. Subagents have
+  their own context, so they got the stub and fetched again (each pack 3×). Fixed (the full pack is returned from
+  cache) after these runs; base and hard need re-running to measure it.
+- The benchmark runner crashed when a stream ended without a pause (empty answer list). Fixed.
+
+### Data fixes found by evaluating the data itself
+- Base V12: 26 payments were dated before their goods receipt (generator bug). Base key 40,646,000 → 40,915,000.
+  The base run above used the old data and the old key.
+- Hard: a decoy email ("minor burrs … will revert") could be read as an objection; rewritten. Key unchanged.
+- Checks now in `tests/test_data_integrity.py` (plausibility, document round trip, no leakage) over every case.
+
+### Judge-style set (`cases/judge`, 12 cases)
+Built from the golden samples by the edits a judge can make in six minutes (`generator judge`; see
+`cases/judge/README.md`). Oracle answers where the edit is a card change; hand answers from the rubric where the
+judge edits the files (blank cell, duplicated row, unknown vendor).
+
+| Without a model (first pass + rules) | Result |
+|---|---|
+| 11 cases | 100%, totals exact |
+| J05 (objection email) | flagged for the model, as intended |
+
+This set found a real bug before any judge did: `05/03/2027` typed into `grn.csv` was treated as a missing date
+and the invoice held. CSV dates are now read day first, like the documents.
+
+## Harness v2: speed (12 Dec 2026)
+
+**Where v1's time went (hard, 539 s):** 30 subagents started in parallel at 16 s, but the free Gemini tier queued
+them (about 60 s per model call); then a 150 s tail where `record_facts` accepted a citation that
+`verify_findings` refused, so the main thread respawned one subagent at a time (H11 four times).
+
+**Changes:** `record_facts` runs verify's citation check before accepting; redo all pending vendors at once; one
+subagent per flagged vendor in parallel; the approval must go through `release_payment_batch` (one model asked
+with its own question instead); a guard so no purchase order in the documents can be dropped (one model kept one
+of V47's two conflicting POs: 15 invoices wrongly allowed). Model: a fast paid model through the TrueFoundry
+gateway instead of the free Gemini tier.
+
+**Model choice (G2, one run each, all 100%):** DeepSeek V4.1 Flash 22 s · Claude Haiku 5.5 29 s · GLM 5.3 Flash
+52 s · gpt-oss-120b 97 s (stopped before the approval step). Chosen: **DeepSeek V4.1 Flash**.
+
+| Case | Accuracy | Time | Model calls | Input tokens | v1 time |
+|---|---|---|---|---|---|
+| Base | **100%, 2/2 runs** (final harness), totals exact, approval used | 42–44 s | 31 | 173K | 234 s |
+| Hard | **100%**, 1 run (before the last two guards), totals exact, approval used | 94 s | 122 | 704K | 539 s |
+
+Earlier v2 base runs: 100% but no approval step (fixed); 99% (V47 dropped PO, fixed with the guard).
+Credits: $0.71 in total so far (all v2 runs and model trials: about $0.25).
+
+## v3: judge set live (12 Dec 2026)
+
+After the break-it guardrails, the bearer token and the s.16 memo. DeepSeek V4.1 Flash, approvals by policy.
+Raw records: `runs/bench-v3-judge.jsonl`.
+
+| Cases | Runs | Correct (every invoice and exact totals) | Approval step used | Median time (max) | Median input tokens |
+|---|---|---|---|---|---|
+| G1, G3 and the 12 judge-style cases J01–J12 | 14 (one each) | **14 of 14** | 14 of 14 | 16 s (44 s, G3) | 38K |
+
+One run each: this shows breadth, not repeatability. Next: n = 3 on the cases we expect judges to build.
+Credits to date: $0.83.

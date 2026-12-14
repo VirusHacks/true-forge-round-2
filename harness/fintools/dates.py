@@ -8,20 +8,28 @@ _MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 
 
-def parse_date(text: str) -> date:
-    """Parse ``YYYY-MM-DD``, ``DD/MM/YYYY`` or ``DD-MM-YYYY`` (day first), or ``10 Feb 2027``.
+def _year(y: str) -> int:
+    return int(y) + 2000 if len(y) == 2 else int(y)
 
-    Numeric dates are read **day first**, the Indian convention: ``03/02/2027`` is 3 Feb 2027.
+
+def parse_date(text: str) -> date:
+    """Parse the forms people type or spreadsheets export. Numeric dates are read **day first**, the Indian
+    convention: ``03/02/2027`` is 3 Feb 2027.
+
+    ``2027-03-05`` · ``2027/03/05`` · ``05/03/2027`` · ``05-03-2027`` · ``05.03.27`` · ``5 Mar 2027`` ·
+    ``05-Mar-2027`` · ``5 March, 2027`` · ``Mar 5, 2027``. An ISO timestamp keeps its date part.
     """
     s = text.strip()
-    if m := re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", s):
+    if m := re.fullmatch(r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T]\d{1,2}:\d{2}(?::\d{2})?\S*)?", s):
         return date(int(m[1]), int(m[2]), int(m[3]))
-    if m := re.fullmatch(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})", s):
-        return date(int(m[3]), int(m[2]), int(m[1]))
-    if m := re.fullmatch(r"(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})", s):
-        month = _MONTHS.get(m[2].lower())
-        if month:
-            return date(int(m[3]), month, int(m[1]))
+    if m := re.fullmatch(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})", s):
+        return date(_year(m[3]), int(m[2]), int(m[1]))
+    m = re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)?[\s-]+([A-Za-z]{3,9})\.?,?[\s-]+(\d{4}|\d{2})", s)
+    if m and (month := _MONTHS.get(m[2][:3].lower())):
+        return date(_year(m[3]), month, int(m[1]))
+    m = re.fullmatch(r"([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})", s)
+    if m and (month := _MONTHS.get(m[1][:3].lower())):
+        return date(int(m[3]), month, int(m[2]))
     raise ValueError(f"unrecognised date: {text!r}")
 
 

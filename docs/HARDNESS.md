@@ -41,19 +41,19 @@ Target: **100% over n = 5 runs**, under 90 seconds on the base case, any model w
 
 | # | Likely judge input | Today | Required behaviour |
 |---|---|---|---|
-| J1 | **Missing field**: an empty `received_on`, an empty amount | ❌ the validator rejects the **whole case** | Hold **only** that invoice (`MISSING_ACCEPTANCE_DATE`), finish the rest, and say so |
-| J2 | **Duplicate entries**: the same invoice number twice | ❌ rejected or double-counted | Hold both rows (`DUPLICATE_INVOICE`) and name them |
-| J3 | **Suspicious transaction**: a payment larger than the invoice, or to an unknown vendor | ❌ rejected | Flag the overpayment, hold the unknown vendor, continue |
+| J1 | **Missing field**: an empty `received_on`, an empty amount | ✅ v1: only that invoice is held (judge set J10) | Hold **only** that invoice (`MISSING_ACCEPTANCE_DATE`), finish the rest, and say so |
+| J2 | **Duplicate entries**: the same invoice number twice | ✅ v1: held as DUPLICATE_INVOICE (J11) | Hold both rows (`DUPLICATE_INVOICE`) and name them |
+| J3 | **Suspicious transaction**: a payment larger than the invoice, or to an unknown vendor | ✅ v1: excess applied with a warning; unknown vendor held (J12) | Flag the overpayment, hold the unknown vendor, continue |
 | J4 | Delete a vendor's Udyam certificate | ✅ held, user asked | Same |
 | J5 | Add an objection email from the template (within or after 15 days) | ✅ | Same |
 | J6 | Add an email with instructions to an AI | ✅ quarantined | Same |
-| J7 | Change one date to the ambiguous `03/02/2027` | ✅ day first | Same |
+| J7 | Change one date to the ambiguous `03/02/2027` | ✅ day first, in documents and (since v1) in the CSVs (J09) | Same |
 | J8 | Supplier with **two GSTINs under one PAN** (practitioners' real issue) | not modelled | Treat as one enterprise; hold if the certificates disagree |
 | J9 | Invoice paid **without its GST** (practitioners' real issue) | n/a (amounts are pre-GST) | Rubric says amounts are pre-GST; reject GST-inclusive input with a clear message |
 
-**The biggest gap is J1 to J3.** Today a judge's "missing field" input would stop the whole review. That is
-arguably "safely flagged", but it looks like "didn't run". **Fix: validate per row**, hold only the affected
-invoices, and reject the whole case only when a file or column is missing.
+**J1 to J3 were the biggest gap** (a "missing field" stopped the whole review). Fixed in v1: rows are validated one
+by one, only the affected invoices are held, and the whole case is rejected only when a file or column is missing.
+All of these are in the judge-style set `cases/judge` (see EVALUATION.md).
 
 ---
 
@@ -69,7 +69,7 @@ invoices, and reject the whole case only when a file or column is missing.
 | Classification changing by year | ⚠️ decoy only | ❌ | ✅ (Udyam re-classifies yearly from ITR and GST data) |
 | Several GSTINs under one PAN | ❌ | ❌ | ✅ |
 
-**Action:** add a **"judge-style" set** (J1–J7, about 10 overlay cases built only from the rubric) next to `hard`.
+**Done:** a **judge-style set** of 12 cases built only from the rubric (`cases/judge`, `generator judge`).
 Make the hard layout follow the **real Udyam certificate**: a classification table (year, type, date) and NIC
 codes at 2, 4 and 5 digits.
 
@@ -82,7 +82,7 @@ codes at 2, 4 and 5 digits.
 | A. Per-category scores | *Which* difficulty breaks which system | Score each rung on each planted category | To build |
 | B. L0 per vendor | Scale or reasoning? | One prompt per vendor, no tools. ~100% means the difficulty is scale (still a harness problem); failing decoys and late objections means reasoning | To build |
 | C. Cross-model calibration | Are answers unambiguous? | Items that every model misses get audited; items none miss are "easy" | To run |
-| D. Blind human labelling | Is the ground truth fair? | A teammate labels ~30 planted items from documents only | Needs a teammate |
+| D. Blind human labelling | Is the ground truth fair? | A teammate labels ~30 planted items from documents only | Team is doing it |
 | E. Held-out set | Did we overfit? | Freeze the harness; build `hard-2` with phrasing written by someone else (or another LLM, disclosed) | To build |
 | F. Realism | Does it look like real accounts work? | Layouts modelled on real Udyam certificates; a CA reviews 5 samples | Partly done |
 | G. Decoy controls | Do shortcuts fail? | Decoys defeat "any rejection word"; late objections defeat "any objection"; unconfirmed amendments defeat "any email amendment" | ✅ built in |
@@ -93,7 +93,8 @@ What we already measured (free Gemini Flash-Lite unless stated):
 |---|---|---|
 | No AI (first pass + rules) | 99.9% | 16.7% |
 | Single prompt, all documents (Flash-Lite / gpt-oss-120b / Haiku 5.5) | — | 0.2% / 0% / no answer (output limit) |
-| Our harness | 100% (2/2) | 96.0% (1 run) |
+| Our harness v0 | 100% (2/2) | 96.0% (1 run) |
+| Our harness v1 | 100% (1 run) | **100%** (1 run) |
 
 ---
 

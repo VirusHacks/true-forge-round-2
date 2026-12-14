@@ -3,9 +3,12 @@
   python -m domains.msme_43bh.score RESULT_JSON CARD_YAML [CASE_DIR]
 """
 
+import csv
 import json
 import sys
 from pathlib import Path
+
+import yaml
 
 from harness.eval.score import Score, score
 
@@ -14,8 +17,18 @@ from .oracle import expected_answers
 FIELDS = ["status", "reason", "disallowed_amount"]
 
 
+def _hand_answers(card_path: Path) -> dict:
+    """Judge-set cases edited at file level carry their answer key in ANSWERS.csv, written by hand from the rubric."""
+    rows = list(csv.DictReader((card_path.parent / "ANSWERS.csv").open()))
+    summary = json.loads((card_path.parent / "ANSWERS_SUMMARY.json").read_text())
+    return summary | {"invoices": {r["invoice_no"]: {"status": r["status"], "reason": r["reason"] or None,
+                                                    "disallowed": int(r["disallowed_amount"])} for r in rows}}
+
+
 def score_result(result: dict, card_path: str | Path, case_dir: str | Path | None = None) -> Score:
-    ans = expected_answers(card_path)
+    card_path = Path(card_path)
+    hand = (yaml.safe_load(card_path.read_text()) or {}).get("hand_answers")
+    ans = _hand_answers(card_path) if hand else expected_answers(card_path)
     expected = {no: {"status": r["status"], "reason": r["reason"], "disallowed_amount": r["disallowed"]}
                 for no, r in ans["invoices"].items()}
     got = {r["invoice_no"]: r for r in result.get("invoices", [])}

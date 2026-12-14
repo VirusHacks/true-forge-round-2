@@ -109,11 +109,14 @@ def build_pack(graph: EvidenceGraph, domain: dict, entity: str) -> dict:
                   (["inside the objection window"] if in_window else []) + ([f"keywords {kw:.1f}"] if kw else [])
         scored.append((3.0 * bool(mentioned) + 2.0 * in_window + kw, d, reasons))
     scored.sort(key=lambda x: (-x[0], x[1]))
-    out.append(f"## Correspondence: {len(scored)} linked, top {min(cs['top_k'], len(scored))} in full")
+    out.append(f"## Correspondence: {len(scored)} linked, most relevant first (full text while the budget allows)")
+    used = sum(len(x) for x in out)
     for rank, (s, d, reasons) in enumerate(scored):
         doc = case.documents[d]
         head = f"[{d}] {doc.headers.get('Date', '')} · {doc.headers.get('Subject', '')}"
-        if rank < cs["top_k"] and s > 0:
+        fits = used + len(doc.text) + 200 < budget * 0.9
+        if s > 0 and (rank < cs["top_k"] or fits):
+            used += len(doc.text) + len(head) + 40
             out.append(f"### {head}  (why: {'; '.join(reasons)})\n{doc.text.strip()}")
             receipt["included"].append({"doc_id": d, "why": "; ".join(reasons)})
         else:

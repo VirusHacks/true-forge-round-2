@@ -2,6 +2,7 @@
 
   python -m domains.msme_43bh.generator samples                       # cases/samples/G*/case + answers
   python -m domains.msme_43bh.generator base                          # cases/base/{card.yaml,case/,ANSWERS.*}
+  python -m domains.msme_43bh.generator judge                         # cases/judge/J*: judge-style edits
   python -m domains.msme_43bh.generator render  CARD OUT              # any card → case folder
   python -m domains.msme_43bh.generator overlay OVERLAY OUT [--base cases/base/card.yaml]
 """
@@ -17,6 +18,7 @@ import yaml
 from ..oracle import expected_answers
 from .base import PLANTED, build_base_card
 from .hard_case import HARD_PLANTED, build_hard_card
+from .judge_set import build_judge_set
 from .overlay import apply_overlay
 from .render import render_case
 
@@ -55,6 +57,7 @@ def main() -> None:
     sub.add_parser("samples")
     sub.add_parser("base")
     sub.add_parser("hard")
+    sub.add_parser("judge")
     r = sub.add_parser("render")
     r.add_argument("card")
     r.add_argument("out")
@@ -81,6 +84,10 @@ def main() -> None:
         lines = [f"| {k} | {HARD_PLANTED[k]} | {', '.join(v)} |" for k, v in card["planted"].items()]
         header = "# Planted situations in the hard case\n\n| Kind | What | Where |\n|---|---|---|\n"
         (out / "PLANTED.md").write_text(header + "\n".join(lines) + "\n")
+    elif args.cmd == "judge":
+        for jid, summary in build_judge_set(ROOT / "cases/samples", ROOT / "cases/judge",
+                                            lambda c, d, seed: render_case(c, d, seed=seed)).items():
+            print(jid, summary)
     elif args.cmd == "render":
         card = yaml.safe_load(Path(args.card).read_text())
         render_case(card, Path(args.out))

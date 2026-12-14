@@ -7,6 +7,7 @@ Run:  python -m harness.mcp.server --domain domains/msme_43bh/domain.yaml --port
 """
 
 import argparse
+import hmac
 import importlib
 import json
 import os
@@ -47,8 +48,15 @@ class Run:
         self.hash: str | None = None
         self.batch: dict | None = None
         self.run_dir: Path | None = None
+        self.anomalies: dict | None = None
+        self.pack_cache: dict[str, str] = {}
+        self.last_activity = 0.0
 
     active_case: str = ""
+
+    def busy(self, idle_after: float = 600) -> bool:
+        """A review is in progress (started, not released) and was active in the last ``idle_after`` seconds."""
+        return self.stage in ("started", "computed", "verified") and time.time() - self.last_activity < idle_after
 
     def facts(self) -> dict[str, dict]:
         return {e: self.recorded.get(e, d["facts"]) for e, d in self.drafts.items()}
@@ -57,6 +65,7 @@ class Run:
         return [e for e, d in self.drafts.items() if d["flags"]]
 
     def log(self, tool: str, args: dict, output: str, started: float) -> None:
+        self.last_activity = time.time()
         if self.run_dir:
             with (self.run_dir / "trace.jsonl").open("a") as f:
                 f.write(json.dumps({"tool": tool, "args": args, "chars_out": len(output),
@@ -108,14 +117,18 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         if cases_root.resolve() not in case_dir.parents and case_dir != cases_root.resolve():
             return "Refused: the case must be inside the cases folder."
         problems = validate_case(case_dir, run.domain_path)
-        if problems:
-            return "The case is invalid; nothing was reviewed.\n" + "\n".join(f"- {p}" for p in problems[:30])
+        fatal = [p for p in problems if p.fatal]
+        if fatal:
+            return "The case cannot be read; nothing was reviewed.\n" + "\n".join(f"- {p}" for p in fatal[:30])
         run.case = load_case(case_dir, run.domain)
+        row_problems = [p for p in problems if not p.fatal]
+        run.anomalies = (run.plugin.anomalies(run.case, row_problems) if hasattr(run.plugin, "anomalies")
+                         else {"holds": {}, "skip_entries": set(), "warnings": [str(p) for p in row_problems]})
         run.graph = EvidenceGraph(run.case, run.domain)
         ent = run.domain["graph"]
         for row in run.case.table(ent["entity_table"]):
             run.drafts[row[ent["entity_key"]]] = run.plugin.draft(run.graph, row[ent["entity_key"]])
-        summary, result = run.plugin.compute(run.case, run.facts())
+        summary, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
         run.provisional = run.plugin.statuses(result)
         run.stage = "started"
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -127,6 +140,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             "entities": len(run.drafts), "flagged_for_investigation": flagged,
             "resolved_deterministically": len(run.drafts) - len(flagged),
             "provisional_result": summary,
+            "data_problems_held": {k: v for k, v in list(run.anomalies["holds"].items())[:25]},
             "next": (f"For each flagged {entity}, read get_context_pack and record_facts "
                      "(use one subagent per flagged entity). Then compute_review."),
         })
@@ -134,7 +148,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         return out
 
     @server.tool(annotations=READ_ONLY)
-    def get_context_pack(entity_id: str) -> str:
+    def get_context_pack(entity_id: str, refresh: bool = False) -> str:
         """The budgeted evidence pack for one entity, its draft facts from the first pass, its flags,
         and a receipt saying what was included and why. Read this before recording facts."""
         t = time.time()
@@ -142,6 +156,12 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             return err
         if entity_id not in run.drafts:
             return f"Unknown {entity}: {entity_id!r}."
+        # Always return the full pack. A short "already sent" reply looked cheaper, but subagents have their own
+        # context: they got the stub for a pack only the main thread had seen and then fetched it again.
+        if entity_id in run.pack_cache and not refresh:
+            out = run.pack_cache[entity_id]
+            run.log("get_context_pack", {"entity_id": entity_id, "cached": True}, out, t)
+            return out
         pack = build_pack(run.graph, run.domain, entity_id)
         d = run.drafts[entity_id]
         out = (pack["text"] + "\n\n## Draft facts from the first pass (check and correct)\n" + _dump(d["facts"])
@@ -149,6 +169,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                + "\n\n## Receipt\n" + _dump({k: v for k, v in pack["receipt"].items() if k != "included"}
                                          | {"included": [i["doc_id"] for i in pack["receipt"]["included"]]})
                + "\n\n## Fact schema for record_facts\n" + run.plugin.FACT_SCHEMA)
+        run.pack_cache[entity_id] = out
         run.log("get_context_pack", {"entity_id": entity_id}, out, t)
         return out
 
@@ -177,13 +198,24 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             return err
         if entity_id not in run.drafts:
             return f"Unknown {entity}: {entity_id!r}."
+        if run.stage == "released":
+            return "Refused: this review is closed (the action was released). Load the case again for a new review."
         try:
             facts = json.loads(facts_json)
         except json.JSONDecodeError as e:
             return f"Rejected: facts_json is not valid JSON ({e})."
         facts["vendor_id"] = entity_id
         facts["source"] = "agent"
-        errors = run.plugin.validate_facts(run.case, entity_id, facts)
+        errors = run.plugin.validate_facts(run.case, entity_id, facts, run.graph)
+        if not errors:
+            # Run verify_findings' citation check now, on this entity's results, so anything verification would
+            # refuse is refused here, to the subagent that can fix it (a late refusal cost a respawn per round).
+            _, trial = run.plugin.compute(run.case, run.facts() | {entity_id: facts}, run.anomalies)
+            for inv in trial["invoices"]:
+                if inv["vendor_id"] == entity_id:
+                    errors += [f"{inv['invoice_no']}: {p}" for c in inv["citations"]
+                               if (p := check_citation(run.case, c)) is not None]
+            errors = list(dict.fromkeys(errors))[:15]
         if errors:
             out = "Rejected; nothing recorded:\n" + "\n".join(f"- {e}" for e in errors)
             run.log("record_facts", {"entity_id": entity_id, "ok": False}, out, t)
@@ -191,7 +223,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         run.recorded[entity_id] = facts
         if run.stage in ("computed", "verified"):
             run.stage, run.hash = "started", None          # new facts invalidate earlier results
-        _, result = run.plugin.compute(run.case, run.facts())
+        _, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
         now = run.plugin.statuses(result)
         own = [r["invoice_no"] for r in result["invoices"] if r["vendor_id"] == entity_id]
         changes = [f"{k}: {run.provisional.get(k)} → {now[k]}" for k in own if run.provisional.get(k) != now[k]]
@@ -206,11 +238,12 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         t = time.time()
         if err := need("started"):
             return err
-        summary, result = run.plugin.compute(run.case, run.facts())
+        summary, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
         pending = [e for e in run.flagged() if e not in run.recorded]
         run.stage = "computed"
         out = _dump({"result": summary, "flagged_not_yet_recorded": pending,
-                     "next": "verify_findings" if not pending else "record facts for the pending entities first"})
+                     "next": "verify_findings" if not pending else
+                     "start one subagent per pending entity, all at once, then call compute_review again"})
         run.log("compute_review", {}, out, t)
         return out
 
@@ -222,7 +255,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         if err := need("computed"):
             return err
         problems = [f"{e}: flagged but no facts recorded" for e in run.flagged() if e not in run.recorded]
-        _, result = run.plugin.compute(run.case, run.facts())
+        _, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
         for inv in result["invoices"]:
             for c in inv["citations"]:
                 if (p := check_citation(run.case, c)) is not None:
@@ -240,10 +273,18 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         run.batch = run.plugin.action_batch(result)
         run.hash = findings_hash({"result": result, "batch": run.batch})
         run.stage = "verified"
-        out = _dump({"verified": True, "findings_hash": run.hash,
+        (run.run_dir / "changed.json").write_text(_dump(changed))
+        (run.run_dir / "batch.json").write_text(_dump(run.batch))
+        batch_view = {"items": len(run.batch["items"]), "total": run.batch["total"],
+                      "first_items": run.batch["items"][:10]}
+        card = run.plugin.evidence_card(result, changed, run.batch) if hasattr(run.plugin, "evidence_card") else None
+        out = _dump({"verified": True, "findings_hash": run.hash, "evidence_card": card,
                      "disallowed_total": result["disallowed_total"], "tax_effect": result["tax_effect"],
-                     "changed_after_investigation": changed,
-                     "proposed_action": run.batch, "result_file": str(run.run_dir / "result.json"),
+                     "changed_after_investigation": changed[:20],
+                     "changed_count": len(changed),
+                     "warnings": result.get("warnings", [])[:10],
+                     "proposed_action": batch_view, "result_file": str(run.run_dir / "result.json"),
+                     "full_lists": [str(run.run_dir / "changed.json"), str(run.run_dir / "batch.json")],
                      "note": "Quote dates and amounts exactly as given here; do not recompute or restate them."})
         run.log("verify_findings", {"ok": True}, out, t)
         return out
@@ -264,22 +305,27 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         run.log("release_payment_batch", {"hash": findings_hash}, out, t)
         return out
 
-    @server.custom_route("/active-case", methods=["GET", "POST"])
-    async def active_case(request):  # noqa: ANN001 - starlette request
-        """What the app (or the benchmark runner) uses to load a case before the user types the instruction."""
-        from starlette.responses import JSONResponse
-        if request.method == "POST":
-            body = await request.json()
-            case = str(body.get("case", ""))
-            if not (cases_root / case).is_dir():
-                return JSONResponse({"error": f"no case folder {case!r}"}, status_code=400)
-            run.reset()                  # a newly loaded case starts a fresh review
-            run.active_case = case
-        return JSONResponse({"case": run.active_case, "stage": run.stage,
-                             "run_dir": str(run.run_dir) if run.run_dir else None})
-
+    from harness import app_api
+    app_api.register(server, run, cases_root)   # REST routes for the web app (same process, same active case)
     server.open_case = open_case          # for tests and in-process callers
     return server
+
+
+def require_token(app, token: str):  # noqa: ANN001, ANN201 - ASGI app in, ASGI app out
+    """Refuse MCP calls without ``Authorization: Bearer <token>``. TrueForge sends it as the connector's header
+    (agent/register.py), so only TrueForge can call the tools; TrueForge's approval then guards the payment."""
+    expected = f"Bearer {token}".encode()
+
+    async def guarded(scope, receive, send):  # noqa: ANN001
+        if scope["type"] == "http" and scope["path"].startswith("/mcp"):
+            got = dict(scope.get("headers") or []).get(b"authorization", b"")
+            if not hmac.compare_digest(got, expected):
+                await send({"type": "http.response.start", "status": 401,
+                            "headers": [(b"content-type", b"text/plain")]})
+                await send({"type": "http.response.body", "body": b"missing or wrong bearer token"})
+                return
+        await app(scope, receive, send)
+    return guarded
 
 
 def main() -> None:
@@ -287,10 +333,18 @@ def main() -> None:
     ap.add_argument("--domain", default=str(ROOT / "domains/msme_43bh/domain.yaml"))
     ap.add_argument("--cases", default=str(ROOT / "cases"))
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 inside docker compose")
     args = ap.parse_args()
-    import asyncio
+    import uvicorn
     server = build_server(Path(args.domain), Path(args.cases))
-    asyncio.run(server.run_streamable_http_async(host="127.0.0.1", port=args.port))
+    app = server.streamable_http_app(host=args.host)
+    if token := os.environ.get("MCP_TOKEN"):
+        app = require_token(app, token)
+        print("MCP tools require the bearer token (MCP_TOKEN)")
+    elif args.host not in ("127.0.0.1", "localhost"):
+        print("WARNING: MCP_TOKEN is not set and the server is not on localhost: anyone who can reach it "
+              "can call the tools")
+    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

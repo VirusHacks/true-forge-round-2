@@ -1,0 +1,123 @@
+
+
+:root {
+  --paper: #f6f8f7;
+  --sheet: #ffffff;
+  --ink: #1c2a35;
+  --ink-soft: #5a6b78;
+  --rule: #c9d6e2;
+  --margin: #b3261e;
+  --allowed: #2e7356;
+  --held: #a86b12;
+  --focus: #2f5f8f;
+  --row: 2rem; /* one ruled line of the register */
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button { font: inherit; cursor: pointer; }
+
+.desk {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr) 440px;
+  height: 100dvh;
+}
+
+/* Left: the case shelf */
+.shelf {
+  border-right: 1px solid var(--rule);
+  padding: 20px 16px;
+  overflow-y: auto;
+}
+.shelf h1 { font-size: 1.15rem; margin: 0 0 2px; letter-spacing: -0.01em; }
+.shelf .lede { color: var(--ink-soft); font-size: 0.85rem; margin: 0 0 18px; }
+.shelf h2 { font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); margin: 18px 0 6px; }
+.case-btn {
+  display: block; width: 100%; text-align: left; border: 1px solid transparent; background: none;
+  padding: 6px 8px; border-radius: 6px; color: var(--ink);
+}
+.case-btn:hover { background: #ebf0ee; }
+.case-btn[aria-pressed="true"] { border-color: var(--ink); background: var(--sheet); }
+.case-btn small { display: block; color: var(--ink-soft); font-size: 0.75rem; }
+.upload {
+  display: block; border: 1px dashed var(--rule); border-radius: 8px; padding: 12px; margin-top: 18px;
+  font-size: 0.85rem; color: var(--ink-soft);
+}
+.upload input { margin-top: 8px; font-size: 0.8rem; max-width: 100%; }
+.loaded { margin-top: 16px; font-size: 0.85rem; background: var(--sheet); border: 1px solid var(--rule);
+  border-radius: 8px; padding: 10px 12px; }
+.loaded p { margin: 4px 0; }
+.error { color: var(--margin); font-size: 0.85rem; }
+
+/* Centre: the live TrueForge session */
+.session { min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--rule); }
+.session .hint { padding: 8px 16px; font-size: 0.85rem; color: var(--ink-soft); border-bottom: 1px solid var(--rule); }
+.session .hint kbd { font-family: inherit; background: var(--sheet); border: 1px solid var(--rule);
+  border-radius: 4px; padding: 0 5px; color: var(--ink); }
+.session .chat { flex: 1; min-height: 0; }
+
+/* Right: the register sheet */
+.register { overflow-y: auto; background: var(--sheet); position: relative; padding: 20px 20px 40px 44px; }
+.register::before { /* the red margin rule of a ledger page */
+  content: ""; position: absolute; top: 0; bottom: 0; left: 30px; border-left: 2px solid var(--margin); opacity: 0.55;
+}
+.register h2 { font-size: 1rem; margin: 0; line-height: var(--row); }
+.register h3 { font-size: 0.85rem; color: var(--ink-soft); font-weight: 600; margin: var(--row) 0 0;
+  line-height: var(--row); border-bottom: 1px solid var(--rule); }
+.register .empty { color: var(--ink-soft); line-height: var(--row); }
+.ruled { list-style: none; margin: 0; padding: 0; }
+.ruled li { display: flex; gap: 12px; align-items: baseline; min-height: var(--row); line-height: 1.3;
+  padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.ruled .label { flex: 1; min-width: 0; }
+.ruled .label small { display: block; color: var(--ink-soft); font-size: 0.78rem; }
+.fig { font-family: var(--font-figures), Georgia, serif; font-variant-numeric: tabular-nums lining-nums;
+  font-size: 1.05rem; white-space: nowrap; text-align: right; }
+.total .fig { font-size: 1.9rem; font-weight: 600; }
+.total { border-bottom: 3px double var(--ink) !important; }
+.st-DISALLOWED, .st-PARTLY_DISALLOWED { color: var(--margin); }
+.st-ALLOWED { color: var(--allowed); }
+.st-HELD { color: var(--held); }
+.cite { border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 4px;
+  font-size: 0.72rem; padding: 1px 6px; margin: 2px 4px 0 0; }
+.cite:hover { border-color: var(--ink); }
+
+.progress { margin-top: 6px; }
+.bar { height: 6px; background: #e3eae7; border-radius: 3px; overflow: hidden; margin: 6px 0 10px; }
+.bar span { display: block; height: 100%; background: var(--ink); transition: width 0.4s ease; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 0.72rem; border: 1px solid var(--rule); border-radius: 10px; padding: 1px 7px; color: var(--ink-soft); }
+.chip.done { border-color: var(--allowed); color: var(--allowed); }
+.steps { font-size: 0.8rem; color: var(--ink-soft); margin: 10px 0 0; padding-left: 18px; }
+
+.lookup { display: flex; gap: 6px; margin-top: 8px; }
+.lookup input { flex: 1; font: inherit; border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; }
+
+/* Document viewer */
+.viewer { position: fixed; inset: 0; background: rgba(28, 42, 53, 0.45); display: grid; place-items: center; z-index: 50; }
+.viewer .paper { background: var(--sheet); width: min(860px, 94vw); height: 88vh; border-radius: 10px;
+  display: flex; flex-direction: column; overflow: hidden; }
+.viewer header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;
+  border-bottom: 1px solid var(--rule); font-size: 0.9rem; gap: 12px; }
+.viewer header q { color: var(--ink-soft); font-size: 0.82rem; }
+.viewer iframe { flex: 1; border: 0; width: 100%; }
+.viewer button { border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; padding: 3px 10px; }
+
+@media (max-width: 1100px) {
+  .desk { grid-template-columns: 1fr; height: auto; }
+  .shelf, .session, .register { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .session { height: 80dvh; }
+}
+@media (prefers-reduced-motion: reduce) { .bar span { transition: none; } }
+.tf-frame { width: 100%; height: 100%; border: 0; display: block; background: var(--sheet); }
+.start { display: inline-flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.primary { background: var(--ink); color: #fff; border: 0; border-radius: 6px; padding: 6px 14px; font-weight: 600; }
+.primary:disabled { opacity: 0.6; cursor: progress; }
+.start select { font: inherit; border: 1px solid var(--rule); border-radius: 6px; padding: 3px 6px; background: var(--sheet); }
