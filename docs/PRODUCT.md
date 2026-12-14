@@ -1,7 +1,8 @@
 # The product: who it is for, when they use it, and how it ships
 
-> **Status:** written 14 Dec 2026, for anyone new to the project. The legal detail is in [PROBLEM.md](PROBLEM.md);
-> how it is built is in [ARCHITECTURE.md](ARCHITECTURE.md); our model router is in [ROUTING.md](ROUTING.md).
+> Guide to who uses **MSME Close Desk**, how statutory compliance cycles map to product workflows, and how it
+> deploys. Legal detail: [PROBLEM.md](PROBLEM.md) · Architecture: [ARCHITECTURE.md](ARCHITECTURE.md) ·
+> Model routing: [ROUTING.md](ROUTING.md).
 
 ## 1. The objective in one paragraph
 

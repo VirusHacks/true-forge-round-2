@@ -1,7 +1,8 @@
 # Test-case rubric: MSME 45-day payment review
 
-> **For judges.** This page tells you what a valid input looks like, how to make a new case, how to work out the right answer by hand without running the agent, what counts as correct, and which hard cases the agent must handle.
-> **Status:** v1.0 (12 Dec 2026). The base case, hard set, 12 judge-style cases, and three golden cases below are complete and verified.
+> **Reference rubric.** Describes the exact input format, how to construct a new case and compute its expected
+> answer by hand, what counts as correct, and which hard/anomalous cases are supported. The base case, hard sets,
+> 12 edit cases, and three hand-worked golden cases are all bundled in `cases/`.
 
 ## What the agent does
 

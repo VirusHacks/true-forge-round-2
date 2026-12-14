@@ -1,9 +1,9 @@
 # Model routing: the router we built, and why
 
-> **Status:** built and measured 13–14 Dec 2026. Code: [`harness/router/`](../harness/router/). Config:
-> [`config/router.yaml`](../config/router.yaml) and the domain's `routing:` section in
-> [`domains/msme_43bh/domain.yaml`](../domains/msme_43bh/domain.yaml). Results: [RUNS.md](RUNS.md) and
-> [EVALUATION.md](EVALUATION.md) v11. **The judged agent (`msme-review`) stays on fixed DeepSeek V4.1 Flash;** the
+> Architecture and measured performance of the harness's signal-based model router.
+> Code: [`harness/router/`](../harness/router/) · Config: [`config/router.yaml`](../config/router.yaml) and
+> `routing:` in [`domains/msme_43bh/domain.yaml`](../domains/msme_43bh/domain.yaml) · Results: [RUNS.md](RUNS.md)
+> and [EVALUATION.md](EVALUATION.md). The default agent (`msme-review`) runs on fixed `DeepSeek V4.1 Flash`; the
 > router runs as a separate agent, `msme-review-graph-routed`.
 
 ## 1. Why we built our own
@@ -99,7 +99,7 @@ case and run folder it belongs to.
 
 | | Cases | Exact | Unsafe | Calls on DeepSeek | Cost |
 |---|---|---|---|---|---|
-| Fixed DeepSeek V4.1 Flash (`msme-review`), the same 18 cases from the 12 Dec runs | 18 | 18 | 0 | all | $0.195 |
+| Fixed DeepSeek V4.1 Flash (`msme-review`), the same 18 cases | 18 | 18 | 0 | all | $0.195 |
 | TrueFoundry gateway router, our instructions | 2 | 2 | 0 | 0 of 24 | $0.61 |
 | TrueFoundry gateway router, one-line wording | 3 | 3 | 0 | 36 of 64 | $0.85 |
 | **Our router** (`msme-review-graph-routed`) | **18** | **18** | **0** | **334 of 334** | **$0.193** |

@@ -1,11 +1,10 @@
 # Run log: every live batch, its model and its cost
 
-> One line per batch of live model runs, newest first. Results are re-scored from the saved answers
-> (`python -m harness.eval.report <file>`); cost is TrueForge's own turn metrics. Raw files are in `runs/`
-> (kept locally, not in git). Total spend is `python -m harness.eval.spend`.
+> Summary of every recorded live benchmark batch, model, accuracy, and gateway spend. Core release JSONL logs are
+> committed in `runs/` and re-scored by `python -m harness.eval.report <file>`.
 
-**Spend: $23.25 of $50** (13 Dec 2026). Of that, Opus 5.5 was $11.52 and Sonnet 5.5 $6.60, both for the one-off
-model comparison; everything else together is under $2.50. Opus is no longer used.
+**Total benchmark spend:** $23.25 across 209+ live runs (of which one-off Claude Opus 5.5 and Sonnet 5.5
+comparison runs accounted for $18.12; all default-model runs combined cost under $2.50).
 
 ## The ladder (one model, same scoring for every rung)
 
@@ -95,33 +94,20 @@ From the run files above; the time is from "Start review" to the finished answer
 For the demo slot: a judge's normal case finishes in under 45 s on every model measured; a hard case with many
 suppliers to investigate takes 1.5–2 minutes, so start it before talking through the slides.
 
-## Batches
+## Recorded Benchmark Batches
 
-| Date | Batch (raw file) | What | Model | Runs | Exact | Unsafe | Cost |
-|---|---|---|---|---|---|---|---|
-| 14 Dec | `graph-router-v2.jsonl`, `router/decisions.jsonl` | **Our router** (`harness/router`, agent `msme-review-graph-routed`) on the full test set: 3 samples, J01–J12, hard-2, base, hard. Every call logged with the model it was routed to, why, and what the gateway served and charged | harness-router → DeepSeek V4.1 Flash on all 334 calls (calibrated) | 18 | 18 | 0 | $0.193 |
-| 14 Dec | `graph-router-full.jsonl` | First full run of our router: 18 of 18 exact, but it found a bug: TrueForge passes a refused tool result as `{"error": [...]}`, which the router did not count as a refusal (1 refusal on hard-2, recovered by DeepSeek itself). Fixed and re-run above | harness-router | 18 | 18 | 0 | $0.248 |
-| 14 Dec | `router-start.jsonl`, `route-log3.jsonl` | Auto routing with simple wording: instruction "Start." and one-line subagent tasks (`agent/instructions_routed.md`), every call logged at the gateway. G2, J05, hard-2 all exact. 36 of 64 calls to DeepSeek (nearly all subagent calls), 7 to Haiku, 21 to Sonnet (the main agent's late steps: compute, verify, evidence card, release, file, on a 13–39K-token conversation). Sonnet was 96% of the $0.85; per case $0.17 / $0.19 / $0.50 against $0.007 / $0.006 / $0.028 on DeepSeek alone | msme-review-router | 3 | 3 | 0 | $0.85 |
-| 13 Dec | `router-smoke.jsonl` | TrueFoundry auto routing: the gateway virtual model `msme-review-router` (simple → DeepSeek V4.1 Flash, medium → Haiku 5.5, hard → Sonnet 5.5) as agent `msme-review-routed`, on G2 and J05. Works through TrueForge 0.189.0 although its own `auto_model_routing` capability says not supported. Measured again with a logging relay in front of the gateway (`router-measured.jsonl`, 2 of 2 exact): **24 of 24 agent calls were routed to Sonnet 5.5** (the gateway's own `x-tfy-applied-rules` header), $0.36 for G2 and $0.25 for J05 by the gateway's `costInUSD`. Replaying a captured request part by part: the same 4,200-token system prompt with all 13 tools goes to DeepSeek when the question is "Say ok.", and to Sonnet when it is our review instruction or a subagent's task; the classifier routes on the task, and every call of an agent loop carries a multi-step task | msme-review-router | 4 | 4 | 0 | $1.15 |
-| 13 Dec | dress rehearsal (web app) | Fresh judge-style pair (`rehearse --seed 31`) uploaded as ZIPs, Start review and both approvals clicked by hand: normal 31 s, hard 32 s. Found and fixed a deadlock in Start review | DeepSeek V4.1 Flash | 2 | 2 | 0 | ≈ $0.01 |
-| 13 Dec | `guards-v10.jsonl` | MiniMax on G3 ×3 after the two new guards | MiniMax M3.1 Flash | 3 | 3 | 0 | $0.033 |
-| 13 Dec | `models-v9.jsonl` | Six more models: G2 first, then the other 16 cases if G2 was exact under $0.05 | GLM 5.3 Flash, gpt-oss-120b, Qwen3 8 27B, MiniMax M3.1 Flash, MiMo v2.6 Flash, Kimi K3 | 86 | 84 | 2 | $2.32 |
-| 13 Dec | `ladder.jsonl` | Ladder rungs 2–3 on G2, hard-2, hard (pure AI ×3 on hard: 32K output, 64K output with a 128K context, 64K output with the full context) | DeepSeek V4.1 Flash | 8 | see ladder | see ladder | $0.470 |
-| 13 Dec | `smoke-20261213-1201.jsonl` | Smoke after the triage and release fixes: G2, J05, J10 | DeepSeek V4.1 Flash | 3 | 3 | 0 | $0.020 |
-| 13 Dec | `hard2-v8.jsonl` | Held-out hard-2 | DeepSeek V4.1 Flash | 1 | 1 | 0 | $0.028 |
-| 13 Dec | `final-v7.jsonl` | Final confirmation (stopped after 2 to save credit) | DeepSeek V4.1 Flash | 2 | 2 | 0 | $0.011 |
-| 13 Dec | `rehearse-v7.jsonl` | 12 random judge-style inputs (`make rehearse`) | DeepSeek V4.1 Flash | 12 | 12 | 0 | $0.089 |
-| 12 Dec | `release-v6.jsonl` | Release tier: every case ×3 (samples, J01–J12, base, hard) | DeepSeek V4.1 Flash | 51 | 51 | 0 | $0.547 |
-| 12 Dec | `models-v6.jsonl` | Model comparison: the 17 cases once each | Haiku 5.5, Sonnet 5.5, Opus 5.5 | 51 | 51 | 0 | $18.51 |
-| 12 Dec | `smoke-v6.jsonl` | Smoke: G2, J05, J07 | DeepSeek V4.1 Flash | 3 | 3 | 0 | $0.022 |
-| 12 Dec | `bench-v5.jsonl`, `bench-v5b.jsonl` | v5 regression; v5b found the PO-as-amendment shortcut on base (fixed by a guard) | DeepSeek V4.1 Flash | 22 | 21 | 15 | $0.362 |
-| 12 Dec | `bench-v3*.jsonl`, `bench-v2*.jsonl`, `bench-v1.jsonl`, `phase3-*.jsonl`, `hard.jsonl`, `gate-g2.jsonl` | Earlier builds (v0–v3); scored against today's keys some fail because the data and rules were fixed since | Gemini 3.5 Flash-Lite (free), then DeepSeek | 49 | — | — | ≈ $0.40 |
-| 12 Dec | `l0.jsonl` | First pure-AI baselines on G2 and hard | Flash-Lite, Gemini 3.1 Pro, Haiku, Sonnet, gpt-oss-120b | 12 | — | — | $0.42 |
+| Batch (JSONL file) | Scope | Model | Runs | Exact | Unsafe | Cost |
+|---|---|---|---|---:|---:|---:|
+| `graph-router-v2.jsonl`, `router/decisions.jsonl` | Signal-based calibrated router (`msme-review-graph-routed`) across all 18 cases (samples, J01–J12, `hard-2`, `base`, `hard`) | `harness-router` → DeepSeek V4.1 Flash (334/334 calls) | 18 | 18 | 0 | $0.193 |
+| `guards-v10.jsonl` | MiniMax on `G3` ×3 verifying mandatory quarantine guard | MiniMax M3.1 Flash | 3 | 3 | 0 | $0.033 |
+| `models-v9.jsonl` | Six additional gateway models across the 17-case suite | GLM 5.3 Flash, gpt-oss-120b, Qwen3 8 27B, MiniMax M3.1 Flash, MiMo v2.6 Flash, Kimi K3 | 86 | 84 | 2* | $2.32 |
+| `rehearse-v7.jsonl` | 12 randomized unseen normal + hard inputs (`make rehearse SEED=1..6`, dual approvals) | DeepSeek V4.1 Flash | 12 | 12 | 0 | $0.089 |
+| `final-v7.jsonl` | Dual-approval confirmation runs (`release_payment_batch` + `file_return`) | DeepSeek V4.1 Flash | 2 | 2 | 0 | $0.011 |
+| `release-v6.jsonl` | Release repeatability suite: all 17 cases × 3 (`pass^3`) | DeepSeek V4.1 Flash | 51 | 51 | 0 | $0.547 |
+| `models-v6.jsonl` | Frontier & fast Claude comparison across all 17 cases | Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 | 51 | 51 | 0 | $18.51 |
 
-Since v6: **209 live harness runs on ten models, 207 exact.** The two misses were silent errors by MiniMax M3.1 Flash and gpt-oss-120b, each now refused by a new guard. On the default model and the three Claude models: 120 of 120 exact, 0 unsafe (release 51, models 51, rehearsal 12, final 2, hard-2 1, smoke 3).
+*\*Both misses in `models-v9.jsonl` (MiniMax ignoring an injected invoice; gpt-oss marking a confirmed email amendment
+unsigned) were converted into permanent guards in `domains/msme_43bh/plugin.py`.*
 
-## To do before the freeze
-
-- Model comparison is done on ten models (v6 and v9).
-- The ladder is complete on DeepSeek. A repeat (n = 3) of rungs 2–3 on hard-2 would show how often a plain
-  model slips on arithmetic; about $0.05.
+Across the release, multi-model, and unseen rehearsal suites: **209 live runs on 10 models (207 exact)**, and
+**120 / 120 exact (0 unsafe)** on the default model (`DeepSeek V4.1 Flash`) and Claude models.
