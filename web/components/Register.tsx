@@ -82,7 +82,7 @@ function Lineage({ id, open }: { id: string; open: (c: Citation) => void }) {
   );
 }
 
-export default function Register({ caseKey }: { caseKey: string }) {
+export default function Register({ caseKey, title }: { caseKey: string; title?: string }) {
   const [run, setRun] = useState<RunState | null>(null);
   const [cite, setCite] = useState<Citation | null>(null);
   const [query, setQuery] = useState("");
@@ -116,7 +116,7 @@ export default function Register({ caseKey }: { caseKey: string }) {
 
   return (
     <aside className="register" aria-label="Register">
-      <h2>{run.case.replace(/\/case$/, "")}</h2>
+      <h2>{title ?? run.case.replace(/\/case$/, "")}</h2>
 
       {run.stage === "new" ? (
         <p className="empty">Loaded. In the session, ask: “Run the year-end MSME review for this case.”</p>

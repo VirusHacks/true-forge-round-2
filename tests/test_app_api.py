@@ -56,3 +56,37 @@ def test_describe_counts_lowercase_and_spaced_invoices(tmp_path):
     with TestClient(srv.streamable_http_app()) as http:
         cases = http.get("/api/cases").json()
         assert len(cases) == 1 and cases[0]["invoices"] == 5
+
+
+def test_past_reviews_report_export_trace_and_doc():
+    """A verified review can be reopened from its run folder: report, CSV export, lineage and source documents."""
+    import asyncio
+    import json
+
+    srv = build_server(DOMAIN, ROOT / "cases")
+    start = json.loads(srv.open_case("samples/G2/case"))
+
+    def call(name, **args):
+        return "".join(getattr(c, "text", "") for c in asyncio.run(srv.call_tool(name, args)).content)
+
+    for vid in start["flagged_for_investigation"]:
+        pack = call("get_context_pack", entity_id=vid)
+        draft = pack.split("## Draft facts from the first pass (check and correct)\n")[1].split("\n\n## Flags")[0]
+        call("record_facts", entity_id=vid, facts_json=draft)
+    call("compute_review")
+    verified = json.loads(call("verify_findings"))
+    call("release_payment_batch", findings_hash=verified["findings_hash"])
+    rid = Path(verified["result_file"]).parent.name
+    with TestClient(srv.streamable_http_app()) as http:
+        runs = http.get("/api/runs?limit=5").json()
+        assert runs[0]["id"] == rid and runs[0]["stage"] == "released" and "release_payment_batch" in runs[0]["actions"]
+        rep = http.get(f"/api/report?run={rid}").json()
+        assert rep["ui"]["card"]["kpis"] and rep["entities"] and rep["ledger"][0]["action"] == "release_payment_batch"
+        csv_text = http.get(f"/api/export?run={rid}").text
+        lines = csv_text.splitlines()
+        assert lines[0].startswith("invoice_no") and len(lines) == 1 + len(rep["result"]["invoices"])
+        inv = rep["result"]["invoices"][0]["invoice_no"]
+        assert http.get(f"/api/trace?run={rid}&id={inv}").json()["record"] == inv
+        assert http.get(f"/api/doc?run={rid}&path=vendor_master.csv").status_code == 200
+        assert http.get("/api/report?run=../../etc").status_code == 404           # no path tricks
+        assert http.get(f"/api/doc?run={rid}&path=../../pyproject.toml").status_code == 404

@@ -5,7 +5,8 @@
 2. Start the services (three terminals): `make trueforge`, `make mcp`, `make web`.
 3. `make demo-check` must print **GO**. If not, follow the fix it prints.
 4. Warm up: run G1 once in the app and approve both steps (about 20 s), so the gateway and TrueForge are warm.
-5. Open the app at `localhost:3000` full-screen; the slides on the second screen.
+5. Open the app at `localhost:3000/review` full-screen; the slides on the second screen. `localhost:3000/how` plays the
+   animated workflow graph if you need it for a question.
 
 ## The slot
 
@@ -17,6 +18,7 @@
 | 1:45 | Back to the app: the session shows the subagents; the register fills in | "Each subagent gets one supplier's evidence pack; the tools refuse anything not on the page." |
 | 2:30 | Evidence card appears; **approve the payment batch**, then **approve the MSME-1 filing** | Point at the approval in the TrueForge session |
 | 3:00 | Answer sheet: check two invoices against the judges' hand answer; open one "How this was worked out" and one source PDF | "Every figure links to its file, page or row." |
+| 3:15 | Switch to **Overview**, then **To do** and **Audit pack** (they follow the review just approved) | "This is what the finance team gets: the exposure, what to do before closing the books, and an audit pack the tax auditor can check." |
 | 3:30 | Load the **hard** case, press Start review | |
 | 3:45 | Slides 3–4 (architecture, trust) while it runs | |
 | 5:00 | Hard case result: show what was held and why, or the changed invoice and its trace | "Safely flagged, never guessed." |
