@@ -18,9 +18,14 @@ MODELS = {  # name in TrueForge -> gateway model id
     "claude-opus-5-5": "tfy-managed/claude-opus-5-5",
     "glm-5-3-flash": "tfy-managed/glm-5.3-flash",
     "gpt-oss-120b": "tfy-managed/gpt-oss-120b",
+    # TrueFoundry gateway virtual model (auto routing), set up for our team on 13 Dec: simple -> DeepSeek V4.1 Flash,
+    # medium -> Haiku 5.5, hard -> Sonnet 5.5. It exists only on our tenant.
+    "msme-review-router": "msme-review-router/msme-review-router",
 }
-# Auto model routing: checked 13 Dec on TrueForge 0.189.0 in standalone mode: /api/v1/capabilities reports
-# auto_model_routing "not_supported", so agents use a fixed model (DeepSeek V4.1 Flash; Haiku 5.5 as fallback).
+# Auto model routing: TrueForge 0.189.0 standalone reports its own auto_model_routing as "not_supported", but the
+# gateway's virtual model works as an ordinary model name: `make register MODEL=truefoundry/msme-review-router
+# AGENT=msme-review-routed` (4 of 4 exact on 13 Dec). The judged agent stays on DeepSeek V4.1 Flash: the router sent
+# every agent call to Sonnet (24 of 24 measured; it routes on the task, which is multi-step), about $0.3 a case.
 
 
 def main() -> None:
@@ -30,13 +35,28 @@ def main() -> None:
     key = os.environ.get("TFY_API_KEY")
     if not key:
         sys.exit("Set TFY_API_KEY (a TrueFoundry key) in .env first.")
+    # Keep models already configured (agents may use them: TrueForge refuses to remove a model in use), add ours.
+    providers = api("GET", "/api/v1/settings/model-providers").get("data", [])
+    existing = next((p["manifest"].get("models", []) for p in providers
+                     if p.get("manifest", {}).get("name") == "truefoundry"), [])
+    models = {m["name"]: m for m in existing}
+    for name, mid in MODELS.items():
+        models.setdefault(name, {"model_id": mid, "name": name,
+                                 "properties": {"context_length": 128000, "max_output_tokens": 16384}})
     api("PUT", "/api/v1/settings/model-providers", {"manifest": {
         "type": "custom", "name": "truefoundry",
         "base_url": os.environ.get("TFY_GATEWAY_BASE_URL", "https://gateway.truefoundry.ai"),
+        "auth": {"api_key": key}, "models": list(models.values())}})
+    print(f"model provider truefoundry: {len(models)} models ({', '.join(MODELS)} included)")
+    # Our own router (harness/router): TrueForge sees one model, harness/harness-router; the router picks the gateway
+    # model per call from the harness's signals and our calibration, and forwards it with this same key.
+    api("PUT", "/api/v1/settings/model-providers", {"manifest": {
+        "type": "custom", "name": "harness",
+        "base_url": os.environ.get("ROUTER_URL", "http://127.0.0.1:8780"),
         "auth": {"api_key": key},
-        "models": [{"model_id": mid, "name": name, "properties": {"context_length": 128000, "max_output_tokens": 16384}}
-                   for name, mid in MODELS.items()]}})
-    print("model provider truefoundry:", ", ".join(MODELS))
+        "models": [{"model_id": "harness-router", "name": "harness-router",
+                    "properties": {"context_length": 1000000, "max_output_tokens": 16384}}]}})
+    print("model provider harness: harness-router (start it with make router)")
     sys.argv = [sys.argv[0], "--mcp-url", args.mcp_url, *rest]
     register()
 

@@ -60,8 +60,11 @@ is in `runs/*.jsonl`.
   not modelled. The s.16 interest is a memo with a stated method (monthly rests, 3 × the bank rate).
 - The payment release, the tax-audit schedule and the MSME-1 filing go to a mock ledger (`runs/*/actions.jsonl`);
   nothing real moves or is filed.
-- Auto model routing is not available on standalone TrueForge 0.189.0 (it reports `not_supported`); agents use a
-  fixed model.
+- TrueForge 0.189.0's own auto model routing reports `not_supported` in standalone mode. TrueFoundry's gateway
+  router works through it but sent every agent call to Sonnet (it routes on wording; 18–50× the cost). Our own
+  router (`make router`, agent `msme-review-graph-routed`) routes on the harness's signals and calibration from our
+  runs: 18 of 18 exact at fixed-DeepSeek cost (docs/RUNS.md, docs/EVALUATION.md v11). The judged agent stays on
+  fixed DeepSeek V4.1 Flash, measured on 120 runs.
 - The app API has no login (the MCP tools need a bearer token); TrueForge runs in its local SQLite mode.
 - Synthetic data; the legal reading is ours (see docs/PROBLEM.md), not a CA's opinion.
 

@@ -7,6 +7,46 @@ import { useReport } from "@/lib/report";
 
 const TRUEFORGE = process.env.NEXT_PUBLIC_TRUEFORGE_URL ?? "http://localhost:8790";
 
+function Routing({ r }: { r: NonNullable<ReturnType<typeof useReport>["report"]> }) {
+  const byModel = new Map<string, { calls: number; cost: number; tokens: number }>();
+  for (const d of r.routing) {
+    const m = byModel.get(d.model) ?? { calls: 0, cost: 0, tokens: 0 };
+    m.calls += 1; m.cost += d.cost_usd ?? 0; m.tokens += d.prompt_tokens ?? 0;
+    byModel.set(d.model, m);
+  }
+  const moved = r.routing.filter((d) => d.refusals > 0 || d.attempts?.length || d.reasons.some((x) => x.includes("up")));
+  const total = r.routing.reduce((a, d) => a + (d.cost_usd ?? 0), 0);
+  return (
+    <section>
+      <h2>5. Which model did each step <small>our router, measured at the gateway</small></h2>
+      <p className="note">Every call went through TrueForge to our router, which picked the model from the harness&apos;s
+        signals (how hard the supplier is, whether its facts were refused) and our own calibration. {r.routing.length} calls,
+        ${total.toFixed(4)} in all.</p>
+      <table className="grid compact">
+        <thead><tr><th>Model</th><th className="num">Calls</th><th className="num">Input tokens</th><th className="num">Cost (USD)</th></tr></thead>
+        <tbody>
+          {[...byModel.entries()].map(([m, v]) => (
+            <tr key={m}><td>{m}</td><td className="num">{v.calls}</td><td className="num">{v.tokens.toLocaleString("en-IN")}</td>
+              <td className="num">${v.cost.toFixed(4)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <h3>Steps up the ladder <small>{moved.length ? `${moved.length} call${moved.length > 1 ? "s" : ""}` : "none: every call stayed on the calibrated model"}</small></h3>
+      {moved.length > 0 && (
+        <table className="grid compact">
+          <thead><tr><th>When</th><th>Who</th><th>Model</th><th>Why</th></tr></thead>
+          <tbody>
+            {moved.map((d, i) => (
+              <tr key={i}><td>{d.at.slice(11, 19)}</td><td>{d.thread === "main" ? "Main agent" : `Subagent ${d.entity ?? ""}`}</td>
+                <td>{d.model}</td><td>{[...d.attempts, ...d.reasons].join("; ")}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
 export default function Audit() {
   const { report: r } = useReport();
   const { open, viewer } = useViewer(r?.id);
@@ -101,8 +141,10 @@ export default function Audit() {
         </table>
       </section>
 
+      {r.routing?.length > 0 && <Routing r={r} />}
+
       <section>
-        <h2>5. How these figures were produced</h2>
+        <h2>{r.routing?.length ? "6" : "5"}. How these figures were produced</h2>
         <ul className="controls">
           <li><b>The model never computed a figure.</b> It read documents and recorded facts; the MSMED Act s.15/16 and
             s.37(2)(g) rules ran as code, checked by an independent second implementation.</li>

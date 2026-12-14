@@ -79,6 +79,22 @@ graph:
     - {table: ledger.csv, column: doc_no, entity_column: vendor_id, record_column: doc_no, where: {type: INVOICE},
        loose: true}
 
+routing:                           # how hard an entity is for the model (harness/router/difficulty.py): each first-pass
+  # flag's weight is how much reading and judgement it asks for; flags combine as a noisy-or (1 - prod(1 - w))
+  flag_weights:
+    CORRESPONDENCE: 0.15           # an email to classify (often routine)
+    MISSING_CERTIFICATE: 0.1       # mostly a hold and a question to the user
+    CONFLICTING_TERMS: 0.2         # the rules hold it; the model records both orders
+    UNREAD_PO: 0.3                 # read the payment terms from a PO the regex could not
+    UNREAD_AMENDMENT: 0.3
+    UNREAD_FIELDS: 0.35            # read a certificate the regex could not (prose or tables)
+    INJECTION: 0.4                 # confirm a quarantine without following the text
+    OBJECTION_CANDIDATE: 0.45      # decide whether an email is a written objection, and its dates
+    TERMS_CANDIDATE: 0.45          # decide whether credit terms were changed in writing
+    CERTIFICATE_HISTORY: 0.5       # pick the current year's class from a multi-year table
+  default_flag_weight: 0.3         # a flag not listed above
+  bands: [0.34, 0.67]              # difficulty below 0.34 is band 0, below 0.67 band 1, else band 2
+
 pack:
   budget_chars: 12000
   period_key: tax_year

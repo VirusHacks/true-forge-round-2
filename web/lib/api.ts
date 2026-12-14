@@ -137,6 +137,13 @@ export type Report = RunSummary & {
   facts: Record<string, Facts>;
   entities: Record<string, string>[];
   entity_key: string;
+  routing: RouteDecision[];
+};
+
+export type RouteDecision = {
+  at: string; thread: "main" | "subagent"; entity: string | null; difficulty: number | null; band: number | null;
+  tier: number; model: string; served_by: string | null; refusals: number; reasons: string[]; attempts: string[];
+  prompt_tokens: number | null; completion_tokens: number | null; cost_usd: number | null; seconds: number;
 };
 
 export const reports = {

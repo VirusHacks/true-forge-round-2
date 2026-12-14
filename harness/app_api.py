@@ -12,6 +12,7 @@
                                   ledger, recorded facts, the entity table and the case settings
   GET  /api/export?run=<id>       the review's records as CSV (one row per record, with its sources)
   ?run=<id> on /api/doc and /api/trace serves a past review instead of the active one
+  GET  /api/difficulty            how hard each flagged entity is, for the model router (harness/router)
 """
 
 import asyncio
@@ -38,6 +39,9 @@ from harness.ingest.normalize import read_table
 from harness.ingest.reader import load_case
 from harness.ingest.validate import validate_case
 from harness.plugin_api import plugin_record_citations, plugin_record_id, plugin_records, plugin_ui_result
+from harness.router.difficulty import band as difficulty_band
+from harness.router.difficulty import score as difficulty_score
+from harness.router.log import decisions_for
 
 TRUEFORGE = os.environ.get("TRUEFORGE_BASE_URL", "http://localhost:8790")
 MAX_UPLOAD = 50 * 1024 * 1024
@@ -313,6 +317,18 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             case_cache[rel] = load_case(target, run.domain)
         return case_cache[rel], target
 
+    @server.custom_route("/api/difficulty", methods=["GET"])
+    async def difficulty(_: Request):
+        """How hard each flagged entity of the current review is (domain `routing:` weights), for the router."""
+        cfg = run.domain.get("routing") or {}
+        ents = {}
+        for e in (run.flagged() if run.drafts else []):
+            value, codes = difficulty_score(run.drafts[e]["flags"], cfg)
+            ents[e] = {"score": value, "band": difficulty_band(value, cfg), "reasons": codes,
+                       "recorded": e in run.recorded}
+        return JSONResponse({"case": run.active_case, "stage": run.stage, "entities": ents, "bands": cfg.get("bands"),
+                             "run": run.run_dir.name if run.run_dir else None})
+
     @server.custom_route("/api/runs", methods=["GET"])
     async def runs(request: Request):
         limit = min(int(request.query_params.get("limit", 30) or 30), 200)
@@ -347,6 +363,7 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             "batch": batch, "filing": _json(d / "filing.json", cp.get("filing")), "ledger": _jsonl(d / "actions.jsonl"),
             "facts": _json(d / "facts.json", {}), "entities": case.table(ent_table),
             "entity_key": run.domain["graph"]["entity_key"], "case_dir": str(case_dir.relative_to(root)),
+            "routing": decisions_for(RUNS_ROOT / "router" / "decisions.jsonl", d, cp.get("case"), cp.get("updated_at")),
         }, default=str)))
 
     @server.custom_route("/api/export", methods=["GET"])

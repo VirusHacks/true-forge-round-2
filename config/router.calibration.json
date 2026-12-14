@@ -1,0 +1,113 @@
+{
+ "bands": {
+  "0": 0,
+  "1": 0,
+  "2": 0
+ },
+ "main": 0,
+ "why": {
+  "0": "cheapest reliable",
+  "1": "cheapest reliable",
+  "2": "cheapest reliable"
+ },
+ "ladder": [
+  "deepseek-v4-1-flash",
+  "claude-haiku-5-5",
+  "claude-sonnet-5-5"
+ ],
+ "evidence": {
+  "deepseek-v4-1-flash": {
+   "1": {
+    "runs": 32,
+    "exact": 32,
+    "unsafe": 0,
+    "cost": 0.30270474000000014
+   },
+   "0": {
+    "runs": 37,
+    "exact": 37,
+    "unsafe": 0,
+    "cost": 0.15497690399999997
+   },
+   "2": {
+    "runs": 3,
+    "exact": 3,
+    "unsafe": 0,
+    "cost": 0.26047697999999997
+   }
+  },
+  "claude-haiku-5-5": {
+   "0": {
+    "runs": 10,
+    "exact": 10,
+    "unsafe": 0,
+    "cost": 0.09482969999999999
+   },
+   "1": {
+    "runs": 6,
+    "exact": 6,
+    "unsafe": 0,
+    "cost": 0.13023769999999998
+   },
+   "2": {
+    "runs": 1,
+    "exact": 1,
+    "unsafe": 0,
+    "cost": 0.16120749999999995
+   }
+  },
+  "claude-sonnet-5-5": {
+   "0": {
+    "runs": 10,
+    "exact": 10,
+    "unsafe": 0,
+    "cost": 1.9360179999999998
+   },
+   "1": {
+    "runs": 6,
+    "exact": 6,
+    "unsafe": 0,
+    "cost": 2.01868
+   },
+   "2": {
+    "runs": 1,
+    "exact": 1,
+    "unsafe": 0,
+    "cost": 2.6464980000000002
+   }
+  }
+ },
+ "made": "2026-12-14T00:16:39",
+ "from": [
+  "bench-v1.jsonl",
+  "bench-v2-models.jsonl",
+  "bench-v2-ui.jsonl",
+  "bench-v2.jsonl",
+  "bench-v3-judge.jsonl",
+  "bench-v3-sandbox.jsonl",
+  "bench-v3.jsonl",
+  "bench-v5.jsonl",
+  "bench-v5b.jsonl",
+  "final-v7.jsonl",
+  "gate-g2.jsonl",
+  "guards-v10.jsonl",
+  "hard.jsonl",
+  "hard2-v8.jsonl",
+  "l0.jsonl",
+  "ladder.jsonl",
+  "models-v6.jsonl",
+  "models-v9.jsonl",
+  "phase3-G1.jsonl",
+  "phase3-G3.jsonl",
+  "phase3-base.jsonl",
+  "phase3-g2.jsonl",
+  "phase3-scale.jsonl",
+  "rehearse-v7.jsonl",
+  "release-v6.jsonl",
+  "route-log.jsonl",
+  "route-log3.jsonl",
+  "smoke-20261213-1201.jsonl",
+  "smoke-v6.jsonl"
+ ],
+ "rule": "cheapest ladder model with >= 3 runs in the band, exact >= 100%, 0 unsafe; runs since 2026-12-12T21:12; a harder band never starts cheaper"
+}

@@ -1,4 +1,4 @@
-.PHONY: setup test lint samples base case score mcp register run trueforge web up demo-check bench-smoke bench-regression bench-release bench-models report testset configure rehearse
+.PHONY: setup test lint samples base case score mcp register run trueforge web up demo-check bench-smoke bench-regression bench-release bench-models report testset configure rehearse router calibrate
 
 setup:   ## install dependencies (Python into .venv, the web app's node_modules)
 	uv sync --all-extras && cd web && npm install --silent
@@ -26,8 +26,14 @@ score:   ## score an agent result, e.g. make score RESULT=runs/x/result.json CAR
 mcp:      ## start the harness MCP server on :8765 (reads MCP_TOKEN from .env)
 	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m harness.mcp.server --port 8765
 
+router:   ## our model router on :8780 (TrueForge model harness/harness-router); reads config/router.yaml
+	uv run python -m harness.router.server
+
+calibrate: ## rebuild the router's calibration (config/router.calibration.json) from our live runs
+	uv run python -m harness.router.calibrate
+
 register: ## register the MCP server and the msme-review agent in TrueForge (MODEL=provider/model)
-	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m agent.register $(if $(MODEL),--model $(MODEL),)
+	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m agent.register $(if $(MODEL),--model $(MODEL),) $(if $(AGENT),--agent $(AGENT),)
 
 run:      ## run the agent headlessly on a case, e.g. make run CASE=samples/G2/case REPEAT=5
 	uv run python -m harness.eval.runner --case $(CASE) --approve --repeat $(or $(REPEAT),1)
