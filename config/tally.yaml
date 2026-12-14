@@ -1,0 +1,26 @@
+# How a TallyPrime company's books map to the case tables (harness/workspace/tally.py, domains/msme_43bh/workspace.py).
+# Voucher types are matched by name, ignoring case, so custom types such as "Purchase GST" still count.
+voucher_types:
+  purchase: [purchase]
+  payment: [payment]
+  debit_note: [debit note]          # a return to the supplier: reduces the invoice it is against
+creditor_groups: [Sundry Creditors] # parties under these groups are suppliers, even with no voucher yet
+tax_groups: [Duties & Taxes]        # GST, cess and TDS ledgers: not part of the taxable value
+tax_ledger_pattern: "(?i)\\b(cgst|sgst|utgst|igst|gst|cess|tds|tcs|round(?:ing)?[ -]?off)\\b"
+capital_groups: [Fixed Assets]      # a purchase booked to these is capital, never disallowed as an expense
+# The date goods were received is what starts the legal clock. Tally has no such field on a purchase voucher, so:
+#   voucher_date: use the purchase voucher's date (right when the team books bills on the day goods arrive)
+#   none:         leave it empty; the invoice is held until a goods-receipt CSV is sent
+receipt_date_from: voucher_date
+# Suppliers with no MSME details in Tally: "unknown" asks for their Udyam certificate (held until it arrives);
+# "not_msme" treats them as outside the MSME rules. The certificate, when it arrives, always decides.
+unmarked_suppliers: unknown
+ledger_fetch: [NAME, PARENT, GUID, PARTYGSTIN, LEDGSTREGDETAILS.LIST, MSMEREGISTRATIONDETAILS.LIST]
+ledger_fields:
+  gstin: [PARTYGSTIN, LEDGSTREGDETAILS.LIST/GSTIN]
+  # Not yet checked against a live TallyPrime: confirm these tag names on the client's release before relying on them.
+  udyam_number: [MSMEREGISTRATIONDETAILS.LIST/UDYAMREGNUMBER, MSMEREGISTRATIONDETAILS.LIST/MSMEUDYAMREGNUMBER,
+                 UDYAMREGISTRATIONNUMBER]
+  msme_type: [MSMEREGISTRATIONDETAILS.LIST/MSMEENTERPRISETYPE, MSMEREGISTRATIONDETAILS.LIST/TYPEOFENTERPRISE,
+              MSMEENTERPRISETYPE]
+order_number_fields: [INVOICEORDERLIST.LIST/BASICPURCHASEORDERNO, INVOICEORDERLIST.LIST/ORDERNO]

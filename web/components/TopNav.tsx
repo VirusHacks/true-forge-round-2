@@ -7,6 +7,7 @@ import { day } from "@/lib/api";
 import { useReport } from "@/lib/report";
 
 const TABS: [string, string][] = [
+  ["/clients", "Clients"],
   ["/", "Overview"],
   ["/review", "Run a review"],
   ["/suppliers", "Suppliers"],
@@ -18,17 +19,18 @@ const TABS: [string, string][] = [
 export default function TopNav() {
   const path = usePathname();
   const { runs, report, pick, refresh } = useReport();
-  useEffect(() => { if (path !== "/review" && path !== "/how") refresh(); }, [path, refresh]);
-  const reviewPage = path === "/review" || path === "/how";
+  useEffect(() => { if (path !== "/review" && path !== "/how" && !path.startsWith("/clients")) refresh(); }, [path, refresh]);
+  const reviewPage = path === "/review" || path === "/how" || path.startsWith("/clients");
   return (
     <header className="topnav">
       <Link href="/" className="wordmark">
         MSME Close Desk
-        <small>{report?.config.company?.name ?? "Year-end supplier review"}</small>
+        <small>{path.startsWith("/clients") ? "MSME payments, all year" : report?.config.company?.name ?? "Year-end supplier review"}</small>
       </Link>
       <nav aria-label="Sections">
         {TABS.map(([href, label]) => (
-          <Link key={href} href={href} className="tab" aria-current={path === href ? "page" : undefined}>{label}</Link>
+          <Link key={href} href={href} className="tab"
+            aria-current={path === href || (href !== "/" && path.startsWith(`${href}/`)) ? "page" : undefined}>{label}</Link>
         ))}
       </nav>
       {!reviewPage && runs.length > 0 && (

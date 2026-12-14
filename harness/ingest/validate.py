@@ -76,7 +76,9 @@ def ingest_case(
         for key in spec.get("config_required", []):
             if key not in cfg:
                 add(spec["config_file"], None, f"missing field '{key}'")
-        for later, earlier in spec.get("config_after", {}).items():   # e.g. as_of after tax_year.end
+        after_modes = spec.get("config_after_modes")             # None: the ordering applies in every mode
+        ordering = spec.get("config_after", {}) if after_modes is None or cfg.get("mode") in after_modes else {}
+        for later, earlier in ordering.items():   # e.g. as_of after tax_year.end
             a_val, b_val = cfg.get(later), cfg
             for part in earlier.split("."):
                 b_val = b_val.get(part) if isinstance(b_val, dict) else None

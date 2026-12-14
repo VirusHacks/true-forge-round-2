@@ -19,3 +19,6 @@ runs/router/*
 !runs/router/decisions.jsonl
 cases/uploads/
 cases/rehearse/
+cases/workspaces/
+examples/client-demo/
+deploy/aws/*.local*

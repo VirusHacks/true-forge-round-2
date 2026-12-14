@@ -3,6 +3,7 @@ name: msme_43bh
 title: MSME 45-day payment review (MSMED Act s.15; Income-tax Act 2025 s.37(2)(g))
 entity: vendor
 plugin: domains.msme_43bh.plugin
+workspace: domains.msme_43bh.workspace   # year-round client workspaces: PDF naming, Tally mapping, the daily watch
 scorer: domains.msme_43bh.score
 default_instruction: Run the year-end MSME review for this case.
 agents: [msme-review, msme-review-skills]
@@ -15,8 +16,9 @@ rule_order: skills/msme-rulebook/references/RULES.md
 input:
   config_file: case.yaml
   config_required: [case_id, company, tax_year, mode, as_of, tax_rate]
-  config_enums: {mode: [year_end_review, pre_close_plan]}
+  config_enums: {mode: [year_end_review, pre_close_plan, year_round]}
   config_after: {as_of: tax_year.end}      # a year-end review is done after the year ends
+  config_after_modes: [year_end_review]    # a client workspace (year_round) is checked during the year
   required_dirs: [documents, correspondence]
   tables:
     vendor_master.csv:

@@ -38,6 +38,7 @@
 | `harness/app_api.py` | Domain-agnostic REST API (`GET /api/health`, `/api/cases`, flat & nested ZIP upload, `/api/run`, `/api/doc`, `/api/start-review`) |
 | `harness/fintools/money.py` | Exact rupee arithmetic (`Decimal`, half-up) and MSMED s.16 monthly-compounded interest memo |
 | `harness/router/` | Our model router: relay between TrueForge and the gateway; difficulty from domain `routing:` weights, calibration from our runs (`make calibrate`), decision log shown in the audit pack; config in `config/router.yaml`; explained in `docs/ROUTING.md` |
+| `harness/workspace/` | Year-round client workspaces: store (living case per client, ingest log, overrides), email intake, read-only Tally XML client, daily check, alert/weekly emails, IMAP mailbox, `daemon` loop, REST routes `/api/clients/*`; the domain part is `domains/msme_43bh/workspace.py`; explained in `docs/CLIENTS.md` |
 | `harness/eval/` | Headless benchmark runner (`runner.py`), no-AI floor (`first_pass.py`), single-prompt L0 baseline (`single_prompt.py`), gateway spend tracker (`spend.py`) |
 | `domains/msme_43bh/domain.yaml` | Declarative schema: CSV columns + spreadsheet aliases, `content_pattern` PDF classifiers, pack budgets |
 | `domains/msme_43bh/rules.py` | Deterministic MSMED s.15 + IT Act 2025 s.37(2)(g) rule engine |
@@ -91,6 +92,8 @@ make demo-check                        # pre-demo services + full security/corre
 make trueforge                         # TrueForge v0.189.0 on :8790
 make mcp                               # Harness MCP + App API on :8765 (reads MCP_TOKEN from .env)
 make web                               # MSME Close Desk on :3000
+make watch                             # year-round loop: mailbox, Tally sync, daily check, emails
+make demo-client FILL=1                # a demo client dated around today (then: make fake-tally)
 
 # Register TrueForge agents
 make register                          # msme-review (default model)

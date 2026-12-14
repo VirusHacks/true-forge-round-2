@@ -29,6 +29,8 @@
 | Complete Run Log | [docs/RUNS.md](docs/RUNS.md) | All 209 live runs across 10 models, 4-rung ladder, and costs |
 | Product & Cadence Guide | [docs/PRODUCT.md](docs/PRODUCT.md) | Users, statutory calendar (weekly → yearly), and production roadmap |
 | Custom Model Router | [docs/ROUTING.md](docs/ROUTING.md) | Signal-based calibrated router (`18/18` exact at fixed-DeepSeek cost) |
+| Year-Round Client Workspaces | [docs/CLIENTS.md](docs/CLIENTS.md) | Email intake, read-only Tally sync, daily check, alert and weekly emails |
+| Live Deployment (AWS, password-protected) | <https://d1zk9miidndlvy.cloudfront.net> (the app and TrueForge) | How it is deployed: [deploy/aws/README.md](deploy/aws/README.md) |
 | Agent Handoff Guide | [AGENTS.md](AGENTS.md) | Repository map, engineering invariants, and command reference |
 
 ---

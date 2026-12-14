@@ -59,13 +59,19 @@ matters most for tax, and why the weekly and quarterly checks matter for paying 
 
 | Mode | How often | Who | Status |
 |---|---|---|---|
+| **Client workspace**: documents forwarded by email, the client's Tally books (read only) and uploads build one file that grows all year; checked daily; alert emails before a deadline and a weekly summary | Daily, weekly | Accounts payable, the CA firm | **Built (14 Dec)**: the *Clients* pages, `make watch`. See [CLIENTS.md](CLIENTS.md) |
 | **Due-date watch** before each payment run: what falls due this week, what is already late, which suppliers lack evidence | Weekly (or daily) | Accounts payable | **Built as a read-only agent**, `msme-due-watch`, with a TrueForge schedule `msme-weekly-watch` (Mondays 09:00 IST) registered **paused**, so it can never run during a live review. `uv run python -m agent.register --with-watch` (with `.env` loaded, as `make register` does) adds both |
 | **Supplier onboarding check**: Udyam certificate, category, the agreed term in writing | When a supplier is added | Accounts payable, procurement | Partly built: the review checks certificates and terms; there is no separate onboarding screen |
-| **Quarterly estimate** for advance tax | Quarterly | Finance, tax | The same review run on the year to date; the overview gives the figure |
+| **Quarterly estimate** for advance tax | Quarterly | Finance, tax | Built: the client workspace's "not deductible if unpaid on 31 March" figure, every day |
 | **Half-yearly MSME-1** | Twice a year | Company secretary, finance | Built: the draft return and its approval |
 | **Year-end review and tax-audit pack** | Yearly | Finance, the tax auditor | **The judged workflow**: investigate, compute, verify, approve, release, audit pack |
 
-## 5. Deployment (planned, not yet done)
+## 5. Deployment
+
+**Deployed 14 Dec 2026** on AWS for about $9 a month: the web app as static files on S3, CloudFront in front (HTTPS,
+one password, one address), and one small server running only TrueForge and the harness, with the year-round loop
+inside the harness and an inbound-email link. How it is set up and how to redeploy: [deploy/aws/README.md](../deploy/aws/README.md).
+The rest of this section is the design and what production still needs.
 
 **What runs today.** Four local services, each from `make` in `round2/`: TrueForge (:8790), the harness with the MCP
 server and app API (:8765), the web app (:3000) and, optionally, our router (:8780). See
@@ -85,9 +91,10 @@ it to a server.
 
 **What production needs that the demo does not have:**
 
-- **Logins and multi-tenancy:** users, roles (who may approve a payment), one workspace per company or per CA client.
-- **ERP connectors:** read invoices, goods receipts and payments from Tally, SAP, Zoho Books and similar, instead of an
-  uploaded case folder.
+- **Logins and multi-tenancy:** users, roles (who may approve a payment), sign-in for each client firm. One workspace
+  per client exists ([CLIENTS.md](CLIENTS.md)); access control around it does not.
+- **More connectors:** Tally (read only) and email intake are built ([CLIENTS.md](CLIENTS.md)); the Tally mapping still
+  needs checking against a live TallyPrime. SAP, Zoho Books and others are not built.
 - **Udyam verification:** check each certificate against the government registry, not only the document supplied.
 - **OCR** for scanned documents. Today an unreadable PDF is flagged and held, which is safe but means manual work.
 - **Real payment and filing:** the payment batch, the tax-audit schedule and MSME-1 go to a mock ledger

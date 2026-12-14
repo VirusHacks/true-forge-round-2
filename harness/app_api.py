@@ -146,6 +146,9 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         run.domain.get("default_instruction") or f"Run the {run.domain['title']} review for this case."
     )
 
+    from harness.workspace import api as workspace_api
+    workspace_api.register(server, run, root)          # client workspaces: intake, Tally, daily check, alerts
+
     @server.custom_route("/api/health", methods=["GET"])
     async def health(_: Request):
         return JSONResponse({
