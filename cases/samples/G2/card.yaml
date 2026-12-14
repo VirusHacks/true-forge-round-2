@@ -1,0 +1,53 @@
+# Golden case G2 (RUBRIC.md section 7): conflicting evidence, the investigation case.
+case_id: G2
+company: {name: Acme Components Pvt Ltd, gstin: 27AAACA1234A1Z5}
+tax_year_start: 2026-04-01
+as_of: 2027-05-15
+tax_rate: "0.25168"
+mode: year_end_review
+vendors:
+  - id: V04
+    name: Precision Bearings Works
+    gstin: 27AABCP4444D1Z4
+    master: {msme_flag: Y, category: Small, udyam_number: UDYAM-MH-26-0040004}
+    certificate: {udyam_number: UDYAM-MH-26-0040004, category: Small, registered_on: 2022-06-14, nic_codes: ["25"]}
+    pos: [{po_no: P-401, credit_days: 30, signed: true}]
+    amendments: [{po_no: P-401, effective: 2026-12-01, credit_days: 45, signed: true}]
+  - id: V05
+    name: Nimbus Facility Services
+    gstin: 27AABCN5555E1Z5
+    master: {msme_flag: Y, category: Medium, udyam_number: UDYAM-MH-18-0050005}   # stale: certificate says Small
+    certificate: {udyam_number: UDYAM-MH-18-0050005, category: Small, registered_on: 2020-11-01, nic_codes: ["81210"]}
+    pos: [{po_no: P-501, credit_days: 30, signed: false}]
+  - id: V06
+    name: Orbit Valves and Traders
+    gstin: 27AABCO6666F1Z6
+    master: {msme_flag: Y, category: Small, udyam_number: UDYAM-MH-26-0060006}
+    certificate: {udyam_number: UDYAM-MH-26-0060006, category: Small, registered_on: 2021-02-01, nic_codes: ["25", "46"]}
+    pos: [{po_no: P-601, credit_days: 30, signed: true}]
+invoices:
+  - invoice_no: D1
+    vendor: V04
+    date: 2027-03-01
+    amount: 400000
+    po_no: P-401
+    received_on: 2027-03-01
+    objection: {raised_on: 2027-03-05, removed_on: 2027-03-15}
+  - invoice_no: D2
+    vendor: V04
+    date: 2027-02-01
+    amount: 100000
+    po_no: P-401
+    received_on: 2027-02-01
+    objection: {raised_on: 2027-02-20, removed_on: 2027-02-26}   # day 19: too late, ignored
+  - {invoice_no: E1, vendor: V05, date: 2027-03-12, amount: 250000, po_no: P-501, received_on: 2027-03-12, footer_terms_days: 30}
+  - {invoice_no: F1, vendor: V06, date: 2027-03-18, amount: 120000, po_no: P-601, received_on: 2027-03-18}
+payments:
+  - {id: PAY-1, vendor: V04, date: 2027-04-25, amount: 400000, reference: D1}
+  - {id: PAY-2, vendor: V04, date: 2027-04-02, amount: 100000, reference: D2}
+  - {id: PAY-3, vendor: V05, date: 2027-04-05, amount: 250000, reference: E1}
+expected:
+  disallowed_total: 350000
+  tax_effect: 88088
+  status: {D1: ALLOWED, D2: DISALLOWED, E1: DISALLOWED, F1: HELD}
+  reasons: {F1: MIXED_ACTIVITY}
