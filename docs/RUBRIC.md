@@ -54,7 +54,7 @@ Start from any bundled sample (`cases/samples/G1–G3`, ~15–35 s live) or the 
 |---|---|---|
 | **A. Edit the ledger or the goods receipt register** | Open `ledger.csv` or `grn.csv` in any spreadsheet and change a date or amount, or add or delete a row | Move a payment from 2027-03-26 to 2027-04-02 |
 | **B. Add or remove an email** | Copy `cases/templates/email_objection.txt` into `correspondence/` and fill it in | Add an objection to an invoice, sent 4 days after delivery |
-| **C. Change a vendor's documents** | Edit that vendor in `cases/base/overlay.yaml` (category, NIC codes, registration date, credit days, PO signed or not, amendment), then run `make case CASE=<your folder>`. The PDFs are re-rendered | Change a vendor from Small to Medium |
+| **C. Change a vendor's documents** | Write a 2-line overlay YAML (e.g. `vendors: {V07: {certificate: {category: Medium}}}` — supports `vendors`, `invoices`, `add_invoices`, `add_payments`, `remove_payments`), then run `make case OVERLAY=my.yaml OUT=cases/mine`. The PDFs and `ANSWERS.csv` are re-rendered automatically | Change a vendor from Small to Medium |
 
 If an edit breaks **a row** (a blank date, a duplicate invoice, an unknown vendor, a bad amount), the agent **holds only the invoices that row affects**, reviews the rest normally, and names each problem (codes in section 5b). It stops before doing any work only when a **file or a required column is missing**. It never guesses.
 
