@@ -65,7 +65,7 @@
       <tr><td>Rung 1: Rules on ledger alone, no AI</td><td class="n">16.7%</td></tr>
       <tr><td>Rung 2: Pure AI (one prompt, all docs)</td><td class="n">0 / 600 (0%)</td></tr>
       <tr><td>Rung 3: TrueForge alone (no harness)</td><td class="n">0 / 600 (error)</td></tr>
-      <tr><td><b>Rung 4: Full harness</b></td><td class="n"><b>6 of 6 runs exact (600/600)</b></td></tr>
+      <tr><td><b>Rung 4: Full harness</b></td><td class="n"><b>8 of 9 runs exact (600/600)</b></td></tr>
     </table>
     <ul>
       <li>The difficulty is <b>judgement over scattered evidence</b>: a buyer's objection within 15 days moves the due
@@ -89,10 +89,10 @@
   </div>
   <ul>
     <li><b>TrueForge used for a reason:</b> MCP with header auth and named-tool approval on two actions · parallel subagents ·
-      ask-user for a missing certificate · Generative UI · git-backed rulebook skill (Daytona sandbox) on a second agent ·
+      holds instead of questions (approvals only) · Generative UI · git-backed rulebook skill (Daytona sandbox) on a second agent ·
       read-only watch agent on a (paused) weekly schedule · gateway models · sessions API for our benchmark.</li>
     <li><b>Ours:</b> trigram evidence graph and per-figure lineage graph, section-budgeted packs with receipts,
-      deterministic guards, rules + independent oracle, a calibrated model router (18/18 exact at DeepSeek cost), and
+      deterministic guards, rules + independent oracle, a calibrated model router (18/18 exact; every call on DeepSeek), and
       a domain-agnostic harness (a second domain, trade-finance LCs, runs on it unchanged).</li>
   </ul>
   <div class="foot"><span>harness/ (generic) + domains/msme_43bh/ (the domain pack)</span><span>3 / 6</span></div>
@@ -110,9 +110,9 @@
         dropping or recasting a PO, asking for approval itself) is now refused by a tool, with <i>isError</i>.</li>
     </ul>
     <ul>
-      <li><b>Documents are data:</b> instructions hidden in a PDF or email are quarantined, never followed.</li>
+      <li><b>Documents are data:</b> instructions hidden in a PDF or email, or a payment claim the ledger does not show, however it is worded, are quarantined and the supplier held.</li>
       <li><b>Actions are gated:</b> nothing moves without the findings hash and a person's approval; the review closes after release.</li>
-      <li><b>Tested adversarially:</b> 683 no-model tests: 40+ judge &amp; spreadsheet edits, 17 red-team probes,
+      <li><b>Tested adversarially:</b> 725 no-model tests: 40+ judge &amp; spreadsheet edits, 17 red-team probes,
         10 of 10 planted rule bugs caught, 2nd-domain LC generality, ceiling scale &amp; crash recovery, Bearer auth.</li>
     </ul>
   </div>
@@ -121,8 +121,8 @@
 
 <section>
   <h2>Results, cost and speed (live, through TrueForge)</h2>
-  <table><tr><th>Model</th><th>Cases</th><th class='n'>Runs</th><th class='n'>Exact</th><th class='n'>Unsafe</th><th class='n'>Median time</th><th class='n'>Median cost</th></tr><tr><td>DeepSeek V4.1 Flash</td><td>15 small</td><td class='n'>47</td><td class='n'>47 of 47</td><td class='n'>0</td><td class='n'>21 s</td><td class='n'>$0.004</td></tr><tr><td>DeepSeek V4.1 Flash</td><td>12 random</td><td class='n'>12</td><td class='n'>12 of 12</td><td class='n'>0</td><td class='n'>22 s</td><td class='n'>$0.008</td></tr><tr><td>DeepSeek V4.1 Flash</td><td>base</td><td class='n'>3</td><td class='n'>3 of 3</td><td class='n'>0</td><td class='n'>53 s</td><td class='n'>$0.018</td></tr><tr><td>DeepSeek V4.1 Flash</td><td>hard</td><td class='n'>3</td><td class='n'>3 of 3</td><td class='n'>0</td><td class='n'>108 s</td><td class='n'>$0.075</td></tr><tr><td>Claude Haiku 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>15 s</td><td class='n'>$0.010</td></tr><tr><td>Claude Haiku 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>43 s</td><td class='n'>$0.035</td></tr><tr><td>Claude Haiku 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>93 s</td><td class='n'>$0.161</td></tr><tr><td>Claude Sonnet 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>16 s</td><td class='n'>$0.236</td></tr><tr><td>Claude Sonnet 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>38 s</td><td class='n'>$0.595</td></tr><tr><td>Claude Sonnet 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>86 s</td><td class='n'>$2.646</td></tr><tr><td>Claude Opus 5.5</td><td>15 small</td><td class='n'>15</td><td class='n'>15 of 15</td><td class='n'>0</td><td class='n'>16 s</td><td class='n'>$0.270</td></tr><tr><td>Claude Opus 5.5</td><td>base</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>48 s</td><td class='n'>$1.172</td></tr><tr><td>Claude Opus 5.5</td><td>hard</td><td class='n'>1</td><td class='n'>1 of 1</td><td class='n'>0</td><td class='n'>127 s</td><td class='n'>$5.324</td></tr></table><p style='margin-top:4mm'><b>116 of 116 live runs exact, 0 unsafe errors.</b> Every model gets the same harness; the model only reads evidence, so a cheap model holds the accuracy.</p>
-  <div class="foot"><span>make testset · python -m harness.eval.report runs/release-v6.jsonl runs/models-v6.jsonl runs/rehearse-v7.jsonl runs/final-v7.jsonl</span><span>5 / 6</span></div>
+  <table><tr><th>Model</th><th class='n'>Runs</th><th class='n'>Exact</th><th class='n'>Unsafe</th><th class='n'>Small case</th><th class='n'>Hard case</th></tr><tr><td>DeepSeek V4.1 Flash</td><td class='n'>64</td><td class='n'>64</td><td class='n'>0</td><td class='n'>15 s · $0.004</td><td class='n'>63 s · $0.077</td></tr><tr><td>GLM 5.3 Flash</td><td class='n'>18</td><td class='n'>18</td><td class='n'>0</td><td class='n'>17 s · $0.003</td><td class='n'>85 s · $0.058</td></tr><tr><td>Claude Haiku 5.5</td><td class='n'>18</td><td class='n'>18</td><td class='n'>0</td><td class='n'>21 s · $0.016</td><td class='n'>116 s · $0.173</td></tr><tr><td>MiMo v2.6 Flash</td><td class='n'>18</td><td class='n'>18</td><td class='n'>0</td><td class='n'>77 s · $0.003</td><td class='n'>307 s · $0.063</td></tr><tr><td>MiniMax M3.1 Flash</td><td class='n'>18</td><td class='n'>18</td><td class='n'>0</td><td class='n'>27 s · $0.004</td><td class='n'>288 s · $0.124</td></tr><tr><td>Qwen3 8 27B</td><td class='n'>18</td><td class='n'>18</td><td class='n'>0</td><td class='n'>92 s · $0.012</td><td class='n'>688 s · $0.331</td></tr><tr><td>gpt-oss-120b</td><td class='n'>18</td><td class='n'>16</td><td class='n'>1</td><td class='n'>37 s · $0.014</td><td class='n'>1322 s · $0.473</td></tr></table><p style='margin-top:4mm'><b>170 of 172 live runs exact, 1 unsafe errors.</b> Every model gets the same harness; the model only reads evidence, so a cheap model holds the accuracy.</p>
+  <div class="foot"><span>runs/final-20261214/ · make score replays 61 saved runs offline: 61 / 61 exact</span><span>5 / 6</span></div>
 </section>
 
 <section>

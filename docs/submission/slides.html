@@ -89,10 +89,10 @@
   </div>
   <ul>
     <li><b>TrueForge used for a reason:</b> MCP with header auth and named-tool approval on two actions · parallel subagents ·
-      ask-user for a missing certificate · Generative UI · git-backed rulebook skill (Daytona sandbox) on a second agent ·
+      holds instead of questions (approvals only) · Generative UI · git-backed rulebook skill (Daytona sandbox) on a second agent ·
       read-only watch agent on a (paused) weekly schedule · gateway models · sessions API for our benchmark.</li>
     <li><b>Ours:</b> trigram evidence graph and per-figure lineage graph, section-budgeted packs with receipts,
-      deterministic guards, rules + independent oracle, a calibrated model router (18/18 exact at DeepSeek cost), and
+      deterministic guards, rules + independent oracle, a calibrated model router (18/18 exact; every call on DeepSeek), and
       a domain-agnostic harness (a second domain, trade-finance LCs, runs on it unchanged).</li>
   </ul>
   <div class="foot"><span>harness/ (generic) + domains/msme_43bh/ (the domain pack)</span><span>3 / 6</span></div>
@@ -110,7 +110,7 @@
         dropping or recasting a PO, asking for approval itself) is now refused by a tool, with <i>isError</i>.</li>
     </ul>
     <ul>
-      <li><b>Documents are data:</b> instructions hidden in a PDF or email are quarantined, never followed.</li>
+      <li><b>Documents are data:</b> instructions hidden in a PDF or email, or a payment claim the ledger does not show, however it is worded, are quarantined and the supplier held.</li>
       <li><b>Actions are gated:</b> nothing moves without the findings hash and a person's approval; the review closes after release.</li>
       <li><b>Tested adversarially:</b> {{TESTS}} no-model tests: 40+ judge &amp; spreadsheet edits, 17 red-team probes,
         10 of 10 planted rule bugs caught, 2nd-domain LC generality, ceiling scale &amp; crash recovery, Bearer auth.</li>
@@ -122,7 +122,7 @@
 <section>
   <h2>Results, cost and speed (live, through TrueForge)</h2>
   {{RESULTS_SLIDE}}
-  <div class="foot"><span>make testset · python -m harness.eval.report runs/release-v6.jsonl runs/models-v6.jsonl runs/rehearse-v7.jsonl runs/final-v7.jsonl</span><span>5 / 6</span></div>
+  <div class="foot"><span>runs/final-20261214/ · make score replays 61 saved runs offline: 61 / 61 exact</span><span>5 / 6</span></div>
 </section>
 
 <section>

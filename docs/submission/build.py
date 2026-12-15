@@ -21,13 +21,16 @@ from harness.fintools.money import format_inr  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-NAMES = {"truefoundry/deepseek-v4-1-flash": "DeepSeek V4.1 Flash", "truefoundry/claude-haiku-5-5": "Claude Haiku 5.5",
-         "truefoundry/claude-sonnet-5-5": "Claude Sonnet 5.5", "truefoundry/claude-opus-5-5": "Claude Opus 5.5"}
+NAMES = {"truefoundry/deepseek-v4-1-flash": "DeepSeek V4.1 Flash", "truefoundry/glm-5-3-flash": "GLM 5.3 Flash",
+         "truefoundry/claude-haiku-5-5": "Claude Haiku 5.5", "truefoundry/mimo-v2-6-flash": "MiMo v2.6 Flash",
+         "truefoundry/minimax-m3-1-flash": "MiniMax M3.1 Flash", "truefoundry/qwen3-8-27b": "Qwen3 8 27B",
+         "truefoundry/gpt-oss-120b": "gpt-oss-120b", "truefoundry/claude-sonnet-5-5": "Claude Sonnet 5.5",
+         "truefoundry/claude-opus-5-5": "Claude Opus 5.5"}
 
 
 def suite(case: str) -> str:
     top = case.split("/")[0]
-    return "15 small" if top in ("samples", "judge") else "12 random" if top == "rehearse" else case
+    return "15 small" if top in ("samples", "judge") else "random" if top == "rehearse" else case
 
 
 def table(rows: list[dict]) -> list[dict]:
@@ -36,7 +39,7 @@ def table(rows: list[dict]) -> list[dict]:
         groups[(NAMES.get(r.get("model"), r.get("model") or "?"), suite(r["case_name"]))].append(r)
     out = []
     order = list(NAMES.values())
-    suites = ["15 small", "12 random", "base", "hard"]
+    suites = ["15 small", "random", "base", "hard", "hard-2"]
     for (model, s), rs in sorted(groups.items(), key=lambda kv: (order.index(kv[0][0]) if kv[0][0] in order else 99,
                                                                  suites.index(kv[0][1]) if kv[0][1] in suites else 9)):
         cost = [r["cost_usd"] for r in rs if r.get("cost_usd") is not None]
@@ -90,13 +93,11 @@ def compact(rows: list[dict]) -> str:
 
 def main() -> None:
     files = sys.argv[1:] or [
-        str(ROOT / "runs/release-v6.jsonl"),
-        str(ROOT / "runs/models-v6.jsonl"),
-        str(ROOT / "runs/rehearse-v7.jsonl"),
-        str(ROOT / "runs/final-v7.jsonl"),
+        str(ROOT / "runs/final-20261214/judged.jsonl"),
+        str(ROOT / "runs/final-20261214/rehearse.jsonl"),
+        str(ROOT / "runs/final-20261214/models.jsonl"),
     ]
     rows = [r for f in files if Path(f).exists() for r in load([f])]
-    t = table(rows)
     total, exact = len(rows), sum(bool(r.get("passed")) for r in rows)
     unsafe = sum(r.get("unsafe_errors") or 0 for r in rows)
     domain = ROOT / "domains/msme_43bh/domain.yaml"
@@ -117,26 +118,24 @@ def main() -> None:
     tests = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q"], cwd=ROOT,
                            capture_output=True, text=True).stdout
     n_tests = sum(int(x.split(": ")[1]) for x in tests.splitlines() if x.startswith("tests/") and ": " in x)
-    models = sorted({NAMES.get(r.get("model"), r.get("model")) for r in rows})
     fill = {
         "{{RESULTS_TABLE}}": compact(rows),
-        "{{RESULTS_NOTE}}": (f"<b>{exact} of {total} release/rehearsal runs exact</b> (0 unsafe, every approval used); "
-                             "<b>209 live runs across 10 models</b> (207 exact; both cheap-model misses now blocked "
-                             "by guards) + <b>18/18</b> on our calibrated router. Raw JSONL logs are committed in "
-                             "<code>runs/</code>."),
+        "{{RESULTS_NOTE}}": (f"Final release on the final code: <b>{exact} of {total} runs exact, {unsafe} unsafe</b>. "
+                             "The judged agent (DeepSeek, every case three times) was <b>54 of 54</b>; gpt-oss-120b "
+                             "had the one unsafe answer (2 of 600 invoices). Our router: 18 of 18. <code>make score"
+                             "</code> replays 61 saved runs offline: 61 of 61."),
         "{{FLOOR_HARD}}": f"{floor_hard:.1%}",
         "{{HARD_RESULT}}": (f"{sum(bool(r.get('passed')) for r in hard)} of {len(hard)} runs exact (600/600)"
                             if hard else "—"),
         "{{TESTS}}": f"{n_tests}",
         "{{MODELS}}": ("Every call goes through TrueForge. Default: <b>DeepSeek V4.1 Flash</b>; fallback: "
-                       "<b>Claude Haiku 5.5</b>. All 10 gateway models benchmarked: " + ", ".join(models) + ", "
-                       "GLM 5.3 Flash, MiMo v2.6 Flash, MiniMax M3.1 Flash, Qwen3 8 27B, gpt-oss-120b, Kimi K3; "
-                       "plus early free-tier Gemini 3.5 Flash-Lite."),
+                       "<b>Claude Haiku 5.5</b>; the final release ran the seven in the table. Earlier rounds also "
+                       "ran Claude Sonnet 5.5 and Opus 5.5: exact, at 30–55× the cost."),
         "{{BASE_DISALLOWED}}": format_inr(base.get("disallowed_total", 0)),
         "{{BASE_TAX}}": format_inr(base.get("tax_effect", 0)),
         "{{BASE_INTEREST}}": format_inr(base.get("s16_interest_total", 0)),
         "{{BASE_MSME1}}": str(len(msme1.get("items", []))),
-        "{{RESULTS_SLIDE}}": (html_table(t, small=False) + f"<p style='margin-top:4mm'><b>{exact} of {total} live runs "
+        "{{RESULTS_SLIDE}}": (compact(rows) + f"<p style='margin-top:4mm'><b>{exact} of {total} live runs "
                               f"exact, {unsafe} unsafe errors.</b> Every model gets the same harness; the model only "
                               "reads evidence, so a cheap model holds the accuracy.</p>"),
     }

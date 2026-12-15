@@ -6,7 +6,7 @@
 ## 1. Mission & Competition Context
 
 - **Event:** TrueFoundry Forge-a-thon Finale (IIT Bombay).
-- **Code freeze:** **16 Dec 2026, 11:00 AM IST**.
+- **Code freeze:** **17 Dec 2026, 11:00 AM IST** (extended by one day from 16 Dec).
 - **Runtime:** Open-source **TrueForge v0.189.0** (`@truefoundry/trueforge@0.189.0`) + our domain-agnostic Python MCP harness (`harness/`) + MSME domain pack (`domains/msme_43bh/`) + Next.js **MSME Close Desk** (`web/`).
 - **Problem:** Indian company year-end MSME supplier-liability investigation under **MSMED Act s.2(b) / s.15 / s.16 / s.23** and **Income-tax Act 2025 s.37(2)(g)** (formerly s.43B(h)). Evidence is spread across Udyam certificates, signed POs/amendments, goods receipts (`grn.csv`), ledgers (`ledger.csv`), and buyer/supplier objection emails (`correspondence/`).
 - **Core design thesis:** *The LLM investigates documents and records verbatim-grounded facts; the deterministic rule engine computes every rupee and due date; TrueForge enforces human approval before releasing the Clause 22 tax-audit schedule and payment batch.*
@@ -106,7 +106,7 @@ uv run python -m harness.eval.spend    # inspect gateway token/USD spend across 
 
 ---
 
-## 6. Remaining Pre-Freeze Checklist (Before 16 Dec 2026, 11:00 IST)
+## 6. Remaining Pre-Freeze Checklist (Before 17 Dec 2026, 11:00 IST)
 
 Done (13 Dec): v6 upgrades (evidence rules in every pack, typed `record_facts`, `isError`, lineage graph and
 `trace_figure`), Form MSME-1 as a second approval-gated action (`file_return`), judge simulator (`make rehearse`),
@@ -115,8 +115,8 @@ compaction on the main thread, paused watch schedule, Docker tested end to end, 
 (v6: four models on every case; v7: 12 random judge inputs). Auto model routing is `not_supported` on standalone TrueForge.
 
 Open:
-1. **Merge and publish (the user decides):** merge `feat/harness-architecture-v5` into `main`, make
-   `VirusHacks/true-forge-round-2` public, tag `finale` before 11:00 IST on 16 Dec.
+1. **Publish (the user decides):** make `VirusHacks/true-forge-round-2` public (the brief requires a public repo)
+   and push an annotated `finale` tag on the frozen commit before 11:00 IST on 17 Dec.
 2. **Rehearse the slot** three times with [DEMO.md](docs/DEMO.md) (`make rehearse SEED=n` for fresh inputs) and
    record one backup video from the frozen build.
 3. **Held-out `hard-2`:** built and verified without a model (EVALUATION.md, v8; it found a triage gap, now fixed).
