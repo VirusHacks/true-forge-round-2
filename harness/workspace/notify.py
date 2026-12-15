@@ -176,7 +176,7 @@ def run_notifications(ws: Workspace, status: dict, at: datetime | None = None, f
     """Send what is due now (``force``: "alerts" or "weekly" sends it now). Returns the outbox records written."""
     at = at or now()
     a = ws.settings["alerts"]
-    if not a.get("recipients"):
+    if not a.get("recipients") and not a.get("webhook_url"):
         return [{"kind": force or "alerts", "skipped": "no alert recipients are set for this client"}]
     if a.get("paused") and not force:
         return [{"kind": "alerts", "skipped": "alerts are paused for this client"}]

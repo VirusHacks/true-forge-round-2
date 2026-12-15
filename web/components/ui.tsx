@@ -2,6 +2,7 @@
 
 // Small building blocks shared by every page: header, cards, KPI tiles, status badges, tabs, loading states.
 import { useEffect, useState } from "react";
+import { HelpTip, type GlossaryKey } from "@/components/Guide";
 
 export function PageHeader({ eyebrow, title, sub, actions }: {
   eyebrow?: React.ReactNode; title: React.ReactNode; sub?: React.ReactNode; actions?: React.ReactNode;
@@ -35,12 +36,16 @@ export function Card({ title, sub, actions, children, className = "", bodyClass 
   );
 }
 
-export function Kpi({ label, value, hint, tone, info }: {
-  label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "bad" | "ok" | "hold" | "brand"; info?: string;
+export function Kpi({ label, value, hint, tone, info, glossary }: {
+  label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "bad" | "ok" | "hold" | "brand";
+  info?: string; glossary?: GlossaryKey;
 }) {
   return (
     <div className={`kpi ${tone ? `t-${tone}` : ""}`}>
-      <span className="k-label">{label}{info && <span className="info-dot" title={info}>i</span>}</span>
+      <span className="k-label">
+        {label}
+        {(glossary || info) && <HelpTip glossary={glossary} title={label} text={info} />}
+      </span>
       <span className="k-value">{value}</span>
       {hint && <span className="k-hint">{hint}</span>}
     </div>

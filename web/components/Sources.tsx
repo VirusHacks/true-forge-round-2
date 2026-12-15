@@ -31,7 +31,7 @@ export function Viewer({ src, cite, close }: { src: string; cite: Cite; close: (
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
-  const src = reports.docUrl(run, cite.doc_id) + (cite.page && cite.doc_id.endsWith(".pdf") ? `#page=${cite.page}` : "");
+  const url = src + (cite.page && cite.doc_id.endsWith(".pdf") ? `#page=${cite.page}` : "");
   const isImg = /\.(png|jpe?g|webp)$/i.test(cite.doc_id);
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label={cite.doc_id} onClick={close}>
@@ -45,10 +45,11 @@ export function Viewer({ src, cite, close }: { src: string; cite: Cite; close: (
         </header>
         {isImg ? (
           <div style={{ flex: 1, overflow: "auto", padding: "1rem", textAlign: "center", background: "#f5f5f5" }}>
-            <img src={src} alt={cite.doc_id} style={{ maxWidth: "100%", height: "auto" }} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={url} alt={cite.doc_id} style={{ maxWidth: "100%", height: "auto" }} />
           </div>
         ) : (
-          <iframe src={src} title={cite.doc_id} />
+          <iframe src={url} title={cite.doc_id} />
         )}
       </div>
     </div>

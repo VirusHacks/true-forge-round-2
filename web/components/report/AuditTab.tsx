@@ -1,6 +1,7 @@
 "use client";
 
 // The printable file for the tax audit: schedule, MSME-1, held items, actions with their hash, and the controls.
+import { HelpTip } from "@/components/Guide";
 import { Chips } from "@/components/Sources";
 import { Card, Kpi, short } from "@/components/ui";
 import { day, inr, type Cite, type Report } from "@/lib/api";
@@ -17,7 +18,7 @@ export default function AuditTab({ r, open }: { r: Report; open: (c: Cite) => vo
         <div className="grid3" style={{ gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 12, fontSize: "0.84rem" }}>
           <div><div className="muted">Review</div><b className="mono">{r.id}</b></div>
           <div><div className="muted">Verified</div><b>{day(r.updated_at)} {r.updated_at?.slice(11, 16)}</b></div>
-          <div><div className="muted">Findings hash</div><b className="mono">{r.hash}</b></div>
+          <div><div className="muted row" style={{ gap: 4 }}>Findings hash <HelpTip glossary="findings_hash" /></div><b className="mono">{r.hash}</b></div>
           <div><div className="muted">TrueForge session</div>{r.session
             ? <a className="mono" href={sessionUrl(r.session)} target="_blank" rel="noreferrer">{r.session.slice(0, 20)}… ↗</a> : <span>headless run (benchmark)</span>}</div>
         </div>
@@ -27,9 +28,9 @@ export default function AuditTab({ r, open }: { r: Report; open: (c: Cite) => vo
         <div className="card-b">
           <div className="kpis">
             <Kpi label="Invoices disallowed" value={sched?.disallowed_invoices ?? dis.length} />
-            <Kpi label="Disallowed total" value={short(sched?.disallowed_total ?? r.result.disallowed_total)} tone="bad" />
-            <Kpi label="Tax effect" value={short(sched?.tax_effect ?? r.result.tax_effect)} />
-            <Kpi label="s.16 interest (memo)" value={short(sched?.s16_interest_memo ?? r.result.s16_interest_total)} />
+            <Kpi label="Disallowed total" value={short(sched?.disallowed_total ?? r.result.disallowed_total)} tone="bad" glossary="disallowed" />
+            <Kpi label="Tax effect" value={short(sched?.tax_effect ?? r.result.tax_effect)} glossary="tax_effect" />
+            <Kpi label="s.16 interest (memo)" value={short(sched?.s16_interest_memo ?? r.result.s16_interest_total)} glossary="s16_interest" />
           </div>
         </div>
         <div className="table-wrap">
@@ -51,8 +52,36 @@ export default function AuditTab({ r, open }: { r: Report; open: (c: Cite) => vo
       </Card>
 
       {r.filing && (
-        <Card title={`2 · Form MSME-1 · ${r.filing.period.split(" to ").map(day).join(" to ")}`}
-          sub={`Due ${day(r.filing.due_by)}. Amounts owed to micro and small suppliers, unpaid at the half-year end more than 45 days after acceptance. ${r.filing.not_included_held_invoices} held invoices are excluded until resolved.`} bodyClass="">
+        <Card title={<span className="row" style={{ gap: 6 }}>2 · Form MSME-1 {r.filing.version ? `(${r.filing.version})` : ""} · {r.filing.period.split(" to ").map(day).join(" to ")} <HelpTip glossary="msme1_v3" /></span>}
+          sub={`Due ${day(r.filing.due_by)}. Amounts owed to micro and small suppliers unpaid >45 days after acceptance. ${r.filing.not_included_held_invoices} held invoices are excluded until resolved.`}
+          actions={r.filing.filing_required != null ? (
+            <span className={`badge ${r.filing.filing_required ? "b-bad" : "b-ok"}`}>
+              {r.filing.filing_required ? "Filing required" : "Nil / not required"}
+            </span>
+          ) : undefined}
+          bodyClass="">
+          {r.filing.v3_buckets && (
+            <div className="v3-grid">
+              {[
+                ["paid_within_45_days", "Paid within 45d"],
+                ["paid_after_45_days", "Paid after 45d"],
+                ["outstanding_up_to_45_days", "Unpaid ≤ 45d"],
+                ["outstanding_beyond_45_days", "Unpaid > 45d (Reportable)"],
+              ].map(([key, label]) => {
+                const b = r.filing?.v3_buckets?.[key];
+                if (!b) return null;
+                return (
+                  <div key={key} className="v3-cell">
+                    <small>{label}</small>
+                    <b className={key === "outstanding_beyond_45_days" && b.total_amount > 0 ? "neg" : ""}>
+                      {short(b.total_amount)}
+                    </b>
+                    <small>{b.count} invoice{b.count === 1 ? "" : "s"}</small>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <div className="table-wrap">
             <table className="tbl flush">
               <thead><tr><th>Supplier</th><th>PAN</th><th>Invoice</th><th>Due since</th><th className="num">Amount due</th></tr></thead>

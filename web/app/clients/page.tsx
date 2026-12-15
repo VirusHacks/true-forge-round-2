@@ -52,10 +52,10 @@ export default function Clients() {
         <div className="stack">
           {all.length > 0 && (
             <div className="kpis">
-              <Kpi label="Overdue to MSME suppliers" value={short(tot("overdue_amount"))} tone={tot("overdue_amount") ? "bad" : "ok"} hint={`across ${all.length} client${all.length === 1 ? "" : "s"}`} />
-              <Kpi label="Due in the next days" value={short(tot("due_soon_amount"))} tone="hold" />
-              <Kpi label="s.16 interest so far" value={short(tot("interest_accrued"))} hint="owed to suppliers, never deductible" />
-              <Kpi label="Waiting for a document" value={tot("needs_evidence")} tone="brand" hint="invoices" />
+              <Kpi label="Overdue to MSME suppliers" value={short(tot("overdue_amount"))} tone={tot("overdue_amount") ? "bad" : "ok"} hint={`across ${all.length} client${all.length === 1 ? "" : "s"}`} glossary="overdue_client" />
+              <Kpi label="Due in the next days" value={short(tot("due_soon_amount"))} tone="hold" glossary="due_soon_client" />
+              <Kpi label="s.16 interest so far" value={short(tot("interest_accrued"))} hint="owed to suppliers, never deductible" glossary="s16_interest" />
+              <Kpi label="Waiting for a document" value={tot("needs_evidence")} tone="brand" hint="invoices" glossary="held" />
             </div>
           )}
 

@@ -68,4 +68,6 @@ def run_check(ws: Workspace, on: date | None = None) -> dict:
     status["seconds"] = round(time.perf_counter() - t0, 2)
     status["documents"] = len(fp.case.documents)
     ws.save_status(status)
+    from harness.workspace import ops
+    ops.sync_notifications(ws, status, on=on)
     return status

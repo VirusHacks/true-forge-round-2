@@ -9,6 +9,7 @@ import SuppliersTab from "@/components/report/SuppliersTab";
 import Summary from "@/components/report/Summary";
 import TrailTab from "@/components/report/TrailTab";
 import type { TabId } from "@/components/report/types";
+import { GuideButton } from "@/components/Guide";
 import { useViewer } from "@/components/Sources";
 import { Loading, PageHeader, Tabs, useMinDelay } from "@/components/ui";
 import { day, reports } from "@/lib/api";
@@ -73,23 +74,28 @@ export default function ReportPage() {
         sub={<>{fyLabel(r)} · reviewed {day(r.updated_at)} {r.updated_at?.slice(11, 16)} ·{" "}
           {r.stage === "released" ? <span className="badge b-ok">✓ approved</span> : <span className="badge b-hold">⏸ awaiting approval</span>}</>}
         actions={<>
+          <GuideButton tour="report" label="Explain these results" variant="primary" onBeforeStart={() => { if (tab !== "summary") setTab("summary"); }} />
           {runs.length > 1 && (
-            <select className="select" style={{ width: "auto", maxWidth: 300 }} value={r.id} onChange={(e) => pick(e.target.value)} aria-label="Choose a review">
+            <select className="select" style={{ width: "auto", maxWidth: 280 }} value={r.id} onChange={(e) => pick(e.target.value)} aria-label="Choose a review">
               {!runs.some((x) => x.id === r.id) && <option value={r.id}>{r.case_id} · {day(r.updated_at)}</option>}
               {runs.map((x) => <option key={x.id} value={x.id}>{x.case_id} · {day(x.updated_at)} {x.updated_at?.slice(11, 16)}</option>)}
             </select>
           )}
-          <a className="btn" href={reports.exportUrl(r.id)}>⬇ CSV</a>
-          <button className="btn dark" onClick={() => { setTab("audit"); setTimeout(() => window.print(), 400); }}>Print audit pack</button>
+          <span className="row" style={{ gap: 8 }} data-tour="report-export">
+            <a className="btn" href={reports.exportUrl(r.id)}>⬇ CSV</a>
+            <button className="btn dark" onClick={() => { setTab("audit"); setTimeout(() => window.print(), 400); }}>Print audit pack</button>
+          </span>
         </>}
       />
-      <Tabs value={tab} onChange={setTab} tabs={[
-        { id: "summary", label: "Summary" },
-        { id: "suppliers", label: "Suppliers", count: counts.suppliers },
-        { id: "actions", label: "Action list", count: counts.actions || "" },
-        { id: "audit", label: "Audit pack" },
-        { id: "trail", label: "Agent trail", count: counts.trail || "" },
-      ]} />
+      <div data-tour="report-tabs">
+        <Tabs value={tab} onChange={setTab} tabs={[
+          { id: "summary", label: "Summary" },
+          { id: "suppliers", label: "Suppliers", count: counts.suppliers },
+          { id: "actions", label: "Action list", count: counts.actions || "" },
+          { id: "audit", label: "Audit pack" },
+          { id: "trail", label: "Agent trail", count: counts.trail || "" },
+        ]} />
+      </div>
       <div key={`${r.id}-${tab}`} className="fade-in">
         {tab === "summary" && <Summary r={r} go={setTab} open={open} pickSupplier={(id) => { setSel(id); setTab("suppliers"); }} />}
         {tab === "suppliers" && <SuppliersTab r={r} open={open} sel={sel} setSel={setSel} />}

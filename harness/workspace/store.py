@@ -98,7 +98,8 @@ DEFAULTS: dict = {
     "tax_rate": "0.25168",           # 22% + 10% surcharge + 4% cess (s.115BAA); the client can change it
     "bank_rate": "0.0625",
     "intake": {"allowed_senders": []},
-    "alerts": {"recipients": [], "lead_days": 7, "send_hour": 9, "weekly_day": "mon", "paused": False},
+    "alerts": {"recipients": [], "lead_days": 7, "send_hour": 9, "weekly_day": "mon", "paused": False,
+               "webhook_url": ""},
     "tally": {"enabled": False, "url": "http://127.0.0.1:9000", "company": "", "every_hours": 6,
               "receipt_date_from": "voucher_date", "unmarked_suppliers": "unknown"},
 }
@@ -132,6 +133,12 @@ def check_settings(s: dict) -> list[str]:
         errors.append("the alert hour must be 0 to 23")
     if a.get("weekly_day") not in WEEKDAYS:
         errors.append(f"the weekly summary day must be one of {WEEKDAYS}")
+    if a.get("webhook_url"):
+        from harness.workspace.mailer import validate_webhook_url
+        try:
+            validate_webhook_url(str(a["webhook_url"]))
+        except ValueError as e:
+            errors.append(str(e))
     t = s["tally"]
     if t.get("enabled"):
         if not re.match(r"^https?://[^\s/]+(:\d+)?/?$", str(t.get("url", ""))):

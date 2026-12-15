@@ -2,6 +2,8 @@
 
 // Everything the review could not finish on its own, in the order a CA would work through it, each with its deadline.
 import { useState } from "react";
+import { toast } from "sonner";
+import { HelpTip } from "@/components/Guide";
 import { Card, short } from "@/components/ui";
 import { day, inr, type Report } from "@/lib/api";
 import { daysTo, invoiceList, names, released } from "@/lib/derive";
@@ -39,6 +41,7 @@ export default function ActionsTab({ r }: { r: Report }) {
   async function copy(key: string, text: string) {
     await navigator.clipboard.writeText(text);
     setCopied(key);
+    toast.success("Vendor document request email copied — paste it into your email client.");
     setTimeout(() => setCopied(null), 1800);
   }
 
@@ -67,7 +70,7 @@ export default function ActionsTab({ r }: { r: Report }) {
         </ul>
       )}
 
-      <div className="section-title">2 · Release the payment batch</div>
+      <div className="section-title row" style={{ gap: 6 }}>2 · Release the payment batch <HelpTip glossary="findings_hash" /></div>
       <div className={`card action ${pay ? "done" : ""}`}>
         <span className="a-ic" style={{ background: pay ? "var(--ok-soft)" : "var(--brand-soft)" }}>{pay ? "✓" : "₹"}</span>
         <div>
@@ -97,7 +100,7 @@ export default function ActionsTab({ r }: { r: Report }) {
         </Card>
       )}
 
-      <div className="section-title">3 · File returns and the audit schedule</div>
+      <div className="section-title row" style={{ gap: 6 }}>3 · File returns and the audit schedule <HelpTip glossary="msme1_v3" /></div>
       {r.filing ? (
         <div className={`card action ${filed ? "done" : ""}`}>
           <span className="a-ic" style={{ background: filed ? "var(--ok-soft)" : "var(--bad-soft)" }}>{filed ? "✓" : "🧾"}</span>
@@ -118,7 +121,7 @@ export default function ActionsTab({ r }: { r: Report }) {
         <span className="badge b-ok">in the audit pack</span>
       </div>
 
-      <div className="section-title">4 · Interest owed to suppliers (memo)</div>
+      <div className="section-title row" style={{ gap: 6 }}>4 · Interest owed to suppliers (memo) <HelpTip glossary="s16_interest" /></div>
       <Card sub="MSMED s.16: compound interest at three times the RBI bank rate, monthly rests. Payable to the supplier and never deductible (s.23)." bodyClass="">
         {owed.length === 0 ? <p className="empty" style={{ padding: 18 }}>No interest owed.</p> : (
           <div className="table-wrap">

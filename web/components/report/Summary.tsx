@@ -3,6 +3,7 @@
 // The first screen a CA sees: the answer in one sentence, the four numbers that go in the file, and the pictures that
 // explain them (what was decided, who drives it, how late, when, and what reading the documents changed).
 import { BarList, Columns, Donut, Ring, Segmented } from "@/components/charts";
+import { HelpTip } from "@/components/Guide";
 import { Chips } from "@/components/Sources";
 import { Card, Kpi, short, STATUS, StatusBadge } from "@/components/ui";
 import { inr, type Cite, type Report } from "@/lib/api";
@@ -35,7 +36,7 @@ export default function Summary({ r, go, open, pickSupplier }: {
 
   return (
     <div className="stack">
-      <section className="card pad" style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
+      <section className="card pad" data-tour="report-verdict" style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: 300 }}>
           <div style={{ fontSize: "1.3rem", fontWeight: 700, lineHeight: 1.35 }}>
             {r.result.disallowed_total > 0 ? (
@@ -54,18 +55,18 @@ export default function Summary({ r, go, open, pickSupplier }: {
         </div>
       </section>
 
-      <div className="kpis">
+      <div className="kpis" data-tour="report-kpis">
         <Kpi label="Disallowed u/s 37(2)(g)" value={short(r.result.disallowed_total)} tone="bad"
-          hint={`${disInv.length} invoices · ${disSup} suppliers`} info="Added back to income this year; deductible in the year it is paid." />
+          hint={`${disInv.length} invoices · ${disSup} suppliers`} glossary="disallowed" />
         <Kpi label="Tax effect" value={short(r.result.tax_effect)} tone="brand"
-          hint={rate ? `at ${(rate * 100).toFixed(2)}% effective rate` : "this year"} info="Extra tax this year from the disallowance (a timing difference)." />
+          hint={rate ? `at ${(rate * 100).toFixed(2)}% effective rate` : "this year"} glossary="tax_effect" />
         <Kpi label="Interest owed to suppliers" value={short(r.result.s16_interest_total)} tone="hold"
-          hint="MSMED s.16 · never deductible (s.23)" info="Compound interest at 3x the RBI bank rate, monthly rests, from the due date." />
+          hint="MSMED s.16 · never deductible (s.23)" glossary="s16_interest" />
         <Kpi label="Held for a document" value={held} tone={held ? "hold" : "ok"}
-          hint={held ? `${r.ui.card.held.length} request${r.ui.card.held.length === 1 ? "" : "s"} to suppliers` : "nothing pending"} />
+          hint={held ? `${r.ui.card.held.length} request${r.ui.card.held.length === 1 ? "" : "s"} to suppliers` : "nothing pending"} glossary="held" />
       </div>
 
-      <div className="grid2">
+      <div className="grid2" data-tour="report-charts">
         <Card title="Where the invoices stand" sub="Every invoice in the year, by outcome. Hover a slice for its value.">
           <div className="donut-wrap">
             <Donut data={mix.map((m) => ({ key: m.status, label: STATUS[m.status]?.label ?? m.status, value: m.count,
@@ -107,7 +108,8 @@ export default function Summary({ r, go, open, pickSupplier }: {
         </Card>
       </div>
 
-      <Card title="What reading the documents changed" sub="The rules decide from the books first. Then subagents read certificates, POs and emails; these invoices moved.">
+      <div data-tour="report-before-after">
+      <Card title={<span className="row" style={{ gap: 6 }}>What reading the documents changed <HelpTip glossary="before_after" /></span>} sub="Fixed rules decide from the CSV books first. Then AI subagents read PDFs, POs and emails; only proven invoices moved.">
         {ba.list.length === 0 ? (
           <p className="empty">The documents confirmed the first pass: no invoice changed.</p>
         ) : (
@@ -148,6 +150,7 @@ export default function Summary({ r, go, open, pickSupplier }: {
           </div>
         )}
       </Card>
+      </div>
 
       <Card title="Before you sign off" actions={<button className="btn sm" onClick={() => go("actions")}>Open the action list →</button>}>
         <div className="grid3">

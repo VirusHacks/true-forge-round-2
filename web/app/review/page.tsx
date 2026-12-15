@@ -1,8 +1,12 @@
 "use client";
 
-// Year-end review of one whole case: choose or upload it, watch it run at a readable pace, approve, open the results.
+// Year-end review of one whole case: drop a ZIP or pick a sample, see exactly what goes where,
+// choose the Finance-Aware Router, watch it run live, approve, and open the explained results.
+import { FileSpreadsheet, FileText, FolderOpen, Mail, Play, Settings2, UploadCloud } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { GuideButton, HelpTip } from "@/components/Guide";
 import LiveRun from "@/components/LiveRun";
 import SessionDrawer from "@/components/Session";
 import { Card, Kpi, Loading, PageHeader, short, sleep } from "@/components/ui";
@@ -14,6 +18,7 @@ const GROUPS: [string, string, string][] = [
   ["workspaces", "Client year-end snapshots", "Frozen from a client's year-round file"],
   ["uploads", "Uploaded by you", "ZIPs you have uploaded"],
   ["samples", "Worked examples", "Small cases you can check by hand"],
+  ["scanned", "Scanned / Vision OCR cases", "Image-only PDFs transcribed automatically via TrueForge Vision OCR"],
   ["judge", "Judge-style edits", "One change each to a worked example"],
   ["base", "Base case", "A full year for one company"],
   ["hard", "Hard case", "Messy layouts, amendments, objections"],
@@ -21,8 +26,9 @@ const GROUPS: [string, string, string][] = [
 ];
 
 const AGENTS = [
-  ["msme-review", "Standard"],
-  ["msme-review-skills", "With the rulebook skill (sandbox, slower)"],
+  ["msme-review-routed", "Finance Router (Recommended · Tax-At-Risk SA 320 + ±3d Boundary)"],
+  ["msme-review", "Standard (Single fixed model)"],
+  ["msme-review-skills", "With rulebook skill (Sandbox, slower)"],
 ] as const;
 
 type Phase = "boot" | "pick" | "preparing" | "ready" | "running";
@@ -54,7 +60,7 @@ export default function ReviewDesk() {
   const [problems, setProblems] = useState<string[]>([]);
   const [prep, setPrep] = useState<Prep>([]);
   const [error, setError] = useState<string | null>(null);
-  const [agent, setAgent] = useState<string>("msme-review");
+  const [agent, setAgent] = useState<string>("msme-review-routed");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -84,21 +90,22 @@ export default function ReviewDesk() {
       setPrep(labels.map((label, j) => ({ label, state: j < i ? "done" : j === i ? state : "todo" })));
     set(0);
     const step = (i: number) => { cur = i; set(i); };
-    const [res] = await Promise.allSettled([work(step), sleep(500)]);
+    const [res] = await Promise.allSettled([work(step), sleep(450)]);
     if (res.status === "rejected") { set(cur, "failed"); throw res.reason; }
-    for (let i = cur + 1; i <= labels.length; i++) { await sleep(480); set(i); }
+    for (let i = cur + 1; i <= labels.length; i++) { await sleep(360); set(i); }
   };
 
   async function load(c: CaseInfo, force = false) {
     setError(null); setProblems([]); setPhase("preparing");
     try {
       await animate(["Opening the case folder", "Checking every table row", "Building the evidence graph", "Ready to review"], async (step) => {
-        await sleep(450); step(1); await sleep(450);
-        await api.load(c.case, force); step(2); await sleep(500);
+        await sleep(350); step(1); await sleep(350);
+        await api.load(c.case, force); step(2); await sleep(400);
       });
-      await sleep(300);
+      await sleep(220);
       setLoaded(c); setSessionId(null); setLines([]); linesRef.current = []; setFinished(false); setResult(null);
       setPhase("ready");
+      toast.success(`Loaded ${caseLabel(c)} — ready to start review`);
     } catch (e) {
       const msg = (e as Error).message;
       if (msg.startsWith("A review of") && window.confirm(`${msg}\n\nReset it and load ${caseLabel(c)}?`)) return load(c, true);
@@ -114,16 +121,17 @@ export default function ReviewDesk() {
     try {
       await animate([`Uploading ${file.name}`, "Unpacking and finding case.yaml", "Checking every table row", "Building the evidence graph", "Ready to review"], async (step) => {
         const res = await api.upload(file);
-        step(1); await sleep(500);
+        step(1); await sleep(400);
         if (res.fatal.length) throw new Error(`This case can't be read: ${res.fatal[0]}`);
-        step(2); held = res.held; await sleep(500);
+        step(2); held = res.held; await sleep(400);
         const all = await api.cases(); setCases(all);
         added = all.find((c) => c.case === res.case);
         if (!added) throw new Error("The upload was saved but could not be found.");
-        await api.load(added.case, true); step(3); await sleep(400);
+        await api.load(added.case, true); step(3); await sleep(350);
       });
-      await sleep(300);
+      await sleep(220);
       setProblems(held); setLoaded(added!); setSessionId(null); setLines([]); linesRef.current = []; setPhase("ready");
+      toast.success(`Uploaded ${file.name} — ready to review`);
     } catch (e) {
       setError((e as Error).message); setPhase("pick");
     }
@@ -136,6 +144,7 @@ export default function ReviewDesk() {
       const { session_id } = await api.startReview(agent);
       setSessionId(session_id); setLines([]); linesRef.current = []; setFinished(false); setResult(null);
       setPhase("running");
+      toast.info("Review started in TrueForge — watching live progress");
     } catch (e) {
       setError((e as Error).message);
     }
@@ -150,11 +159,12 @@ export default function ReviewDesk() {
         const r = await api.run(linesRef.current.length);
         if (!alive) return;
         setRun(r);
+        if (r.start_error) setError(`Review could not start: ${r.start_error}`);
         if (r.session && !sessionId) setSessionId(r.session);
         if (r.trace_total != null) {
           if ((r.trace_from ?? 0) === linesRef.current.length && r.trace.length) linesRef.current = [...linesRef.current, ...r.trace];
           else if (r.trace_from === 0) linesRef.current = r.trace;
-        } else if (r.trace.length > linesRef.current.length) linesRef.current = r.trace;   // an older harness: last 40 lines
+        } else if (r.trace.length > linesRef.current.length) linesRef.current = r.trace;
         setLines(linesRef.current);
       } catch { /* the next tick retries */ }
     };
@@ -165,6 +175,7 @@ export default function ReviewDesk() {
 
   const onFinished = useCallback(() => {
     setFinished(true);
+    toast.success("Year-end review complete! Open full results to inspect every figure.");
     reports.report().then((r) => { setResult(r); pickReport(r.id); }).catch(() => {});
   }, [pickReport]);
 
@@ -180,39 +191,66 @@ export default function ReviewDesk() {
         eyebrow={<><span>Year-end review</span><span>·</span><span>s.37(2)(g) with MSMED s.15/16</span></>}
         title={phase === "running" || phase === "ready" ? (loaded ? `${loaded.company || caseLabel(loaded)}` : "Review") : "Start a year-end review"}
         sub={phase === "pick" || phase === "preparing"
-          ? "Upload the client's year as one ZIP, or open a prepared case. The agent reads the documents, code computes every rupee, and you approve every action."
+          ? "Upload a client's year-end ZIP, or open a worked example below. AI reads PDFs & emails, code calculates exact tax disallowance, and you approve every action."
           : loaded ? `${caseLabel(loaded)} · ${loaded.vendors} suppliers · ${loaded.invoices.toLocaleString("en-IN")} invoices · ${loaded.documents} documents · ${loaded.emails} emails` : undefined}
-        actions={phase === "running" || phase === "ready" ? (
+        actions={
           <>
+            <GuideButton tour="review" label="Where does everything go?" />
             {phase === "running" && <button className="btn" onClick={() => setDrawer(true)}>TrueForge session</button>}
-            <button className="btn ghost" onClick={() => { setPhase("pick"); setError(null); }}>Choose another case</button>
+            {(phase === "running" || phase === "ready") && (
+              <button className="btn ghost" onClick={() => { setPhase("pick"); setError(null); }}>Choose another case</button>
+            )}
           </>
-        ) : undefined}
+        }
       />
 
       {error && <div className="alert bad" role="alert" style={{ marginBottom: 16 }}><span>⚠</span><span>{error}</span></div>}
 
       {phase === "pick" && (
         <div className="stack">
-          <div className={`dropzone ${drag ? "over" : ""}`} role="button" tabIndex={0}
+          <div className={`dropzone ${drag ? "over" : ""}`} role="button" tabIndex={0} data-tour="review-dropzone"
             onClick={() => fileInput.current?.click()}
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && fileInput.current?.click()}
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
             onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files[0]; if (f) upload(f); }}>
-            <span className="dz-icon">⇪</span>
-            <b>Drop the year&apos;s ZIP here, or click to choose</b>
-            <small>One folder with case.yaml, the ledger / GRN / vendor CSVs, documents/ and correspondence/. Up to 50 MB.</small>
+            <span className="dz-icon"><UploadCloud size={24} aria-hidden="true" /></span>
+            <b>Drop the year&apos;s ZIP here, or click to browse</b>
+            <small>One .zip containing your CSV tables, PDFs/scans, and emails (up to 50 MB). Scanned PDFs are read via Vision OCR.</small>
             <input ref={fileInput} type="file" accept=".zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
           </div>
 
-          <div className="section-title" style={{ margin: "10px 0 0" }}>Or open a prepared case</div>
-          <div className="case-groups">
+          <Card
+            title={<span className="row" style={{ gap: 6 }}>What goes inside your ZIP? <HelpTip glossary="zip_contents" /></span>}
+            sub="Every file lands in the right place automatically — no manual mapping required."
+          >
+            <div className="zip-guide" data-tour="review-zip-guide">
+              <div className="zip-item">
+                <b><Settings2 size={15} style={{ color: "var(--brand)" }} /> case.yaml</b>
+                <small>Company name, GSTIN, financial year dates (Apr–Mar), and corporate tax rate.</small>
+              </div>
+              <div className="zip-item">
+                <b><FileSpreadsheet size={15} style={{ color: "var(--ok)" }} /> 3 CSV tables</b>
+                <small><b>vendor_master.csv</b> (suppliers), <b>ledger.csv</b> (bills &amp; payments), <b>grn.csv</b> (goods receipt dates).</small>
+              </div>
+              <div className="zip-item">
+                <b><FileText size={15} style={{ color: "var(--cap)" }} /> documents/</b>
+                <small>Udyam certificates, signed POs, amendments, and bills — text PDFs or scanned images.</small>
+              </div>
+              <div className="zip-item">
+                <b><Mail size={15} style={{ color: "var(--hold)" }} /> correspondence/</b>
+                <small>Supplier emails (.txt) showing quality objections, removals, or agreed credit terms.</small>
+              </div>
+            </div>
+          </Card>
+
+          <div className="section-title" style={{ margin: "6px 0 0" }}>Or test with a prepared case (1 click)</div>
+          <div className="case-groups" data-tour="review-cases">
             {GROUPS.map(([kind, title, hint]) => {
               const items = cases.filter((c) => c.kind === kind);
               if (!items.length) return null;
               const isOpen = open === kind || items.length <= 3;
               return (
-                <Card key={kind} title={<>{title} <span className="chip" style={{ marginLeft: 6 }}>{items.length}</span></>} sub={hint}
+                <Card key={kind} title={<><FolderOpen size={15} style={{ verticalAlign: "-2px", marginRight: 6, color: "var(--ink-3)" }} />{title} <span className="chip" style={{ marginLeft: 6 }}>{items.length}</span></>} sub={hint}
                   actions={items.length > 3 ? <button className="btn sm ghost" onClick={() => setOpen(isOpen ? null : kind)}>{isOpen ? "Hide" : "Show"}</button> : undefined}>
                   {isOpen && (
                     <div className="case-grid">
@@ -252,7 +290,7 @@ export default function ReviewDesk() {
           <div className="kpis">
             <Kpi label="Suppliers" value={loaded.vendors} tone="brand" />
             <Kpi label="Invoices" value={loaded.invoices.toLocaleString("en-IN")} />
-            <Kpi label="Documents (PDF)" value={loaded.documents} />
+            <Kpi label="Documents (PDF / Scan)" value={loaded.documents} glossary="ocr" />
             <Kpi label="Emails" value={loaded.emails} />
           </div>
           {problems.length > 0 && (
@@ -261,15 +299,18 @@ export default function ReviewDesk() {
           )}
           {loaded.edit && <div className="alert info"><span>✎</span><span>{loaded.edit.replace(/^#.*\n/, "").replace(/\*\*/g, "").trim()}</span></div>}
           <div className="grid-7-5">
-            <Card title="Run the review" sub="Starts a TrueForge session. You can watch it here at a readable pace, or open the session itself on the right.">
+            <Card title="Run the review" sub="Starts a TrueForge session. Watch every step live here, or open the raw TrueForge session on the right.">
               <div className="stack" style={{ gap: 14 }}>
-                <label className="field">Agent
+                <label className="field" data-tour="review-agent-pick">
+                  <span className="row" style={{ gap: 6 }}>AI Routing Mode <HelpTip glossary="router" /></span>
                   <select className="select" value={agent} onChange={(e) => setAgent(e.target.value)}>
                     {AGENTS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
                   </select>
                 </label>
-                <button className="btn primary lg" onClick={start}>▶ Start review of {caseLabel(loaded)}</button>
-                <small className="muted">Typical cost on the default model: a few US cents. Nothing is paid or filed without your approval.</small>
+                <button className="btn primary lg" data-tour="review-start-btn" onClick={start}>
+                  <Play size={16} aria-hidden="true" /> Start review of {caseLabel(loaded)}
+                </button>
+                <small className="muted">Finance Router saves ~55–75% cost on routine suppliers while escalating high Tax-At-Risk (≥ ₹25k) and ±3-day statutory boundary cases automatically. Nothing is paid or filed without your approval.</small>
               </div>
             </Card>
             <Card title="What will happen">
@@ -284,19 +325,19 @@ export default function ReviewDesk() {
       )}
 
       {phase === "running" && (
-        <div className="stack">
+        <div className="stack" data-tour="review-live-run">
           <LiveRun lines={lines} flagged={run?.flagged ?? []} suppliers={loaded?.vendors} serverStage={serverStage}
             onApprove={() => setDrawer(true)} onFinished={onFinished} />
           {finished && (
-            <Card title="Result" sub="Verified, approved and saved. Open the full results for charts, suppliers, actions and the audit pack."
+            <Card title="Result ready!" sub="Verified, approved and saved. Click 'Open full results' for interactive charts, plain-English explanations, and the printable audit pack."
               actions={result ? <Link className="btn primary" href={`/report?run=${encodeURIComponent(result.id)}`}>Open full results →</Link> : <span className="spinner" />}
               className="fade-in">
               {result ? (
                 <div className="kpis">
-                  <Kpi label="Disallowed this year" value={short(result.result.disallowed_total)} tone="bad" hint="s.37(2)(g)" />
-                  <Kpi label="Tax effect" value={short(result.result.tax_effect)} hint="deduction moves to the year paid" />
-                  <Kpi label="Interest owed to suppliers" value={short(result.result.s16_interest_total)} tone="hold" hint="MSMED s.16 · never deductible" />
-                  <Kpi label="Invoices held" value={result.ui.card.kpis["Invoices held"] ?? "0"} hint="waiting for a document" />
+                  <Kpi label="Disallowed this year" value={short(result.result.disallowed_total)} tone="bad" hint="s.37(2)(g)" glossary="disallowed" />
+                  <Kpi label="Tax effect" value={short(result.result.tax_effect)} hint="deduction moves to the year paid" glossary="tax_effect" />
+                  <Kpi label="Interest owed to suppliers" value={short(result.result.s16_interest_total)} tone="hold" hint="MSMED s.16 · never deductible" glossary="s16_interest" />
+                  <Kpi label="Invoices held" value={result.ui.card.kpis["Invoices held"] ?? "0"} hint="waiting for a document" glossary="held" />
                 </div>
               ) : <Loading label="Gathering the results…" />}
             </Card>

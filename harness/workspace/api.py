@@ -15,6 +15,12 @@
   GET   /api/clients/{cid}/outbox/{name}      one email that was sent (or kept), as text and HTML
   POST  /api/clients/{cid}/review             {"tax_year_end": "2027-03-31"}: freeze a copy and load it for the year-end
                                               review (then Start review in the app, as for any case)
+  GET   /api/notifications                    active escalated notifications across visible clients (Neon or local)
+  POST  /api/notifications/{cid}/{nid}        {"action": "ack" | "snooze" | "resolve" | "unread", "days": 2}
+  POST  /api/clients/{cid}/invoices/mark-paid 1-click record a payment into live/ledger.csv and re-check
+  POST  /api/clients/{cid}/invoices/add       add/update one supplier + invoice (+ optional GRN) directly
+  POST  /api/clients/{cid}/invoices/scan      multipart "file": PDF/photo -> TrueForge Vision OCR pre-fill
+  GET   /api/clients/{cid}/monthly            12-month FY calendar (Apr-Mar), Form MSME-1 H1/H2 readiness, suppliers
 
 Workspace work is file and PDF work, so every route runs it off the event loop.
 """
@@ -34,7 +40,7 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
 from harness import auth
-from harness.workspace import check, connectors, intake, mailbox, mailer, notify, store
+from harness.workspace import check, connectors, intake, mailbox, mailer, notify, ops, store
 
 MAX_UPLOAD = 30 * 1024 * 1024
 NAME = re.compile(r"^[A-Za-z0-9._~-]+$")
@@ -64,6 +70,7 @@ def _detail(ws: store.Workspace) -> dict:
                     for e, n in sorted(years.items(), reverse=True)]
     return {"id": ws.id, "settings": s, "intake_address": store.intake_address(ws.id), "review_years": review_years,
             "mailbox": bool(store.intake_address(ws.id)), "smtp": mailer.smtp_configured(),
+            "mail_provider": mailer.mail_provider(),
             "status": ws.status(), "ingests": ingests, "documents": ws.documents(), "outbox": mailer.outbox(ws, 30),
             "reviews": reviews, "today": today.isoformat()}
 
@@ -302,3 +309,101 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         run.session = None
         run.active_case = rel
         return JSONResponse({"case": rel})
+
+    @server.custom_route("/api/notifications", methods=["GET"])
+    async def notifications_list(request: Request):
+        user = auth.user_of(request)
+        include_resolved = request.query_params.get("all") in ("1", "true", "yes")
+
+        def load() -> dict:
+            visible = [w for w in store.all_workspaces() if auth.can_see_client(user, w.id)]
+            return ops.list_notifications(visible, include_resolved=include_resolved)
+
+        return JSONResponse(await asyncio.to_thread(load))
+
+    @server.custom_route("/api/notifications/{cid}/{nid}", methods=["POST"])
+    async def notification_act(request: Request):
+        cid = request.path_params["cid"]
+        nid = request.path_params["nid"]
+        if not await asyncio.to_thread(auth.can_see_client, auth.user_of(request), cid):
+            return _error(KeyError(f"no client {cid!r}"), 404)
+        try:
+            body = await request.json()
+        except ValueError:
+            return _error(ValueError("invalid JSON body"))
+        try:
+            ws = _client(cid)
+            action = str(body.get("action") or "ack")
+            days = int(body.get("days") or 2)
+            rec = await asyncio.to_thread(ops.act_notification, ws, nid, action, days)
+        except KeyError as e:
+            return _error(e, 404)
+        except ValueError as e:
+            return _error(e)
+        return JSONResponse(rec)
+
+    @server.custom_route("/api/clients/{cid}/invoices/mark-paid", methods=["POST"])
+    async def mark_paid(request: Request):
+        try:
+            body = await request.json()
+        except ValueError:
+            return _error(ValueError("invalid JSON body"))
+        try:
+            ws = _client(request.path_params["cid"])
+            out = await asyncio.to_thread(
+                ops.mark_invoice_paid,
+                ws,
+                invoice_no=str(body.get("invoice_no") or ""),
+                vendor_id=str(body.get("vendor_id") or "") or None,
+                paid_date=str(body.get("paid_date") or "") or None,
+                amount=body.get("amount"),
+                reference_utr=str(body.get("reference_utr") or ""),
+            )
+        except KeyError as e:
+            return _error(e, 404)
+        except ValueError as e:
+            return _error(e)
+        return JSONResponse(out)
+
+    @server.custom_route("/api/clients/{cid}/invoices/add", methods=["POST"])
+    async def add_invoice(request: Request):
+        try:
+            body = await request.json()
+        except ValueError:
+            return _error(ValueError("invalid JSON body"))
+        try:
+            ws = _client(request.path_params["cid"])
+            out = await asyncio.to_thread(ops.add_manual_invoice, ws, body)
+        except KeyError as e:
+            return _error(e, 404)
+        except ValueError as e:
+            return _error(e)
+        return JSONResponse(out)
+
+    @server.custom_route("/api/clients/{cid}/invoices/scan", methods=["POST"])
+    async def scan_invoice(request: Request):
+        try:
+            ws = _client(request.path_params["cid"])
+        except KeyError as e:
+            return _error(e, 404)
+        form = await request.form()
+        files = [f for f in form.getlist("file") if hasattr(f, "read")]
+        if not files:
+            return _error(ValueError("upload a PDF or photo in the multipart field 'file'"))
+        f = files[0]
+        data = await f.read()
+        if len(data) > MAX_UPLOAD:
+            return _error(ValueError(f"{f.filename} is larger than {MAX_UPLOAD // 2**20} MB"))
+        try:
+            out = await asyncio.to_thread(ops.scan_invoice_document, ws, f.filename or "invoice.pdf", data)
+        except ValueError as e:
+            return _error(e)
+        return JSONResponse(out)
+
+    @server.custom_route("/api/clients/{cid}/monthly", methods=["GET"])
+    async def monthly(request: Request):
+        try:
+            ws = _client(request.path_params["cid"])
+        except KeyError as e:
+            return _error(e, 404)
+        return JSONResponse(await asyncio.to_thread(ops.monthly_summary, ws))

@@ -1,61 +1,141 @@
 "use client";
 
-// The app frame: a sidebar that separates the two jobs (a year-end review of a whole ZIP, and each client all year),
-// the signed-in firm at the bottom, and the page on the right.
+// The app frame: sidebar separating Year-End Review and All-Year Clients, plus a live Notification Bell
+// backed by Neon Postgres (or local workspace state) so overdue MSME bills and missing docs are never missed.
+import {
+  AlertTriangle,
+  BarChart3,
+  Bell,
+  Building2,
+  Check,
+  Clock,
+  FileCheck2,
+  HelpCircle,
+  Home as HomeIcon,
+  X,
+} from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { initials, short } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { initials } from "@/components/ui";
+import { clients, type NotificationItem, type NotificationsFeed } from "@/lib/clients";
 
-const I = {
-  home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
-  review: "M4 4h10l6 6v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm9 0v6h6M8 14l2.5 2.5L16 11",
-  reports: "M4 20V10m6 10V4m6 16v-7m4 7H2",
-  clients: "M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm13 9v-1a4 4 0 0 0-3-3.8M16 3.2a3.5 3.5 0 0 1 0 6.6",
-  how: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-5v.01M12 13a2 2 0 1 0-2-2",
-};
-
-function Icon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
-
-const NAV: { group: string; items: [string, string, string, (p: string) => boolean][] }[] = [
-  { group: "", items: [["/", "Home", I.home, (p) => p === "/"]] },
-  { group: "Year-end review", items: [
-    ["/review", "New review", I.review, (p) => p.startsWith("/review")],
-    ["/reports", "Results", I.reports, (p) => p.startsWith("/report")],
-  ] },
-  { group: "All year", items: [["/clients", "Clients", I.clients, (p) => p.startsWith("/clients")]] },
-  { group: "", items: [["/how", "How it works", I.how, (p) => p.startsWith("/how")]] },
+const NAV: { group: string; items: { href: string; label: string; Icon: typeof HomeIcon; match: (p: string) => boolean }[] }[] = [
+  { group: "", items: [{ href: "/", label: "Home", Icon: HomeIcon, match: (p) => p === "/" }] },
+  {
+    group: "Year-end review",
+    items: [
+      { href: "/review", label: "New review", Icon: FileCheck2, match: (p) => p.startsWith("/review") },
+      { href: "/reports", label: "Results", Icon: BarChart3, match: (p) => p.startsWith("/report") },
+    ],
+  },
+  {
+    group: "All year",
+    items: [{ href: "/clients", label: "Clients", Icon: Building2, match: (p) => p.startsWith("/clients") }],
+  },
+  {
+    group: "",
+    items: [{ href: "/how", label: "How it works", Icon: HelpCircle, match: (p) => p.startsWith("/how") }],
+  },
 ];
+
+const KIND_BADGE: Record<NotificationItem["kind"], { label: string; cls: string }> = {
+  overdue: { label: "Overdue", cls: "b-bad" },
+  due_soon_3: { label: "Due ≤ 3d", cls: "b-hold" },
+  due_soon_10: { label: "Upcoming", cls: "b-brand" },
+  missing_doc: { label: "Missing doc", cls: "b-cap" },
+  review_email: { label: "Read email", cls: "b-brand" },
+  stale_books: { label: "Monthly sync", cls: "b-out" },
+  msme1_window: { label: "Form MSME-1", cls: "b-hold" },
+};
 
 const BARE = ["/login", "/signup"];
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname() ?? "/";
+  const router = useRouter();
   const { user, enabled, logout } = useAuth();
-  if (BARE.some((b) => path.startsWith(b))) return <>{children}</>;
+  const [feed, setFeed] = useState<NotificationsFeed | null>(null);
+  const [bellOpen, setBellOpen] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const isBare = BARE.some((b) => path.startsWith(b));
+
+  const loadFeed = useCallback(() => {
+    if (isBare || (enabled && !user)) return;
+    clients.notifications().then(setFeed).catch(() => {});
+  }, [isBare, enabled, user]);
+
+  useEffect(() => {
+    loadFeed();
+    const id = setInterval(loadFeed, 30_000);
+    const onRefresh = () => loadFeed();
+    window.addEventListener("cd:notifications-refresh", onRefresh);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("cd:notifications-refresh", onRefresh);
+    };
+  }, [loadFeed]);
+
+  useEffect(() => {
+    if (!bellOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setBellOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [bellOpen]);
+
+  async function act(item: NotificationItem, action: "ack" | "snooze") {
+    setBusyId(item.id);
+    try {
+      await clients.actNotification(item.client_id, item.id, action, 2);
+      toast.success(action === "snooze" ? "Snoozed for 2 days" : "Marked as acknowledged");
+      loadFeed();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  if (isBare) return <>{children}</>;
+
+  const unread = feed?.unread ?? 0;
+  const critical = feed?.critical ?? 0;
+  const items = feed?.items ?? [];
+
   return (
     <div className="shell">
-      <aside className="side" aria-label="Main">
+      <aside className="side" aria-label="Main" data-tour="sidebar-nav">
         <Link href="/" className="brand">
           <span className="brand-mark">CD</span>
           <span><b>MSME Close Desk</b><small>s.37(2)(g) · MSMED s.15/16</small></span>
         </Link>
+
+        <button
+          type="button"
+          className="side-bell"
+          data-tour="notif-bell"
+          onClick={() => { setBellOpen(true); loadFeed(); }}
+          aria-label={`Alerts (${unread} unread)`}
+        >
+          <Bell size={17} strokeWidth={2} aria-hidden="true" />
+          <span>Alerts</span>
+          <span className={`bell-count ${critical > 0 || unread > 0 ? "hot" : ""}`}>{unread}</span>
+        </button>
+
         {NAV.map((g, gi) => (
           <nav key={gi} aria-label={g.group || undefined}>
             {g.group && <div className="side-group">{g.group}</div>}
-            {g.items.map(([href, label, icon, match]) => (
+            {g.items.map(({ href, label, Icon, match }) => (
               <Link key={href} href={href} className="side-link" aria-current={match(path) ? "page" : undefined}>
-                <Icon d={icon} />{label}
+                <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
+                {label}
               </Link>
             ))}
           </nav>
         ))}
+
         <div className="side-foot">
           {user ? (
             <div className="who">
@@ -71,7 +151,100 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </aside>
+
       <div className="main">{children}</div>
+
+      {bellOpen && (
+        <div
+          className="overlay"
+          style={{ background: "rgba(15, 29, 44, 0.35)", zIndex: 70 }}
+          onClick={() => setBellOpen(false)}
+        />
+      )}
+      <aside
+        className={`drawer ${bellOpen ? "open" : ""}`}
+        style={{ zIndex: 75, width: "min(460px, 96vw)" }}
+        aria-label="Automated alerts"
+        aria-hidden={!bellOpen}
+      >
+        <header>
+          <div>
+            <b>Automated Alerts {unread > 0 ? `(${unread} unread)` : ""}</b>
+            <small>
+              Auto-escalated from live client checks · {feed?.storage === "neon" ? "Synced to Neon Postgres" : "Local workspace store"}
+            </small>
+          </div>
+          <button type="button" className="btn sm" onClick={() => setBellOpen(false)} aria-label="Close alerts">
+            <X size={15} /> Close
+          </button>
+        </header>
+        {items.length === 0 ? (
+          <div className="empty-state" style={{ margin: "auto" }}>
+            <Check size={28} style={{ color: "var(--ok)", marginBottom: 8 }} />
+            <h3>All clear across every client</h3>
+            <p>No overdue bills, upcoming deadlines, or missing certificates right now.</p>
+          </div>
+        ) : (
+          <ul className="notif-list">
+            {items.map((n) => {
+              const b = KIND_BADGE[n.kind] ?? { label: n.kind, cls: "b-out" };
+              return (
+                <li
+                  key={n.id}
+                  className={`notif-item sev-${n.severity} ${n.status !== "unread" ? "is-acked" : ""}`}
+                >
+                  <div className="notif-head">
+                    <span className="row" style={{ gap: 6 }}>
+                      <span className={`badge ${b.cls}`}>
+                        {n.severity === "critical" && <AlertTriangle size={11} aria-hidden="true" />}
+                        {b.label}
+                      </span>
+                      <span>{n.client_name}</span>
+                    </span>
+                    {n.amount > 0 && <b className="num">{short(n.amount)}</b>}
+                  </div>
+                  <b>{n.title}</b>
+                  <p>{n.body}</p>
+                  <div className="notif-actions">
+                    <button
+                      type="button"
+                      className="btn sm primary"
+                      onClick={() => {
+                        setBellOpen(false);
+                        router.push(`/clients/view?id=${encodeURIComponent(n.client_id)}`);
+                      }}
+                    >
+                      Open client →
+                    </button>
+                    {n.status === "unread" && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn sm"
+                          disabled={busyId === n.id}
+                          onClick={() => act(n, "snooze")}
+                        >
+                          <Clock size={12} aria-hidden="true" /> Snooze 2d
+                        </button>
+                        <button
+                          type="button"
+                          className="btn sm ghost"
+                          disabled={busyId === n.id}
+                          onClick={() => act(n, "ack")}
+                        >
+                          <Check size={12} aria-hidden="true" /> Got it
+                        </button>
+                      </>
+                    )}
+                    {n.status === "snoozed" && <span className="chip">Snoozed</span>}
+                    {n.status === "acked" && <span className="chip">Acknowledged</span>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </aside>
     </div>
   );
 }

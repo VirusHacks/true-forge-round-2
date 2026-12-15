@@ -3,10 +3,11 @@
 // Transparency: what ran where, which model made each call and what it cost, what the harness refused, and a replay
 // of the whole review at a readable pace.
 import { useMemo, useState } from "react";
+import { HelpTip } from "@/components/Guide";
 import LiveRun from "@/components/LiveRun";
 import { BarList } from "@/components/charts";
 import { sessionUrl } from "@/components/Session";
-import { Card } from "@/components/ui";
+import { Card, short } from "@/components/ui";
 import type { Report } from "@/lib/api";
 import { narrate, withFirstPass } from "@/lib/narrate";
 import { suppliers } from "@/lib/derive";
@@ -65,7 +66,7 @@ export default function TrailTab({ r }: { r: Report }) {
       </Card>
 
       <div className="grid2">
-        <Card title="Model calls" sub={calls ? `${calls} calls through TrueForge to the TrueFoundry gateway · ${usd(total)} in all` : "No routed model calls were recorded for this review."} bodyClass="">
+        <Card title={<span className="row" style={{ gap: 6 }}>Model calls &amp; Finance Router <HelpTip glossary="router" /></span>} sub={calls ? `${calls} calls through TrueForge · ${usd(total)} total` : "No routed model calls were recorded for this review."} bodyClass="">
           {calls > 0 && (
             <div className="table-wrap">
               <table className="tbl flush">
@@ -79,9 +80,30 @@ export default function TrailTab({ r }: { r: Report }) {
               </table>
             </div>
           )}
-          <div className="card-b">
-            <b style={{ fontSize: "0.86rem" }}>Steps up the model ladder</b>{" "}
-            <span className="muted" style={{ fontSize: "0.84rem" }}>{moved.length ? `${moved.length} call${moved.length > 1 ? "s" : ""} moved to a stronger model:` : "none — every call stayed on the calibrated model."}</span>
+          {(r.routing ?? []).some((d) => d.risk_class || d.materiality) && (
+            <div className="card-b" style={{ borderTop: "1px solid var(--line)" }}>
+              <b style={{ fontSize: "0.86rem" }}>Finance-Aware Routing Decisions</b>
+              <div className="table-wrap" style={{ marginTop: 8 }}>
+                <table className="tbl">
+                  <thead><tr><th>Scope</th><th>Risk class</th><th>SA 320</th><th className="num">At risk</th><th>Model</th></tr></thead>
+                  <tbody>
+                    {(r.routing ?? []).slice(0, 10).map((d, idx) => (
+                      <tr key={idx}>
+                        <td><b>{d.thread === "main" ? "Main" : d.entity || d.thread}</b></td>
+                        <td><span className={`badge ${d.risk_class === "high_tax_at_risk" || d.risk_class === "boundary_case" ? "b-hold" : "b-brand"}`}>{(d.risk_class ?? `tier ${d.tier}`).replace(/_/g, " ")}</span></td>
+                        <td>{d.materiality ?? "—"}</td>
+                        <td className="num">{d.exposure_amount ? short(d.exposure_amount) : "—"}</td>
+                        <td className="mono">{d.model.split("/").pop()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+          <div className="card-b" style={{ borderTop: "1px solid var(--line)" }}>
+            <b style={{ fontSize: "0.86rem" }}>Escalations up the model ladder</b>{" "}
+            <span className="muted" style={{ fontSize: "0.84rem" }}>{moved.length ? `${moved.length} call${moved.length > 1 ? "s" : ""} escalated to a stronger model:` : "none — every call succeeded on its calibrated tier."}</span>
             {moved.slice(0, 6).map((d, i) => (
               <div key={i} style={{ fontSize: "0.8rem", marginTop: 6 }}>
                 <span className="chip">{d.thread === "main" ? "main" : d.entity}</span> → <b>{d.model}</b> <span className="muted">{[...d.attempts, ...d.reasons].join("; ")}</span>

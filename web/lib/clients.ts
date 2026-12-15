@@ -60,12 +60,13 @@ export type Ingest = {
 };
 
 export type Sent = { name: string; at: string; kind: "alert" | "weekly"; to: string; subject: string; sent: boolean;
-  note: string; items?: number; skipped?: string };
+  note: string; provider?: string; webhook_sent?: boolean; webhook_note?: string; items?: number; skipped?: string };
 
 export type Settings = {
   id: string; name: string; gstin: string; created: string; tax_rate: string; bank_rate: string;
   intake: { allowed_senders: string[] };
-  alerts: { recipients: string[]; lead_days: number; send_hour: number; weekly_day: string; paused: boolean };
+  alerts: { recipients: string[]; lead_days: number; send_hour: number; weekly_day: string; paused: boolean;
+    webhook_url?: string };
   tally: { enabled: boolean; url: string; company: string; every_hours: number; receipt_date_from: string;
     unmarked_suppliers: string; last_sync?: string; last_attempt?: string; last_error?: string };
 };
@@ -76,6 +77,7 @@ export type Client = {
   intake_address: string | null;
   mailbox: boolean;
   smtp: boolean;
+  mail_provider?: "resend" | "smtp" | null;
   status: Status | null;
   ingests: Ingest[];
   documents: { path: string; kind: "pdf" | "email"; ingest: string | null; original: string; bytes: number }[];
@@ -83,6 +85,85 @@ export type Client = {
   reviews: string[];
   review_years: { end: string; label: string; invoices: number }[];
   today: string;
+};
+
+export type NotificationItem = {
+  id: string;
+  client_id: string;
+  client_name: string;
+  rule_key: string;
+  kind: "overdue" | "due_soon_3" | "due_soon_10" | "missing_doc" | "review_email" | "stale_books" | "msme1_window";
+  severity: "critical" | "warning" | "info";
+  invoice_no: string;
+  vendor_id: string;
+  vendor_name: string;
+  title: string;
+  body: string;
+  amount: number;
+  interest_daily: number;
+  due_date: string;
+  status: "unread" | "acked" | "snoozed" | "resolved";
+  snooze_until: string | null;
+  meta: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type NotificationsFeed = {
+  unread: number;
+  critical: number;
+  total: number;
+  storage: "neon" | "local";
+  items: NotificationItem[];
+};
+
+export type MonthBucket = {
+  month: string;
+  label: string;
+  year: number;
+  half: "H1" | "H2";
+  invoices: number;
+  billed: number;
+  unpaid: number;
+  overdue_count: number;
+  overdue_amount: number;
+  due_soon_count: number;
+  held_count: number;
+  status: "overdue" | "due_soon" | "held" | "clear" | "empty";
+  is_current: boolean;
+  is_future: boolean;
+};
+
+export type HalfSummary = {
+  half: "H1" | "H2";
+  period: string;
+  due_date: string;
+  days_to_due: number;
+  invoices: number;
+  overdue_count: number;
+  overdue_amount: number;
+  held_count: number;
+  state: "action_needed" | "verify_docs" | "no_bills_yet" | "clear";
+};
+
+export type MonthlySummary = {
+  tax_year: { start: string; end: string; label: string };
+  as_of: string;
+  months: MonthBucket[];
+  msme1: { h1: HalfSummary; h2: HalfSummary };
+  vendors: { vendor_id: string; vendor_name: string; gstin: string; udyam_number: string; msme_flag: string; msme_category: string }[];
+};
+
+export type ScanResult = {
+  filename: string;
+  ocr_used: boolean;
+  ocr_meta: { engine?: string; agent?: string; model?: string; session_id?: string; cached?: boolean; cost_usd?: number } | null;
+  extracted: {
+    vendor_id: string; vendor_name: string; gstin: string; udyam_number: string; msme_flag: string;
+    invoice_no: string; invoice_date: string; received_on: string; amount: number | ""; po_no: string; expense_type: string;
+  };
+  raw_text: string;
+  warnings: string[];
 };
 
 export type ClientSummary = {
@@ -123,4 +204,18 @@ export const clients = {
   mail: (id: string, name: string) =>
     fetch(`${base(id)}/outbox/${encodeURIComponent(name)}`).then((r) => json<{ subject: string; to: string; date: string; text: string; html: string }>(r)),
   docUrl: (id: string, path: string) => `${base(id)}/doc?path=${encodeURIComponent(path)}`,
+  monthly: (id: string) => fetch(`${base(id)}/monthly`, { cache: "no-store" }).then((r) => json<MonthlySummary>(r)),
+  markPaid: (id: string, body: { invoice_no: string; vendor_id?: string; paid_date?: string; amount?: number; reference_utr?: string }) =>
+    post(`${base(id)}/invoices/mark-paid`, body).then((r) => json<{ entry_id: string; invoice_no: string; amount: number; status: Status }>(r)),
+  addInvoice: (id: string, body: Record<string, unknown>) =>
+    post(`${base(id)}/invoices/add`, body).then((r) => json<{ entry_id: string; vendor_id: string; invoice_no: string; status: Status }>(r)),
+  scanInvoice: (id: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return fetch(`${base(id)}/invoices/scan`, { method: "POST", body: form }).then((r) => json<ScanResult>(r));
+  },
+  notifications: (all = false) =>
+    fetch(`/api/notifications${all ? "?all=1" : ""}`, { cache: "no-store" }).then((r) => json<NotificationsFeed>(r)),
+  actNotification: (cid: string, nid: string, action: "ack" | "snooze" | "resolve" | "unread", days = 2) =>
+    post(`/api/notifications/${encodeURIComponent(cid)}/${encodeURIComponent(nid)}`, { action, days }).then((r) => json<NotificationItem>(r)),
 };
