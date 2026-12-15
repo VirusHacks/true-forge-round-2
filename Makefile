@@ -1,4 +1,4 @@
-.PHONY: setup test lint samples base case score mcp register run trueforge web up demo-check bench-smoke bench-regression bench-release bench-models report testset configure rehearse router calibrate watch demo-client fake-tally
+.PHONY: setup test lint samples base case score mcp register run trueforge web web-prod up demo-check bench-smoke bench-regression bench-release bench-models report testset configure rehearse router calibrate watch demo-client fake-tally
 
 setup:   ## install dependencies (Python into .venv, the web app's node_modules)
 	uv sync --all-extras && cd web && npm install --silent
@@ -20,8 +20,9 @@ base:    ## build the base case (about 50 vendors) and its answer sheet
 case:    ## judges: apply an overlay to the base case, e.g. make case OVERLAY=my.yaml OUT=cases/mine
 	$(GEN) overlay $(OVERLAY) $(OUT)
 
-score:   ## score an agent result, e.g. make score RESULT=runs/x/result.json CARD=cases/samples/G2/card.yaml CASE=cases/samples/G2/case
-	uv run python -m domains.msme_43bh.score $(RESULT) $(CARD) $(CASE)
+score:   ## the test set offline: replay every saved live run through the rules and score it (no model calls, about 12 s)
+	## or one result: make score RESULT=runs/x/result.json CARD=cases/samples/G2/card.yaml CASE=cases/samples/G2/case
+	$(if $(RESULT),uv run python -m domains.msme_43bh.score $(RESULT) $(CARD) $(CASE),uv run python -m harness.eval.score_offline)
 
 mcp:      ## start the harness MCP server on :8765 (reads MCP_TOKEN from .env)
 	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m harness.mcp.server --port 8765
@@ -51,8 +52,11 @@ demo-client: ## a demo client dated around today, its Tally export and three ema
 fake-tally: ## a stand-in TallyPrime on :9000 serving the demo client's books (Export requests only)
 	uv run python -m harness.workspace.fake_tally --dir examples/client-demo/tally --port 9000
 
-web:      ## start MSME Close Desk on :3000
-	cd web && npm install && npm run dev
+web:      ## start MSME Close Desk on :3000 (development server; installs packages only the first time)
+	cd web && ([ -d node_modules ] || npm install) && npm run dev
+
+web-prod: ## the demo build of MSME Close Desk on :3000: faster pages, no reinstall, no dev overlay
+	cd web && ([ -d node_modules ] || npm install) && npm run build && npm run start
 
 up:       ## everything in docker, then configure TrueForge
 	docker compose up -d --build && docker compose run --rm setup

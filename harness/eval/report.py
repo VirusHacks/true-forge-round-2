@@ -31,6 +31,7 @@ def _rescore(r: dict, scorer) -> None:  # noqa: ANN001 - the domain's scorer mod
     result = Path(r.get("run_dir") or "") / "result.json"
     card = ROOT / "cases" / r["case_name"] / "card.yaml"
     if not (r.get("run_dir") and result.exists() and card.exists()):
+        r["_stored_score"] = True       # the run folder is not on this machine: the score recorded at run time is used
         return
     s = scorer.score_result(json.loads(result.read_text()), card, ROOT / "cases" / r["case_name"] / "case")
     r.update(accuracy=s.accuracy, totals_correct=s.totals_correct, passed=s.passed, invoices=s.total_entities,
@@ -52,6 +53,10 @@ def load(paths: list[str], domain: str = "domains/msme_43bh/domain.yaml") -> lis
                 _rescore(r, scorer)
                 r["_file"] = p
                 rows.append(r)
+    stored = sum(1 for r in rows if r.get("_stored_score"))
+    if stored:
+        print(f"note: {stored} of {len(rows)} runs use the score recorded when they ran (their run folders are not on "
+              "this machine); `make score` replays the saved facts of the final release offline")
     return rows
 
 

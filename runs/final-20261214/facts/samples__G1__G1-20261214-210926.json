@@ -1,0 +1,180 @@
+{
+ "case": "samples/G1",
+ "model": "truefoundry/deepseek-v4-1-flash",
+ "agent": "msme-review",
+ "run": "G1-20261214-210926",
+ "live_accuracy": 1.0,
+ "facts": {
+  "V01": {
+   "vendor_id": "V01",
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-26-0010001",
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_V01.pdf",
+      "page": 1,
+      "quote": "UDYAM REGISTRATION NUMBER: UDYAM-MH-26-0010001"
+     },
+     {
+      "doc_id": "documents/UDYAM_V01.pdf",
+      "page": 1,
+      "quote": "TYPE OF ENTERPRISE: Micro"
+     },
+     {
+      "doc_id": "documents/UDYAM_V01.pdf",
+      "page": 1,
+      "quote": "DATE OF UDYAM REGISTRATION: 10/04/2021"
+     },
+     {
+      "doc_id": "documents/UDYAM_V01.pdf",
+      "page": 1,
+      "quote": "NIC 2008 CODE(S): 25910"
+     }
+    ],
+    "category": "Micro",
+    "registered_on": "2021-04-10",
+    "nic_codes": [
+     "25910"
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "P-101",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_P-101.pdf",
+       "page": 1,
+       "quote": "Payment terms: 30 days from the date of acceptance of goods or services."
+      },
+      {
+       "doc_id": "documents/PO_P-101.pdf",
+       "page": 1,
+       "quote": "Purchase Order No.: P-101"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "quarantine": null,
+   "source": "deterministic"
+  },
+  "V02": {
+   "vendor_id": "V02",
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-18-0020002",
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_V02.pdf",
+      "page": 1,
+      "quote": "Udyam Registration No.: UDYAM-MH-18-0020002"
+     },
+     {
+      "doc_id": "documents/UDYAM_V02.pdf",
+      "page": 1,
+      "quote": "Enterprise Type (Classification): Small"
+     },
+     {
+      "doc_id": "documents/UDYAM_V02.pdf",
+      "page": 1,
+      "quote": "Date of Registration: 1 Aug 2023"
+     },
+     {
+      "doc_id": "documents/UDYAM_V02.pdf",
+      "page": 1,
+      "quote": "National Industry Classification (NIC 2008) Code(s): 62011"
+     }
+    ],
+    "category": "Small",
+    "registered_on": "2023-08-01",
+    "nic_codes": [
+     "62011"
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "P-201",
+     "credit_days": 60,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_P-201.pdf",
+       "page": 1,
+       "quote": "Terms of payment: 60 days from the date of acceptance of goods or services."
+      },
+      {
+       "doc_id": "documents/PO_P-201.pdf",
+       "page": 1,
+       "quote": "Purchase Order No.: P-201"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "quarantine": null,
+   "source": "deterministic"
+  },
+  "V03": {
+   "vendor_id": "V03",
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-26-0030003",
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_V03.pdf",
+      "page": 1,
+      "quote": "Registration Number: UDYAM-MH-26-0030003"
+     },
+     {
+      "doc_id": "documents/UDYAM_V03.pdf",
+      "page": 1,
+      "quote": "Category: Medium"
+     },
+     {
+      "doc_id": "documents/UDYAM_V03.pdf",
+      "page": 1,
+      "quote": "Registered On: 15-01-2020"
+     },
+     {
+      "doc_id": "documents/UDYAM_V03.pdf",
+      "page": 1,
+      "quote": "NIC Codes (2008): 25910"
+     }
+    ],
+    "category": "Medium",
+    "registered_on": "2020-01-15",
+    "nic_codes": [
+     "25910"
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "P-301",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_P-301.pdf",
+       "page": 1,
+       "quote": "PAYMENT TERMS: 30 days from the date of acceptance of goods or services."
+      },
+      {
+       "doc_id": "documents/PO_P-301.pdf",
+       "page": 1,
+       "quote": "Purchase Order No.: P-301"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "quarantine": null,
+   "source": "deterministic"
+  }
+ }
+}

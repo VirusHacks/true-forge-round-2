@@ -21,6 +21,11 @@ Full tables: [RUNS.md](RUNS.md), top section.
 
 ### Reproducing These Tables Locally
 
+`make score` needs no model and no credits. It replays the facts the agent recorded in 61 saved live runs (the
+final release plus the post-audit checks, `runs/final-20261214/facts/`) through the rules, checks every citation
+against the documents, and scores each against the case's expected answer: **61 / 61 exact, 0 unsafe, 19 cases,
+about 12 s.** The live commands below need TrueForge and credits.
+
 ```bash
 # Final round (15 Dec 2026)
 uv run python -m harness.eval.report runs/final-20261214/judged.jsonl runs/final-20261214/models.jsonl
@@ -115,7 +120,7 @@ See [ROUTING.md](ROUTING.md) for the routing policy, calibration rules, and esca
 
 ---
 
-## 5. Deterministic & Adversarial Test Suites (722 Tests, $0 Spend)
+## 5. Deterministic & Adversarial Test Suites (725 Tests, $0 Spend)
 
 | Suite | Coverage |
 |---|---|

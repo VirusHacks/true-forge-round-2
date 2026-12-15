@@ -7,7 +7,7 @@
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![TrueForge 0.189.0](https://img.shields.io/badge/TrueForge-0.189.0-6366F1)](https://github.com/truefoundry/trueforge)
-[![Tests: 722 passing locally](https://img.shields.io/badge/Tests-722%20passing%20locally-16A34A)](#verification-and-ci)
+[![Tests: 725 passing locally](https://img.shields.io/badge/Tests-725%20passing%20locally-16A34A)](#verification-and-ci)
 [![Final release: 54/54 exact](https://img.shields.io/badge/Final%20release-54%2F54%20exact%20%7C%200%20unsafe-0EA5E9)](docs/RUNS.md)
 [![Synthetic Data Only](https://img.shields.io/badge/Data-100%25%20Synthetic-F59E0B)](SECURITY.md)
 
@@ -177,7 +177,7 @@ case/
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) defines 4 jobs. **GitHub Actions has not run them on this repository:** the account's Actions billing blocks every job before it starts. So each check below is run locally before every merge (`make lint && make test`), and `python -m agent.demo_check` is the go / no-go before a demo:
 1. **`lint`**: `uv run ruff check --output-format=github .` + secret-tracking guard.
-2. **`test`**: **722 Python tests** (`uv run pytest -q`, about 30 s) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), reworded-injection probes from an independent audit (`test_reworded_injection.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), custom router (`test_router.py`), and Markdown link integrity (`test_docs_links.py`).
+2. **`test`**: **725 Python tests** (`uv run pytest -q`, about 30 s) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), reworded-injection probes from an independent audit (`test_reworded_injection.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), custom router (`test_router.py`), and Markdown link integrity (`test_docs_links.py`).
 3. **`web`**: Next.js production build and TypeScript check (`cd web && npm ci && npm run build`).
 4. **`docker`**: Builds `deploy/harness.Dockerfile`, boots the container, verifies `/api/health`, `/api/cases`, and asserts `/mcp` rejects unauthenticated calls with `HTTP 401`.
 
@@ -185,7 +185,8 @@ case/
 
 ```bash
 make lint                       # ruff check
-make test                       # 722 deterministic/security/scale/generality tests (0 spend)
+make test                       # 725 deterministic/security/scale/generality tests (0 spend)
+make score                      # the test set offline: replays the facts recorded in 61 live runs (19 cases) through the rules, ~12 s, 0 spend
 make testset                    # live agent run on 15 cases (G1–G3 + judge/J01–J12) with exact scoring
 make rehearse SEED=1            # generates random rubric-valid normal + hard inputs, runs live, scores
 ```

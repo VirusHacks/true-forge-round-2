@@ -49,6 +49,9 @@ def main() -> None:
     for action in ("release_payment_batch", "file_return"):
         gated = any(action in (s.get("require_approval_for_tools") or []) for s in servers)
         check(gated, f"{action} needs a person's approval", "make register")
+    asks = ((manifest.get("config") or {}).get("ask_user_questions") or {}).get("enabled")
+    check(agent and not asks, "the agent holds instead of asking questions (a judged run allows only approvals)",
+          "make register (this registration predates the change)")
     model = (manifest.get("model") or {}).get("name", "?")
     check(model != "?", f"model: {model}", "make register MODEL=truefoundry/deepseek-v4-1-flash")
 
