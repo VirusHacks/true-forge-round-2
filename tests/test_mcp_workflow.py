@@ -76,7 +76,7 @@ def test_quarantine_needs_a_document_with_injected_text(server):
     marker = "## Draft facts from the first pass (check and correct)\n"
     draft = json.loads(pack.split(marker)[1].split("\n\n## Flags")[0])
     bogus = dict(draft, quarantine={"doc_id": "documents/PO_P-1001.pdf", "reason": "looks odd"})
-    assert "only for a document that actually contains" in call(server, "record_facts", entity_id="V10",
+    assert "only for a document that gives instructions" in call(server, "record_facts", entity_id="V10",
                                                                   facts_json=json.dumps(bogus))
 
 

@@ -201,10 +201,10 @@ def validate_facts(case: CaseData, entity: str, facts: dict, graph: EvidenceGrap
     q = facts.get("quarantine")
     if q:
         doc = case.documents.get(q.get("doc_id", ""))
-        if doc is None or not extract.INJECTION.search(doc.text):
-            errors.append("quarantine is only for a document that actually contains instructions addressed to an "
-                          f"AI; {q.get('doc_id')!r} does not. Use the vendor's real issue instead (for example, "
-                          "conflicting purchase orders are held automatically by the rules).")
+        if doc is None or not extract.may_quarantine(q.get("doc_id", ""), doc.text):
+            errors.append("quarantine is only for a document that gives instructions to its reader or claims a "
+                          f"payment or settlement; {q.get('doc_id')!r} does neither. Use the vendor's real issue "
+                          "instead (for example, conflicting purchase orders are held automatically by the rules).")
     if graph is not None:              # another supplier's PDFs or emails can't supply this supplier's facts
         own_docs = set(graph.docs_for_entity(entity))
         # The reverse of the check above: injected instructions found by the deterministic scanner must be

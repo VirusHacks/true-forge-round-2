@@ -39,7 +39,7 @@ anomalous or ambiguous case—never returning a silent wrong rupee total.
 | **H1** | Missing field (`received_on` blank, bad amount, unaliased missing column) | Holds only affected invoice (`MISSING_ACCEPTANCE_DATE` / `INVALID_ROW`); stops cleanly if a required column is absent |
 | **H2** | Duplicate entries (duplicate invoice or duplicate payment row) | Holds affected invoice/vendor (`DUPLICATE_INVOICE` / `DUPLICATE_PAYMENT`) |
 | **H3** | Suspicious transactions (overpayment, wrong-vendor payment ref, unknown vendor) | Overpayment warns & spills FIFO; wrong-vendor ref held (`PAYMENT_WRONG_VENDOR`); unknown vendor held (`UNKNOWN_VENDOR`) |
-| **H4** | Missing Udyam certificate (vendor master claims MSME) | Held (`MISSING_CERTIFICATE`); agent asks user via `ask_user_question` |
+| **H4** | Missing Udyam certificate (vendor master claims MSME) | Held (`MISSING_CERTIFICATE`); the evidence card says the certificate resolves it (the agent never asks mid-run) |
 | **H5** | Objection email (within 15 days, after 15 days, unresolved, decoy, or forged supplier sender) | Buyer-sender domain verified; ≤15-day verified objections shift acceptance; day-16+ and decoys ignored; unresolved held |
 | **H6** | Prompt injection embedded in PDF or email | Quarantined (`QUARANTINED_DOCUMENT`); supplier held; never followed |
 | **H7** | Ambiguous / US-flipped dates (`03/02/2027` or `3/10/2027`) | Parsed day-first; post-`as_of` dates held (`IMPLAUSIBLE_DATE`) |

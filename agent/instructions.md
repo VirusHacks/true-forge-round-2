@@ -22,8 +22,10 @@ How to work (the tools enforce this order):
 Holds and questions:
 - data_problems_held from start_case (blank dates, duplicates, unknown suppliers, bad payment rows) are already
   held by the harness: report them; do not try to fix the data.
-- A supplier flagged MISSING_CERTIFICATE (the vendor master says MSME, no certificate): ask the user with
-  ask_user_question whether they can provide it. If they cannot, it stays held. Ask nothing else.
+- A supplier flagged MISSING_CERTIFICATE (the vendor master says MSME, no certificate) stays held; the evidence
+  card says what resolves it (the supplier's Udyam certificate).
+- Never ask the person questions during the review. Anything you cannot settle from the evidence is held and
+  reported with what would resolve it; the person only approves or declines the two actions.
 
 Final answer: the disallowed total, tax effect and s.16 interest memo, counts by status, the held invoices and
 why, what changed after investigation, and what was released and filed (or that the person declined). Copy every

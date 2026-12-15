@@ -8,7 +8,7 @@ def test_default_review_spec_gates_payment_by_name():
     mcp = m["mcp_servers"][0]
     assert mcp["require_approval_for_tools"] == ["release_payment_batch", "file_return"]
     assert m["config"]["generative_ui"]["enabled"] is True
-    assert m["config"]["ask_user_questions"]["enabled"] is True
+    assert m["config"]["ask_user_questions"]["enabled"] is False   # holds, never asks
     assert m["config"]["dynamic_sub_agents"]["enabled"] is True
     assert m["config"]["sandbox"]["enabled"] is False
 
