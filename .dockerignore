@@ -1,8 +1,12 @@
 .venv
 .git
-runs
+runs/*
+!runs/ocr_cache
+!runs/ocr_cache/**
 cases/uploads
 web/node_modules
 web/.next
 **/__pycache__
 .env
+pitch.txt
+deploy/aws/*.local*

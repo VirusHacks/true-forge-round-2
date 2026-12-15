@@ -34,3 +34,4 @@ until S=$(aws ssm get-command-invocation --region "$REGION" --command-id "$CMD" 
 aws ssm get-command-invocation --region "$REGION" --command-id "$CMD" --instance-id "$IID" \
   --query StandardOutputContent --output text | tail -30
 echo "result: $S"
+[ "$S" = "Success" ]
