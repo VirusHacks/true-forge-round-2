@@ -216,6 +216,8 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
 
     facts_type = getattr(run.plugin, "FactsModel", None)
 
+    CLOSED = "Refused: this review is closed (the action was released). Load the case again for a new review."
+
     def need(stage: str) -> str | None:
         order = ["new", "started", "computed", "verified", "released"]
         if order.index(run.stage) < order.index(stage):
@@ -359,7 +361,7 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             if entity_id not in run.drafts:
                 return f"Unknown {entity}: {entity_id!r}."
             if run.stage == "released":
-                return "Refused: this review is closed (the action was released). Load the case again for a new review."
+                return CLOSED
             if facts is None:
                 if not facts_json:
                     return "Rejected: pass the facts as `facts` (an object in the fact schema)."
@@ -410,6 +412,8 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         with run.lock:
             if err := need("started"):
                 return err
+            if run.stage == "released":   # recomputing would drop the stage and reopen the review
+                return CLOSED
             summary, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
             pending = [e for e in run.flagged() if e not in run.recorded]
             run.stage = "computed"
@@ -428,6 +432,8 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         with run.lock:
             if err := need("computed"):
                 return err
+            if run.stage == "released":   # recomputing would drop the stage and reopen the review
+                return CLOSED
             problems = [f"{e}: flagged but no facts recorded" for e in run.flagged() if e not in run.recorded]
             _, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
             records = plugin_records(run.plugin, result)

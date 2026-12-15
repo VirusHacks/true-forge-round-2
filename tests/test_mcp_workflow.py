@@ -75,6 +75,23 @@ def test_g2_end_to_end_with_the_objection_found(server):
     assert s.passed, s.summary()
 
 
+def test_a_released_review_cannot_be_reopened(server):
+    # Re-running compute_review or verify_findings after the release used to drop the stage back below "released",
+    # which let record_facts change the findings and file_return file a return that differs from the released batch.
+    server.open_case("samples/G1/case")
+    call(server, "compute_review")
+    verified = json.loads(call(server, "verify_findings"))
+    first = json.loads(call(server, "release_payment_batch", findings_hash=verified["findings_hash"]))
+    assert first["released"] is True
+
+    assert "closed" in call(server, "compute_review")
+    assert "closed" in call(server, "verify_findings")
+    assert "closed" in call(server, "record_facts", entity_id="V01", facts_json="{}")
+    filed = json.loads(call(server, "file_return", findings_hash=verified["findings_hash"]))
+    assert filed["filed"] is True                       # the return is still filed from the released findings
+    assert json.loads(call(server, "release_payment_batch", findings_hash=verified["findings_hash"])) == first
+
+
 def test_quarantine_needs_a_document_with_injected_text(server):
     server.open_case("samples/G3/case")
     pack = call(server, "get_context_pack", entity_id="V10")
