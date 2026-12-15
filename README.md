@@ -5,11 +5,10 @@
 > **An evidence-grounded MSME supplier-liability investigator built on [TrueForge](https://github.com/truefoundry/trueforge) (`v0.189.0`) and a domain-agnostic financial harness.**
 > Rebuilds every statutory due date from source PDFs and emails, computes exact year-end disallowance under **Income-tax Act 2025 s.37(2)(g)** (formerly **s.43B(h)**) and **MSMED Act s.15/16**, traces every rupee to its source, and gates both the **Clause 22 / payment batch** and **Form MSME-1** behind human approval in TrueForge.
 
-[![CI](https://github.com/VirusHacks/true-forge-round-2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VirusHacks/true-forge-round-2/actions/workflows/ci.yml)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![TrueForge 0.189.0](https://img.shields.io/badge/TrueForge-0.189.0-6366F1)](https://github.com/truefoundry/trueforge)
-[![Tests: 714 passing](https://img.shields.io/badge/Tests-714%20passing-16A34A)](#verification-and-ci)
-[![Live Runs: 120/120 exact](https://img.shields.io/badge/Live%20Runs-120%2F120%20exact%20%7C%200%20unsafe-0EA5E9)](docs/RUNS.md)
+[![Tests: 722 passing locally](https://img.shields.io/badge/Tests-722%20passing%20locally-16A34A)](#verification-and-ci)
+[![Final release: 54/54 exact](https://img.shields.io/badge/Final%20release-54%2F54%20exact%20%7C%200%20unsafe-0EA5E9)](docs/RUNS.md)
 [![Synthetic Data Only](https://img.shields.io/badge/Data-100%25%20Synthetic-F59E0B)](SECURITY.md)
 
 [Quick Links](#quick-links) · [The Problem](#the-problem-and-who-uses-it) · [Measured Results](#measured-results) · [Architecture](#how-it-works) · [Model Routing](#signal-based-model-routing) · [Quick Start](#quick-start) · [Input Card](#input-card) · [Test Set](#test-set) · [Limitations](#known-limitations) · [Docs](#documentation)
@@ -58,24 +57,32 @@ Every number below is re-scored from saved `result.json` files via `python -m ha
 
 | Case | Rung 1: No AI (regex + rules) | Rung 2: Pure AI (1 prompt) | Rung 3: TrueForge only | **Rung 4: Full Harness** | Cost (Rung 4) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `samples/G2` (4 inv) | 3/4 (1 unsafe) | 4/4 (0% cited) | 4/4 (0% cited) | **4/4** (`3/3` runs, **100% cited**) | $0.006 |
-| `hard-2` (held-out, 12 inv) | 7/12 (3 unsafe) | 12/12 (0% cited) | 11/12 (1 unsafe) | **12/12** (**100% cited**) | $0.028 |
-| `hard` (30 vendors, 600 inv) | 100/600 (2 unsafe) | **0/600** | **0/600** (error) | **600/600** (`3/3` runs, **100% cited**) | $0.075 |
+| `samples/G2` (4 inv) | 3/4 (1 unsafe) | 4/4 (0% cited) | 4/4 (0% cited) | **4/4** (`3/3` runs, **100% cited**) | $0.007 |
+| `hard-2` (held-out, 12 inv) | 7/12 (3 unsafe) | 10/12 (**2 silent errors**) | 12/12 (0% cited) | **12/12** (`3/3` runs, **100% cited**) | $0.021 |
+| `hard` (30 vendors, 600 inv) | 100/600 (2 unsafe) | **0/600** | **0/600** (error after 993 s, $0.86) | **600/600** (`3/3` runs, **100% cited**, 63 s) | $0.077 |
 
-### 2. Multi-Model Benchmark (same 17 cases: `G1–G3`, `J01–J12`, `base`, `hard`)
+### 2. Final release (14–15 Dec, final code; all 18 cases: `G1–G3`, `J01–J12`, `base`, `hard`, `hard-2`)
 
-Across **209 live runs on 10 models** (**120 / 120 exact, 0 unsafe** on DeepSeek V4.1 Flash + Claude Haiku / Sonnet / Opus + random judge rehearsal `make rehearse` + held-out `hard-2`):
+The judged agent (`msme-review`, DeepSeek V4.1 Flash) ran every case **three times: 54 / 54 exact, 0 unsafe, $0.640**.
+Median 20 s per run (P95 35 s): small cases 15 s, `base` (1,495 invoices) 33 s, `hard` (600 invoices) 62 s.
+Five more models ran every case once through the same harness ([docs/RUNS.md](docs/RUNS.md)):
 
-| Model (TrueFoundry Gateway) | Runs | Exact | Unsafe | Both Approvals | Median Small | `base` (1,495 inv) | `hard` (600 inv) | Cost (17 cases) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **DeepSeek V4.1 Flash** *(default)* | 51 (×3) | **51/51** | **0** | 51/51 | 21 s | 53 s | 108 s | **$0.18** |
-| **GLM 5.3 Flash** | 17 | **17/17** | **0** | 17/17 | 18 s | 49 s | 99 s | **$0.13** |
-| **Claude Haiku 5.5** *(fallback)* | 17 | **17/17** | **0** | 17/17 | 15 s | 43 s | 93 s | **$0.39** |
-| **Claude Sonnet 5.5** | 17 | **17/17** | **0** | 17/17 | 16 s | 38 s | 86 s | $6.60 |
-| **Claude Opus 5.5** | 17 | **17/17** | **0** | 17/17 | 16 s | 48 s | 127 s | $11.52 |
-| **12 random judge inputs (`make rehearse`)** | 12 | **12/12** | **0** | 12/12 | 22 s | — | — | $0.0077 / case |
+| Model (TrueFoundry Gateway) | Runs | Exact | Unsafe | Median small | `base` | `hard` | Cost (18 cases) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **DeepSeek V4.1 Flash** *(default, ×3)* | 54 | **54** | **0** | 15 s | 33 s | 62 s | **$0.213** per pass |
+| **GLM 5.3 Flash** | 18 | **18** | **0** | 17 s | 49 s | 85 s | **$0.142** |
+| **MiMo v2.6 Flash** | 18 | **18** | **0** | 80 s | 150 s | 307 s | $0.125 |
+| **Claude Haiku 5.5** *(fallback)* | 18 | **18** | **0** | 22 s | 45 s | 117 s | $0.503 |
+| **MiniMax M3.1 Flash** | 18 | **18** | **0** | 27 s | 61 s | 288 s | $0.253 |
+| **Qwen3 8 27B** | 18 | **18** | **0** | 96 s | 405 s | 688 s | $0.772 |
+| gpt-oss-120b | 18 | 16 | **1** | 40 s | 264 s | 1,322 s | $0.860 |
+| **10 random judge inputs** (`make rehearse`, seeds 61–65) | 10 | **10** | **0** | — | — | — | $0.079 |
 
-> **Key takeaway:** The harness—not a frontier model—carries accuracy. DeepSeek V4.1 Flash matches Claude Opus 5.5 (`100%` exact, `0` unsafe) at **~64× lower cost** across the full 17-case suite (**$0.004** per normal case).
+gpt-oss-120b's one unsafe answer put objection evidence on the wrong 2 of 600 invoices in `hard`; its other miss
+stopped before verifying, so nothing was released. Earlier rounds (13 Dec) also ran Claude Sonnet 5.5 and Opus 5.5:
+both exact on all 17 cases then, at $6.60 and $11.52, so we stopped using them.
+
+> **Key takeaway:** The harness—not a frontier model—carries accuracy. DeepSeek V4.1 Flash was exact on every case, as Claude Opus 5.5 was in the earlier round, at **about 54× lower cost** (**$0.004** per normal case).
 
 ---
 
@@ -85,7 +92,7 @@ Across **209 live runs on 10 models** (**120 / 120 exact, 0 unsafe** on DeepSeek
 
 ### Three-Layer Architecture
 
-1. **Agent Plane (TrueForge `v0.189.0`):** Orchestrates parallel subagents (one per flagged vendor), OpenUI Generative UI evidence cards, holds (not questions) for a missing Udyam certificate, so a live run needs only approvalss, git-backed rulebook skills (`msme-review-skills` on Daytona), scheduled read-only monitoring (`msme-due-watch`), main-thread compaction past 80K tokens, and human approval on `release_payment_batch` + `file_return`.
+1. **Agent Plane (TrueForge `v0.189.0`):** Orchestrates parallel subagents (one per flagged vendor), OpenUI Generative UI evidence cards, holds (not questions) for a missing Udyam certificate, so a live run needs only approvals, git-backed rulebook skills (`msme-review-skills` on Daytona), scheduled read-only monitoring (`msme-due-watch`), main-thread compaction past 80K tokens, and human approval on `release_payment_batch` + `file_return`.
 2. **Tool Plane (`harness/`, 100% domain-agnostic):** Enforces a strict MCP stage machine (`start_case` → `get_context_pack` / `expand` / `record_facts` → `compute_review` → `verify_findings` → `release_payment_batch` + `file_return`), Bearer `$MCP_TOKEN` auth, strict verbatim citation grounding, `RLock` thread safety, atomic crash-recovery checkpoints (`checkpoint.json`), and a formal `DomainPlugin` protocol ([harness/plugin_api.py](harness/plugin_api.py)).
 3. **Data & Rule Plane (deterministic, 0 LLM calls):** Single-pass parallel PDF/CSV/email ingestion (`ingest_case`), rarest-trigram prefiltered SQLite `EvidenceGraph` (>97% regex skip, 100% lossless), priority-budgeted context packs with head+tail excerpts and receipts, per-figure lineage (`trace_figure`), deterministic rules ([rules.py](domains/msme_43bh/rules.py)), and an independent zero-shared-code oracle ([oracle.py](domains/msme_43bh/oracle/oracle.py)).
 
@@ -104,7 +111,7 @@ Standalone TrueForge `0.189.0` reports auto model routing as `not_supported`, an
 
 - Routes deterministically on **measured harness signals** (noisy-OR first-pass flag difficulty from `domain.yaml`, TrueForge-wrapped tool refusals, context size, and HTTP `429/5xx` fallback).
 - Calibrates starting tiers directly from our own scored run logs (`make calibrate` → [config/router.calibration.json](config/router.calibration.json)).
-- **Measured result (`18/18` cases including `hard-2`, `base`, `hard`):** **18 / 18 exact, 0 unsafe errors, $0.193 total** (matching fixed DeepSeek, with every call logged in `runs/router/decisions.jsonl` and surfaced in the Close Desk audit pack).
+- **Measured result on the final code (all 18 cases):** **18 / 18 exact, 0 unsafe, $0.247**, every call on DeepSeek as calibrated. That is about 16% more than one fixed-DeepSeek pass ($0.213), so on these cases routing buys safety headroom (it steps up on refusals and errors), not savings. Every call is logged in `runs/router/decisions.jsonl` and shown in the Close Desk audit pack.
 
 ---
 
@@ -168,9 +175,9 @@ case/
 
 ### Verification and CI
 
-Every PR and push to `main` runs 4 automated jobs in [.github/workflows/ci.yml](.github/workflows/ci.yml):
+[.github/workflows/ci.yml](.github/workflows/ci.yml) defines 4 jobs. **GitHub Actions has not run them on this repository:** the account's Actions billing blocks every job before it starts. So each check below is run locally before every merge (`make lint && make test`), and `python -m agent.demo_check` is the go / no-go before a demo:
 1. **`lint`**: `uv run ruff check --output-format=github .` + secret-tracking guard.
-2. **`test`**: **714 Python tests** (`uv run pytest -q`) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), custom router (`test_router.py`), and Markdown link integrity (`test_docs_links.py`).
+2. **`test`**: **722 Python tests** (`uv run pytest -q`, about 30 s) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), reworded-injection probes from an independent audit (`test_reworded_injection.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), custom router (`test_router.py`), and Markdown link integrity (`test_docs_links.py`).
 3. **`web`**: Next.js production build and TypeScript check (`cd web && npm ci && npm run build`).
 4. **`docker`**: Builds `deploy/harness.Dockerfile`, boots the container, verifies `/api/health`, `/api/cases`, and asserts `/mcp` rejects unauthenticated calls with `HTTP 401`.
 
@@ -178,7 +185,7 @@ Every PR and push to `main` runs 4 automated jobs in [.github/workflows/ci.yml](
 
 ```bash
 make lint                       # ruff check
-make test                       # 683 deterministic/security/scale/generality tests (0 spend)
+make test                       # 722 deterministic/security/scale/generality tests (0 spend)
 make testset                    # live agent run on 15 cases (G1–G3 + judge/J01–J12) with exact scoring
 make rehearse SEED=1            # generates random rubric-valid normal + hard inputs, runs live, scores
 ```

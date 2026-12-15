@@ -9,11 +9,12 @@ const VIEWS: [string, string, string][] = [
 ];
 
 const MODELS: [string, string, string, string][] = [
-  ["DeepSeek V4.1 Flash (default)", "51 of 51", "108 s", "$0.18"],
-  ["GLM 5.3 Flash", "17 of 17", "99 s", "$0.13"],
-  ["Claude Haiku 5.5 (fallback)", "17 of 17", "93 s", "$0.39"],
-  ["Claude Sonnet 5.5", "17 of 17", "86 s", "$6.60"],
-  ["Claude Opus 5.5", "17 of 17", "127 s", "$11.52"],
+  ["DeepSeek V4.1 Flash (default, ×3)", "54 of 54", "62 s", "$0.21"],
+  ["GLM 5.3 Flash", "18 of 18", "85 s", "$0.14"],
+  ["MiMo v2.6 Flash", "18 of 18", "307 s", "$0.13"],
+  ["Claude Haiku 5.5 (fallback)", "18 of 18", "117 s", "$0.50"],
+  ["MiniMax M3.1 Flash", "18 of 18", "288 s", "$0.25"],
+  ["Qwen3 8 27B", "18 of 18", "688 s", "$0.77"],
 ];
 
 export default function How() {
@@ -41,19 +42,20 @@ export default function How() {
         <div>
           <h2>Controls you can rely on</h2>
           <ul className="controls">
-            <li><b>No silent errors.</b> 120 of 120 live reviews exact on DeepSeek and the Claude models; anything the
-              evidence cannot settle is held, with what would resolve it.</li>
+            <li><b>No silent errors.</b> 54 of 54 live reviews exact on the final release (DeepSeek, all 18 cases three
+              times); anything the evidence cannot settle is held, with what would resolve it.</li>
             <li><b>Every figure traceable</b> to a page or a row, from the answer sheet and the audit pack.</li>
-            <li><b>Prompt injection contained.</b> Instructions to an AI found in a document quarantine it; the supplier is held.</li>
+            <li><b>Prompt injection contained.</b> A document that gives instructions or claims a payment the ledger does not
+              show is quarantined, however it is worded; the supplier is held.</li>
             <li><b>Approvals in TrueForge</b> for the payment batch and the MSME-1 filing, tied to the checked findings.</li>
             <li><b>Your data stays local.</b> The harness and TrueForge run on your machine; only model calls leave it, through
               your TrueFoundry gateway.</li>
           </ul>
         </div>
         <div>
-          <h2>Models measured <small>the same 17 cases</small></h2>
+          <h2>Models measured <small>the same 18 cases, final code</small></h2>
           <table className="grid compact">
-            <thead><tr><th>Model</th><th>Exact</th><th className="num">600 invoices</th><th className="num">Cost of 17</th></tr></thead>
+            <thead><tr><th>Model</th><th>Exact</th><th className="num">600 invoices</th><th className="num">Cost of 18</th></tr></thead>
             <tbody>{MODELS.map(([m, e, t, c]) => <tr key={m}><td>{m}</td><td>{e}</td><td className="num">{t}</td><td className="num fig">{c}</td></tr>)}</tbody>
           </table>
           <p className="note">Any model in your TrueForge works; switching is one command. Figures from docs/RUNS.md.</p>

@@ -9,7 +9,10 @@
 - The judged agent was **54 of 54 exact** (DeepSeek ×3 on all 18 cases), with 0 silent errors.
 - Five other models through the harness were **18 of 18 each**: GLM, MiMo, Haiku, MiniMax and Qwen.
 - gpt-oss-120b was 16 of 18: one silent error on hard (2 of 600 invoices), and one run that stopped before verifying.
-- Our router was 18 of 18 at about the fixed-DeepSeek cost; the gateway router was 3 of 3, but cost $0.82 for 3 cases.
+- Our router was 18 of 18 for $0.247, about 16% more than one fixed-DeepSeek pass ($0.213, a third of the judged
+  batch); the gateway router was 3 of 3, but cost $0.82 for 3 cases.
+- After the round, an independent audit's reworded injection (no words addressed to an AI) was closed and checked
+  live: `cases/redteam/R1` exact on 2 of 2 runs (see §5 and `tests/test_reworded_injection.py`).
 - The judge simulator was 10 of 10.
 - On the 600-invoice hard case, one prompt and TrueForge alone both get **0 of 600**; the harness gets **600 of 600**
   in 63 s for $0.08.
@@ -51,7 +54,10 @@ delivers **600 / 600 exact** with 100% citation grounding and dual human approva
 
 ---
 
-## 2. Multi-Model Benchmark (10 Models Across the Same 17 Cases)
+## 2. Multi-Model Benchmark, 13 Dec (v10; 10 models, 17 cases)
+
+This is the earlier round, kept as history. The final release on the final code is in the top section and in
+[RUNS.md](RUNS.md).
 
 Suites: 3 golden samples (`G1–G3`) + 12 rubric-edit cases (`J01–J12`) + `base` (1,495 invoices) + `hard` (600 invoices).
 
@@ -101,13 +107,15 @@ after the guard scored **3 / 3 exact** (`runs/guards-v10.jsonl`).*
 | Fixed `DeepSeek V4.1 Flash` (`msme-review`) | 18 | 18 / 18 | 0 | 100% | $0.195 |
 | Gateway wording-based router (full instructions) | 2 | 2 / 2 | 0 | 0 / 24 calls | $0.61 (18–50×) |
 | Gateway wording-based router (one-line wording) | 3 | 3 / 3 | 0 | 36 / 64 calls | $0.85 |
-| **Our calibrated router (`msme-review-graph-routed`)** | **18** | **18 / 18** | **0** | **334 / 334 calls** | **$0.193** |
+| Our calibrated router (`msme-review-graph-routed`), 13 Dec | 18 | 18 / 18 | 0 | 334 / 334 calls | $0.193 |
+| Fixed DeepSeek on the final code, one pass (a third of 54 runs) | 18 | 18 / 18 | 0 | 100% | $0.213 |
+| **Our calibrated router on the final code (15 Dec)** | **18** | **18 / 18** | **0** | **all on DeepSeek** | **$0.247** |
 
 See [ROUTING.md](ROUTING.md) for the routing policy, calibration rules, and escalation tests.
 
 ---
 
-## 5. Deterministic & Adversarial Test Suites (683 Tests, $0 Spend)
+## 5. Deterministic & Adversarial Test Suites (722 Tests, $0 Spend)
 
 | Suite | Coverage |
 |---|---|

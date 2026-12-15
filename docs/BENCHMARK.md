@@ -36,7 +36,7 @@
 
 | Tier | When to Run | Command | Scope | Pass Gate |
 |---|---|---|---|---|
-| **0. No-model CI** | Every commit / PR | `make lint && make test` | 683 unit, oracle, mutation, red-team, generality, scale & router tests ($0) | 100% green |
+| **0. No-model CI** | Every commit / PR | `make lint && make test` | 722 unit, oracle, mutation, red-team, generality, scale & router tests ($0) | 100% green |
 | **1. Smoke** | After instruction or tool edits | `make bench-smoke` | `G2`, `J05`, `J10` × 1 (~$0.02) | 3/3 exact, 0 unsafe |
 | **2. Regression** | Before merging major changes | `make bench-regression` | All 17 core cases × 1 (~$0.18) | 17/17 exact, 0 unsafe, approvals 17/17 |
 | **3. Release** | Release verification | `make bench-release` | All 17 core cases × 3 (~$0.55 on DeepSeek) | `pass^3` on all cases, 0 unsafe |

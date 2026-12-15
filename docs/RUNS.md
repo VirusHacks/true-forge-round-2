@@ -43,8 +43,8 @@ What the misses were:
 - **One prompt on hard-2.** Two silent errors this time; last round it was exact, but uncited.
 
 On routing:
-- Our router sent every call to DeepSeek, as calibrated (0 steps up). It was exact on all 18 at about the
-  fixed-DeepSeek cost ($0.247 against $0.198, the median per case of the judged runs).
+- Our router sent every call to DeepSeek, as calibrated (0 steps up). It was exact on all 18 for $0.247, about 16%
+  more than one fixed-DeepSeek pass ($0.213, a third of the judged batch's $0.640).
 - The gateway router was exact but cost $0.82 for 3 cases.
 
 **Spend:** $25.79 recorded before the round and $31.17 after it, so the round cost $5.38 (per TrueForge's turn

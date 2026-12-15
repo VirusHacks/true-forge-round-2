@@ -20,7 +20,7 @@
 3. **Keep `harness/` 100% domain-agnostic.** Zero MSME strings, tax laws, or `msme_43bh` imports inside `harness/`. Domain specifics belong in `domains/msme_43bh/` and `domain.yaml`.
 4. **Keep `domains/msme_43bh/rules.py` and `domains/msme_43bh/oracle/oracle.py` strictly independent.** Zero shared helper functions or imports between them. Every rule change must be implemented independently in both and verified by `tests/test_oracle_agreement.py` and `tests/test_mutation.py`.
 5. **Never produce a silent wrong figure, negative total, or uncaught crash.** Every data problem or evidence conflict becomes a named hold with a resolution action.
-6. **Follow [CONTRIBUTING.md](CONTRIBUTING.md):** branch from `main` or active feature branch (`feat/harness-architecture-v5`, stacked on `feat/prod-hardening-v4`), atomic Conventional Commits (`feat(...)`, `fix(...)`, `perf(...)`, `docs(...)`, `test(...)`), and pass `uv run ruff check .` + `uv run pytest -q` (currently **673 tests**) before every commit.
+6. **Follow [CONTRIBUTING.md](CONTRIBUTING.md):** branch from `main`, atomic Conventional Commits (`feat(...)`, `fix(...)`, `perf(...)`, `docs(...)`, `test(...)`), and pass `uv run ruff check .` + `uv run pytest -q` (currently **722 tests**) before every commit.
 
 ---
 
@@ -111,7 +111,7 @@ uv run python -m harness.eval.spend    # inspect gateway token/USD spend across 
 Done (13 Dec): v6 upgrades (evidence rules in every pack, typed `record_facts`, `isError`, lineage graph and
 `trace_figure`), Form MSME-1 as a second approval-gated action (`file_return`), judge simulator (`make rehearse`),
 compaction on the main thread, paused watch schedule, Docker tested end to end, brief and slides built from the runs
-(`docs/submission/build.py`), [JUDGES.md](docs/JUDGES.md) and [DEMO.md](docs/DEMO.md). Live: 116 of 116 runs exact on four models (13 Dec, later: 209 runs on ten models, 207 exact; docs/RUNS.md)
+(`docs/submission/build.py`), [JUDGES.md](docs/JUDGES.md) and [DEMO.md](docs/DEMO.md). Live, final release (14–15 Dec): the judged agent 54 of 54 exact, 0 unsafe; 189 runs on seven models, 187 exact (docs/RUNS.md)
 (v6: four models on every case; v7: 12 random judge inputs). Auto model routing is `not_supported` on standalone TrueForge.
 
 Open:

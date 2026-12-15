@@ -102,7 +102,12 @@ case and run folder it belongs to.
 | Fixed DeepSeek V4.1 Flash (`msme-review`), the same 18 cases | 18 | 18 | 0 | all | $0.195 |
 | TrueFoundry gateway router, our instructions | 2 | 2 | 0 | 0 of 24 | $0.61 |
 | TrueFoundry gateway router, one-line wording | 3 | 3 | 0 | 36 of 64 | $0.85 |
-| **Our router** (`msme-review-graph-routed`) | **18** | **18** | **0** | **334 of 334** | **$0.193** |
+| Our router (`msme-review-graph-routed`), 13 Dec | 18 | 18 | 0 | 334 of 334 | $0.193 |
+| Fixed DeepSeek on the final code, one pass (a third of the 54 judged runs) | 18 | 18 | 0 | all | $0.213 |
+| **Our router on the final code, 15 Dec** | **18** | **18** | **0** | **all** | **$0.247** |
+
+On the final code the router cost about 16% more than fixed DeepSeek. Calibration keeps every call on DeepSeek, so on
+these cases it buys headroom (a step up on refusals, 429s and 5xx), not savings.
 
 The 18 cases are the full test set: three samples, J01–J12, hard-2, the base case and the 600-invoice hard case.
 
