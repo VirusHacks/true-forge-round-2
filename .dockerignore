@@ -5,6 +5,7 @@ runs/*
 !runs/ocr_cache/**
 cases/uploads
 web/node_modules
+scripts/demo/node_modules
 web/.next
 **/__pycache__
 .env

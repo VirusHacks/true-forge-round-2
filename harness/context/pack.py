@@ -151,6 +151,7 @@ def build_pack(graph: EvidenceGraph, domain: dict, entity: str) -> dict:
     bm = BM25({d: case.documents[d].text for d in mails}) if mails else None
     query = [t for k in cs["keywords"] for t in tokens(k)]
     window_label = cs.get("window_label", "inside the review window")
+    all_anchors = [dt for dt in anchor.values() if dt]
     scored = []
     for d in mails:
         doc = case.documents[d]
@@ -158,10 +159,17 @@ def build_pack(graph: EvidenceGraph, domain: dict, entity: str) -> dict:
         sent = _iso(doc.headers.get("Date"))
         in_window = any(sent and anchor.get(m) and anchor[m] <= sent <= anchor[m] + timedelta(days=cs["window_days"])
                         for m in mentioned)
+        near_any_delivery = (
+            not in_window and bool(sent)
+            and any(dt <= sent <= dt + timedelta(days=cs["window_days"]) for dt in all_anchors)
+        )
         kw = bm.score(d, query) if bm else 0.0
         reasons = ([f"mentions {', '.join(sorted(mentioned))}"] if mentioned else []) + \
-                  ([window_label] if in_window else []) + ([f"keywords {kw:.1f}"] if kw else [])
-        scored.append((3.0 * bool(mentioned) + 2.0 * in_window + kw, d, reasons))
+                  ([window_label] if in_window else
+                   ["near delivery date (no invoice ID)"] if near_any_delivery else []) + \
+                  ([f"keywords {kw:.1f}"] if kw else [])
+        score_val = 3.0 * bool(mentioned) + (2.0 if in_window else 1.5 if near_any_delivery else 0.0) + kw
+        scored.append((score_val, d, reasons))
     scored.sort(key=lambda x: (-x[0], x[1]))
 
     # 5. Structured budget allocation: preserve Master + Gaps, cap oversized Records/Docs before Comms.
@@ -206,14 +214,15 @@ def build_pack(graph: EvidenceGraph, domain: dict, entity: str) -> dict:
         body = doc.text.strip()
         block = f"### {head}  (why: {'; '.join(reasons)})\n{body}"
         remaining_for_mail = budget - used - 20
-        if s > 0 and remaining_for_mail > 240 and (rank < cs["top_k"] or len(block) < remaining_for_mail):
+        fits_spare = len(block) <= remaining_for_mail
+        if remaining_for_mail > 240 and ((s > 0 and (rank < cs["top_k"] or fits_spare)) or fits_spare):
             if len(block) > remaining_for_mail:
                 block, _ = _excerpt(block, remaining_for_mail, f"excerpted; call expand({d!r})")
                 if d not in truncated_docs:
                     truncated_docs.append(d)
             used += len(block) + 2
             comms_lines.append(block)
-            receipt["included"].append({"doc_id": d, "why": "; ".join(reasons)})
+            receipt["included"].append({"doc_id": d, "why": "; ".join(reasons) or "fits within pack budget"})
         else:
             stub = f"- stub {head}"
             if used + len(stub) + 2 < budget:

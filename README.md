@@ -7,11 +7,11 @@
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![TrueForge 0.189.0](https://img.shields.io/badge/TrueForge-0.189.0-6366F1)](https://github.com/truefoundry/trueforge)
-[![Tests: 799 passing locally](https://img.shields.io/badge/Tests-799%20passing%20locally-16A34A)](#verification-and-ci)
+[![Tests: 801 passing locally](https://img.shields.io/badge/Tests-801%20passing%20locally-16A34A)](#verification-and-ci)
 [![Final release: 54/54 exact](https://img.shields.io/badge/Final%20release-54%2F54%20exact%20%7C%200%20unsafe-0EA5E9)](docs/RUNS.md)
 [![Synthetic Data Only](https://img.shields.io/badge/Data-100%25%20Synthetic-F59E0B)](SECURITY.md)
 
-[Quick Links](#quick-links) · [The Problem](#the-problem-and-who-uses-it) · [Measured Results](#measured-results) · [Architecture](#how-it-works) · [Model Routing](#signal-based-model-routing) · [Quick Start](#quick-start) · [Input Card](#input-card) · [Test Set](#test-set) · [Limitations](#known-limitations) · [Docs](#documentation)
+[Quick Links](#quick-links) · [The Problem](#the-problem-and-who-uses-it) · [Measured Results](#measured-results) · [Optimization Journey](#optimization-journey--key-decisions) · [Smart Routing & OCR](#smart-model-routing--reading-scanned-bills) · [Architecture](#how-it-works) · [Quick Start](#quick-start) · [Input Card](#input-card) · [Test Set](#test-set--verification) · [Docs](#documentation)
 
 ---
 
@@ -20,6 +20,7 @@
 | Artifact | Location | What's inside |
 | :--- | :--- | :--- |
 | Judges' Evidence Map | [docs/JUDGES.md](docs/JUDGES.md) | Criterion-by-criterion proof mapped to files, tests, and live sessions |
+| Optimization Journey | [docs/ENGINEERING_STORY.md](docs/ENGINEERING_STORY.md) | Why each design won (retrieval, routing, Daytona, state machine) + GitHub `runs/*.jsonl` proof |
 | 1-Page Executive Brief | [docs/submission/out/brief.pdf](docs/submission/out/brief.pdf) | Concise summary auto-populated from verified `runs/*.jsonl` files |
 | 6-Slide Presentation Deck | [docs/submission/out/slides.pdf](docs/submission/out/slides.pdf) | Finale deck built directly from recorded run metrics |
 | 12-Minute Demo Runbook | [docs/DEMO.md](docs/DEMO.md) | Minute-by-minute live demo flow, fallback plan, and judge Q&A |
@@ -45,23 +46,39 @@
 2. **Signed Purchase Orders & Amendments** — only *supplier-signed* terms establish a written agreement (capped at 45 days); unsigned POs and invoice-footer `"Net 30"` text default to 15 days.
 3. **Goods Receipts & Objection Emails** — a buyer's written objection within 15 days of receipt shifts acceptance to the supplier's rectification date (**s.2(b)**); day-16+ objections and casual complaints do not.
 
-**Design thesis:** *The LLM investigates documents and records verbatim-grounded facts; deterministic Python rules compute every rupee and due date; TrueForge enforces human approval before releasing the payment batch / Clause 22 schedule and filing Form MSME-1.*
+**Design thesis:** *AI reads messy documents and emails; audited Python code computes every rupee and deadline; TrueForge pauses for human approval before releasing payments or filing Form MSME-1.*
+
+| `600 / 600` exact | `$0.026` / 1,000 invoices | `64×` lower model cost | `0` unsafe errors |
+| :---: | :---: | :---: | :---: |
+| vs **`0 / 600`** without our harness | `base` (1,495 inv) in **116 s · $0.039** | Flash models match Opus (`54/54`) | across **2,131** live inv & **801** tests |
 
 ---
 
 ## Measured Results
 
-Every number below is re-scored from saved `result.json` files via `python -m harness.eval.report` against an **independent zero-shared-code oracle** ([docs/RUNS.md](docs/RUNS.md), [docs/EVALUATION.md](docs/EVALUATION.md)).
+Every figure below is re-scored from committed `runs/*.jsonl` logs against an **independent zero-shared-code oracle** ([docs/RUNS.md](docs/RUNS.md), [docs/EVALUATION.md](docs/EVALUATION.md)).
 
-### 1. Four-Rung Ablation Ladder (same model: `DeepSeek V4.1 Flash`)
+### 1. Value of the Harness — Same Model (`DeepSeek V4.1 Flash`), Four Rungs ([`runs/ladder.jsonl`](runs/ladder.jsonl))
 
-| Case | Rung 1: No AI (regex + rules) | Rung 2: Pure AI (1 prompt) | Rung 3: TrueForge only | **Rung 4: Full Harness** | Cost (Rung 4) |
+| Case | No AI (rules only) | Pure AI (1 prompt) | Bare TrueForge | **TrueForge + Our Harness** | Cost |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `samples/G2` (4 inv) | 3/4 (1 unsafe) | 4/4 (0% cited) | 4/4 (0% cited) | **4/4** (`3/3` runs, **100% cited**) | $0.007 |
-| `hard-2` (held-out, 12 inv) | 7/12 (3 unsafe) | 10/12 (**2 silent errors**) | 12/12 (0% cited) | **12/12** (`3/3` runs, **100% cited**) | $0.021 |
-| `hard` (30 vendors, 600 inv) | 100/600 (2 unsafe) | **0/600** | **0/600** (error after 993 s, $0.86) | **600/600** (`3/3` runs, **100% cited**, 63 s) | $0.077 |
+| `samples/G2` (4 inv) | 3/4 (1 unsafe) | 4/4 (0% cited) | 4/4 (0% cited) | **4/4** (`3/3`, **100% cited**) | **$0.007** |
+| `hard-2` (12 inv, unseen) | 7/12 (3 unsafe) | 10/12 (2 silent errors) | 12/12 (0% cited) | **12/12** (`3/3`, **100% cited**) | **$0.021** |
+| **`hard` (30 vendors, 600 inv)** | 100/600 (2 unsafe) | **0/600** | **0/600** (993 s · $0.86) | **`600/600` (`3/3`, 100% cited · `63 s`)** | **`$0.077`** |
 
-### 2. Final release (14–15 Dec, final code; all 18 cases: `G1–G3`, `J01–J12`, `base`, `hard`, `hard-2`)
+> **Bottom line:** Without our harness, both a single prompt and bare TrueForge collapse to **`0 / 600`** on real volume. With it, the exact same model hits **`600 / 600` in 63 seconds for 8 cents**.
+
+### 2. Routing Evolution — From `$11.52` & `24/24` Sonnet → **`$0.026` / 1,000 Invoices**
+
+| Step | What we tried | Live result | Proof in GitHub |
+| :--- | :--- | :--- | :--- |
+| **1. No routing** | Fixed `Claude Opus 5.5` / `Sonnet 5.5` | `17/17` exact, but **$11.52** (Opus) / **$6.60** (Sonnet) | [`runs/models-v6.jsonl`](runs/models-v6.jsonl) |
+| **2. Generic gateway router** | TrueFoundry wording router | Sent **24 / 24 calls to Sonnet** → **$0.82 for 3 small cases** (18–50× overpriced) | [`routing-gateway.jsonl`](runs/final-20261214/routing-gateway.jsonl) |
+| **3. v1 calibrated router** | 3-tier calibration (`make calibrate`) | `18/18` exact for **$0.193** (15× cheaper than gateway), all on DeepSeek | [`runs/graph-router-v2.jsonl`](runs/graph-router-v2.jsonl) |
+| **4. v2 finance router** | 4 tiers + gross billing size | `100%` exact, *but* over-escalated already-paid big vendors (`hard`: 398 s · $0.48) | [`runs/finance-router-scale.jsonl`](runs/finance-router-scale.jsonl) |
+| **5. Final Finance Router** | **Unpaid Tax-At-Risk + ±3d legal cliff + Vision lock + refusal retry** | **`8/8` live exact (`2,131` inv, `0` unsafe)** · `hard`: **`-47%` time (`212 s`), `-50%` tokens, `-37.5%` cost (`$0.30`)** · `base` (`1,495` inv): **`116 s · $0.039` (`$0.026 / 1K` inv — `34%` faster & `21%` cheaper than fixed DeepSeek)** | [`finance-router-v2.jsonl`](runs/finance-router-v2.jsonl), [`decisions.jsonl`](runs/router/decisions.jsonl) |
+
+### 3. Final Release Across 10 Models (all 18 cases, [`runs/final-20261214/`](runs/final-20261214/))
 
 The judged agent (`msme-review`, DeepSeek V4.1 Flash) ran every case **three times: 54 / 54 exact, 0 unsafe, $0.640**.
 Median 20 s per run (P95 35 s): small cases 15 s, `base` (1,495 invoices) 33 s, `hard` (600 invoices) 62 s.
@@ -86,6 +103,53 @@ both exact on all 17 cases then, at $6.60 and $11.52, so we stopped using them.
 
 ---
 
+## Optimization Journey & Key Decisions
+
+Every piece of our architecture came from hitting a real problem on real data — full deep dive and replayable logs in **[docs/ENGINEERING_STORY.md](docs/ENGINEERING_STORY.md)**:
+
+| What we faced | Why the obvious approach failed | What we built instead |
+| :--- | :--- | :--- |
+| **Finding the right files per vendor** | Vector embeddings & big prompts mixed up suppliers and missed messy IDs (`AWI18/001` vs `AWI18-001`); naive regex was too slow at scale | **Zero-embedding Trigram SQLite Graph** (`>97%` faster, `0` missed links, `0%` cross-vendor bleed) + **12K Context Pack** keeping top headers & bottom signatures (`65%` head / `25%` tail) |
+| **Not missing subtle or overflow emails** | Pure keyword search can miss a rejection like *"cannot proceed with yesterday's supply"* or hide emails beyond a 12K budget | **BM25 + 20-day delivery-window boost** (even with no invoice ID/keywords) + **batch `expand()`** + a **Coverage Gate** that refuses to finish until every flagged overflow email is read |
+| **Picking the right AI model** | Generic wording routers sent **24/24 calls to Sonnet** (`18–50×` cost); gross-billing routing wasted budget on already-paid vendors | **Finance-Aware Router (`:8780`)** — routes by **unpaid tax at risk**, **±3-day legal cliffs**, **scans**, and **rejected answers** (`-47%` time, `-37.5%` cost, **`$0.026 / 1K` invoices**) |
+| **Running tax math safely (Daytona vs. MCP)** | Letting an LLM write ad-hoc Python tax scripts inside a Daytona code sandbox risks subtle law bugs, slow cold starts, and shell risk from injected PDFs | **Sandbox OFF on default reviews** — 100% of tax math runs in audited, `801`-test deterministic MCP code (`rules.py` + `405`-case independent oracle). **Daytona ON** only for our optional Git-backed Skill agent (`msme-review-skills`) |
+| **Preventing wrong payouts or filings** | A single chat confirmation can bundle bank payouts with government filings or execute on stale numbers | **Strict Stage Machine + SHA-256 hash + Two Separate TrueForge Approvals** (Treasury cash payout vs. MCA Form MSME-1 filing — idempotent so it can never pay or file twice) |
+
+```mermaid
+stateDiagram-v2
+    [*] --> started : 1. Read files, build vendor graph & settle clean vendors ($0)
+    started --> started : 2. Parallel AI subagents read ONLY unclear vendors (verbatim quotes + Coverage Gate)
+    started --> computed : 3. Audited Python code computes all due dates, tax & interest
+    computed --> verified : 4. Verify 100% quotes & coverage -> seal with SHA-256 hash
+    verified --> released : 5. Human clicks Approve on Payment Batch & Form MSME-1 (never runs twice)
+    released --> [*]
+```
+
+---
+
+## Smart Model Routing & Reading Scanned Bills
+
+### Why not one AI model for everything?
+Paying for a frontier model on every routine invoice wastes 95% of your budget, while using a cheap model blindly on a ₹50 Lakh disputed supplier risks a massive tax penalty. Our router ([docs/ROUTING.md](docs/ROUTING.md)) sits right inside TrueForge and picks the cheapest safe model **for each individual supplier** based on **how much tax money is actually at risk** and **how close payment is to a 15d / 30d / 45d / 31 Mar legal cliff**:
+
+| Situation | Model picked | Why (plain English) |
+| :--- | :--- | :--- |
+| **Clean supplier** (clear certificate & PO, no dispute emails) | **No AI (`$0.00`)** | Python rules already know the exact answer — **70–90% of vendors cost nothing** |
+| **Workflow coordinator & already-paid suppliers** (`₹0` tax at risk) | **GLM 5.3 Flash** *(Tier 0 · Zai)* | Fast, cheapest tier; never wastes expensive models on bills already paid on time |
+| **Standard disputed email or prompt-injection check** | **DeepSeek V4.1 Flash** *(Tier 1 · DeepSeek)* | Reliable, low-cost investigator (`54/54` exact in our release benchmark) |
+| **High tax at risk, ±3-day legal cliff, or scanned PDF** | **Claude Haiku 5.5** *(Tier 2 · Anthropic)* | Vision-capable and extra careful where a 1-day mistake flips a big tax deduction |
+| **Any supplier whose quote/coverage check gets rejected** | **Claude Sonnet 5.5** *(Tier 3 · Anthropic)* | Automatic safety net — steps in **only** when a lower tier fails verification |
+
+*(If any provider rate-limits or goes down, the router automatically fails over to a **different provider** while enforcing a soft `$2.00` run cap.)*
+
+### Reading Scanned PDFs & Phone Photos (`msme-ocr`)
+Indian SME certificates and bills often arrive as **scanned PDFs or phone photos** with no selectable text:
+- **TrueForge-native Vision OCR:** Our dedicated `msme-ocr` agent reads scans verbatim inside TrueForge using **`Gemini 3.5 Flash`**, with automatic failover to **`Claude Haiku 5.5`**.
+- **Read once, cached forever:** Every scan is hashed (`SHA-256`) and cached in `runs/ocr_cache/`, so the same certificate is never paid for twice (`scanned/S1` transcribed in **10.6 s at `$0.00` gateway cost**, **5/5 exact**).
+- **Never guesses blurry pages:** Blank or unreadable scans return `[[ILLEGIBLE]]` and automatically **HOLD** the invoice for a human CA instead of inventing numbers.
+
+---
+
 ## How It Works
 
 ![Workflow & Trust Enforcement](web/public/diagrams/workflow.png)
@@ -94,7 +158,7 @@ both exact on all 17 cases then, at $6.60 and $11.52, so we stopped using them.
 
 1. **Agent Plane (TrueForge `v0.189.0`):** Four specialized TrueForge agents — `msme-review` (default DeepSeek with selective deferred tool loading via `preload_tools`), `msme-review-routed` (Finance-Aware 4-tier Router across GLM / DeepSeek / Haiku / Sonnet), `msme-ocr` (native Vision OCR on `google-gemini/gemini-3-5-flash` using TrueForge `FileContentPart` attachments), and `msme-due-watch` (read-only scheduled Monday 09:00 IST watcher) — plus parallel subagents, OpenUI Generative UI evidence cards, holds (never blocking questions) for missing certificates, git-backed rulebook skills (`msme-review-skills` on Daytona), compaction past 80K tokens, and human approval on `release_payment_batch` + `file_return` (MCA Form MSME-1 V3).
 2. **Tool Plane (`harness/`, 100% domain-agnostic):** Enforces a strict MCP stage machine (`start_case` → `get_context_pack` / `expand` / `record_facts` → `compute_review` → `verify_findings` → `release_payment_batch` + `file_return`), Bearer `$MCP_TOKEN` auth, strict verbatim citation grounding, `RLock` thread safety, atomic crash-recovery checkpoints (`checkpoint.json`), and a formal `DomainPlugin` protocol ([harness/plugin_api.py](harness/plugin_api.py)).
-3. **Data & Rule Plane (deterministic, 0 LLM calls):** Single-pass parallel PDF/CSV/email ingestion (`ingest_case`), rarest-trigram prefiltered SQLite `EvidenceGraph` (>97% regex skip, 100% lossless), priority-budgeted context packs with head+tail excerpts and receipts, per-figure lineage (`trace_figure`), deterministic rules ([rules.py](domains/msme_43bh/rules.py)), and an independent zero-shared-code oracle ([oracle.py](domains/msme_43bh/oracle/oracle.py)).
+3. **Data & Rule Plane (deterministic, 0 LLM calls):** Single-pass parallel PDF/CSV/email ingestion (`ingest_case`), rarest-trigram prefiltered SQLite `EvidenceGraph` (>97% regex skip, 100% lossless), priority-budgeted context packs with vendor-wide 20-day delivery-window fallback, head+tail excerpts, receipts, batch `expand(doc_ids=[...])`, and a deterministic Coverage Gate enforcing both evidence accuracy and completeness, per-figure lineage (`trace_figure`), deterministic rules ([rules.py](domains/msme_43bh/rules.py)), and an independent zero-shared-code oracle ([oracle.py](domains/msme_43bh/oracle/oracle.py)).
 
 ![Evidence Graph & Per-Figure Lineage](web/public/diagrams/graphs.png)
 
@@ -102,17 +166,6 @@ both exact on all 17 cases then, at $6.60 and $11.52, so we stopped using them.
 
 - **Domain-agnostic proof:** [tests/test_domain_generality.py](tests/test_domain_generality.py) runs a completely separate **Trade Finance Letter-of-Credit Discrepancy (UCP 600)** domain end-to-end through `harness/` with **zero edits under `harness/`** and enforces a zero-MSME-leak check.
 - **Scale & crash recovery:** [tests/test_scale_and_recovery.py](tests/test_scale_and_recovery.py) verifies full rubric-ceiling scale (**100 vendors, 2,000 invoices, 700 docs** built sub-second), oversized 60-invoice / 16K-char PO packs preserving signatures/emails/Gaps, concurrent parallel subagent writes, and mid-review server restart recovery from `checkpoint.json`.
-
----
-
-## Finance-Aware Model Routing & Vision OCR
-
-Standalone TrueForge `0.189.0` reports auto model routing as `not_supported`, and TrueFoundry's wording-based gateway router sent `24/24` agent calls to Sonnet (`18–50×` cost). We built a transparent OpenAI-compatible relay ([harness/router/](harness/router/), documented in [docs/ROUTING.md](docs/ROUTING.md), included in `docker-compose.yml` and selectable directly in Close Desk as `msme-review-routed`):
-
-- **4-tier, 3-provider ladder** (`config/router.yaml`): `glm-5-3-flash` (`zai`) → `deepseek-v4-1-flash` (`deepseek`) → `claude-haiku-5-5` (`anthropic`, vision) → `claude-sonnet-5-5` (`anthropic`, vision).
-- **Finance-specific signals:** Tax-at-risk SA 320 materiality (`plugin_entity_exposure`: evaluates year-end unpaid revenue rupees, `tax_at_risk`, and `at_risk_share` — suppressing materiality escalation when ₹0 tax is at risk), **statutory deadline boundary proximity** (±3 days of 15d/30d/45d/31 Mar cliffs), **asymmetric Section 270A flip-risk tagging**, financial risk class (`routine`, `legal_judgment`, `adversarial`, `ocr_vision`), noisy-OR flag difficulty + calibration (`make calibrate`), vision modality lock, closed-loop MCP `isError` refusal escalation, soft run budget cap (`$2.00`), and provider-diverse `429/5xx` failover.
-- **TrueForge-native Vision OCR (`harness/ingest/ocr.py`):** Scanned image-only PDFs and `.png`/`.jpg`/`.jpeg` uploads are transcribed through TrueForge's `msme-ocr` agent (`google-gemini/gemini-3-5-flash`, fallback `truefoundry/claude-haiku-5-5`) with SHA-256 disk caching (`runs/ocr_cache/`), `[[ILLEGIBLE]]` fail-closed safety, and `SCANNED_DOCUMENT` routing escalation. **Every model call — including OCR and routing — goes through TrueForge.**
-- **Measured live result (15 Dec, 8 cases / 2,131 invoices: `G1–G3`, `scanned/S1`, `redteam/R1`, `hard-2`, `base`, `hard`):** **8 / 8 exact, 0 unsafe, 8 / 8 approvals**, dynamically exercising all 4 tiers across 3 providers (63 GLM, 66 DeepSeek, 78 Haiku, 5 Sonnet calls on `base`+`hard`; 16 zero-at-risk calls saved, 48 statutory boundary calls protected). The 1,495-invoice `base` case completed in **116 s for $0.039 ($0.026 / 1,000 invoices)** (34% faster & 21% cheaper than fixed DeepSeek), `hard` dropped **47% in time and 37.5% in cost ($0.48 → $0.30)** via Tax-At-Risk materiality, and `scanned/S1` transcribed its raster-only Udyam scan in **10.6 s ($0.00 gateway credit)** at **100% exact**. Every decision is logged in `runs/router/decisions.jsonl` and shown in the Close Desk audit pack.
 
 ---
 
@@ -178,7 +231,7 @@ case/
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) defines 4 jobs. **GitHub Actions has not run them on this repository:** the account's Actions billing blocks every job before it starts. So each check below is run locally before every merge (`make lint && make test`), and `python -m agent.demo_check` is the go / no-go before a demo:
 1. **`lint`**: `uv run ruff check --output-format=github .` + secret-tracking guard.
-2. **`test`**: **799 Python tests** (`uv run pytest -q`, about 40 s) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), reworded-injection & real-world boilerplate guards (`test_reworded_injection.py`, `test_hardening.py`), TrueForge Vision OCR & caching (`test_ocr.py`), Finance-Aware SA 320 Router & provider-diverse failover (`test_router.py`), Neon auth & operational notifications / Mark Paid / Vision OCR bill scanning / webhook SSRF (`test_auth.py`, `test_workspace.py`, `test_ops_and_notifications.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), Indian statutory & chronological realism checks (`test_data_integrity.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), and Markdown link integrity (`test_docs_links.py`).
+2. **`test`**: **801 Python tests** (`uv run pytest -q`, about 40 s) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), reworded-injection & real-world boilerplate guards (`test_reworded_injection.py`, `test_hardening.py`), TrueForge Vision OCR & caching (`test_ocr.py`), Finance-Aware SA 320 Router & provider-diverse failover (`test_router.py`), Neon auth & operational notifications / Mark Paid / Vision OCR bill scanning / webhook SSRF (`test_auth.py`, `test_workspace.py`, `test_ops_and_notifications.py`), evidence completeness / Coverage Gate & batch `expand` (`test_coverage_and_completeness.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), Indian statutory & chronological realism checks (`test_data_integrity.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), and Markdown link integrity (`test_docs_links.py`).
 3. **`web`**: Next.js production build and TypeScript check (`cd web && npm ci && npm run build`).
 4. **`docker`**: Builds `deploy/harness.Dockerfile`, boots the container, verifies `/api/health`, `/api/cases`, and asserts `/mcp` rejects unauthenticated calls with `HTTP 401`.
 
@@ -186,7 +239,7 @@ case/
 
 ```bash
 make lint                       # ruff check
-make test                       # 799 deterministic/security/OCR/router/ops/scale/generality tests (0 spend)
+make test                       # 801 deterministic/security/OCR/router/coverage/ops/scale/generality tests (0 spend)
 make score                      # the test set offline: replays saved live runs (all 20 cases incl. scanned/S1) through the rules, ~12 s, 0 spend
 make testset                    # live agent run on 15 cases (G1–G3 + judge/J01–J12) with exact scoring
 make rehearse SEED=1            # generates random rubric-valid normal + hard inputs, runs live, scores
@@ -231,6 +284,7 @@ Built during the TrueFoundry Forge-a-thon Finale build window. Reused components
 | [AGENTS.md](AGENTS.md) | Architecture map, invariants, guardrails, commands, and coding-agent handoff |
 | [docs/PRODUCT.md](docs/PRODUCT.md) | Users, statutory obligations & cadence (weekly to yearly), and production deployment |
 | [docs/PROBLEM.md](docs/PROBLEM.md) | Statutory rulebook, worked examples, and problem selection |
+| [docs/ENGINEERING_STORY.md](docs/ENGINEERING_STORY.md) | Why each architecture choice won (retrieval, routing, Daytona, state machine) + committed `runs/*.jsonl` proof |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Three-layer architecture, evidence graph, MCP stage machine, v5 scale & recovery |
 | [docs/ROUTING.md](docs/ROUTING.md) | Signal-based calibrated model router, calibration rules, and gateway comparison |
 | [docs/CONTEXT_ENGINEERING.md](docs/CONTEXT_ENGINEERING.md) | Entity-chunked context packs, section budgeting, receipts, and TrueForge vs harness split |

@@ -73,6 +73,8 @@ class Run:
             self.run_dir: Path | None = None
             self.anomalies: dict | None = None
             self.pack_cache: dict[str, str] = {}
+            self.pack_stubbed: dict[str, set[str]] = {}
+            self.expanded_docs: set[str] = set()
             self.timings: dict[str, int] = {}
             self.last_activity = 0.0
             self.starting = False
@@ -92,6 +94,22 @@ class Run:
     def flagged(self) -> list[str]:
         return [e for e, d in self.drafts.items() if d["flags"]]
 
+    def flagged_docs(self, entity_id: str) -> set[str]:
+        """Document IDs explicitly referenced in an entity's investigation flags."""
+        if not self.case or not self.graph or entity_id not in self.drafts:
+            return set()
+        flags_text = "\n".join(self.drafts[entity_id].get("flags") or [])
+        if not flags_text:
+            return set()
+        return {d for d in self.graph.docs_for_entity(entity_id) if d in flags_text}
+
+    def unread_flagged_docs(self, entity_id: str) -> list[str]:
+        """Flagged documents that were stubbed in the context pack and not yet inspected via expand()."""
+        stubbed = self.pack_stubbed.get(entity_id)
+        if not stubbed:
+            return []
+        return sorted((self.flagged_docs(entity_id) & stubbed) - self.expanded_docs)
+
     def checkpoint(self) -> None:
         if self.run_dir is None:
             return
@@ -105,6 +123,8 @@ class Run:
             "filing": self.filing,
             "filed": self.filed,
             "released": self.released,
+            "pack_stubbed": {k: sorted(v) for k, v in self.pack_stubbed.items() if v},
+            "expanded_docs": sorted(self.expanded_docs),
             "timings": self.timings,
             "session": getattr(self, "session", None),      # the TrueForge session that ran this review, if any
         })
@@ -145,6 +165,8 @@ class Run:
             self.filing = cp.get("filing")
             self.filed = cp.get("filed")
             self.released = cp.get("released")
+            self.pack_stubbed = {k: set(v) for k, v in (cp.get("pack_stubbed") or {}).items()}
+            self.expanded_docs = set(cp.get("expanded_docs") or [])
             self.run_dir = Path(run_dir)
             self.timings = {**ingest_metrics, **(cp.get("timings") or {})}
             self.last_activity = time.time()
@@ -318,8 +340,21 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             return out
         pack = build_pack(run.graph, run.domain, entity_id)
         d = run.drafts[entity_id]
+        stubbed = {e["doc_id"] for e in pack["receipt"].get("excluded", [])
+                   if e.get("doc_id") in run.case.documents}
+        with run.lock:
+            run.pack_stubbed[entity_id] = stubbed
+        unread = run.unread_flagged_docs(entity_id)
+        coverage_sec = (
+            "\n\n## Coverage required before record_facts\n"
+            "The following flagged document(s) were stubbed due to pack budget. "
+            "Call expand(doc_ids=[...]) to inspect them before calling record_facts:\n"
+            + "\n".join(f"- {doc}" for doc in unread)
+            if unread else ""
+        )
         out = (pack["text"] + "\n\n## Draft facts from the first pass (check and correct)\n" + _dump(d["facts"])
                + "\n\n## Flags\n" + "\n".join(f"- {f}" for f in d["flags"] or ["none"])
+               + coverage_sec
                + "\n\n## Receipt\n" + _dump({k: v for k, v in pack["receipt"].items() if k != "included"}
                                          | {"included": [i["doc_id"] for i in pack["receipt"]["included"]]})
                + "\n\n## Documents linked to this entity (the complete list; everything else belongs to others)\n"
@@ -331,11 +366,49 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         return out
 
     @tool(annotations=READ_ONLY)
-    def expand(doc_id: str, page: int = 0) -> str:
-        """Full text of one document (or one page of it). Use only when the pack's excerpt is not enough."""
+    def expand(doc_id: str = "", page: int = 0, doc_ids: list[str] | None = None) -> str:
+        """Full text of one document (or one page of it), or a batch via `doc_ids` (up to 10 docs).
+        Use when a pack excerpt is cut short or a flagged document was stubbed."""
         t = time.time()
         if err := need("started"):
             return err
+        if doc_ids:
+            ids = [str(x) for x in doc_ids if x]
+            if not ids:
+                return "Pass a doc_id or a non-empty list of doc_ids from your context pack."
+            blocks: list[str] = []
+            returned: list[str] = []
+            deferred: list[str] = []
+            missing_ids: list[str] = []
+            used = 0
+            limit = 12000
+            for did in ids[:10]:
+                doc = run.case.documents.get(did)
+                if doc is None:
+                    missing_ids.append(did)
+                    continue
+                body = doc.text.strip()
+                block = f"### [{did}]\n{body}"
+                if blocks and used + len(block) + 2 > limit:
+                    deferred.append(did)
+                    continue
+                if len(block) > limit:
+                    block = block[:limit]
+                blocks.append(block)
+                returned.append(did)
+                used += len(block) + 2
+            deferred.extend(ids[10:])
+            with run.lock:
+                run.expanded_docs.update(returned)
+            if missing_ids:
+                blocks.append(f"Unknown doc_id(s): {', '.join(missing_ids)}. Use only doc_ids listed in your pack.")
+            if deferred:
+                blocks.append(
+                    f"Remaining doc_ids did not fit in this 12K batch — call expand(doc_ids={deferred!r}) next."
+                )
+            out = "\n\n".join(blocks)
+            run.log("expand", {"doc_ids": returned, "deferred": len(deferred)}, out, t)
+            return out
         doc = run.case.documents.get(doc_id)
         if doc is None:
             return (f"No document {doc_id!r} in this case. Use only the doc_ids listed in your context pack "
@@ -343,6 +416,8 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
         if page and not 1 <= page <= len(doc.pages):
             return f"{doc_id} has {len(doc.pages)} page(s); pages are numbered from 1 (0 means the whole document)."
         text = doc.pages[page - 1] if page else doc.text
+        with run.lock:
+            run.expanded_docs.add(doc_id)
         run.log("expand", {"doc_id": doc_id, "page": page}, text, t)
         return text[:12000]
 
@@ -362,6 +437,15 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                 return f"Unknown {entity}: {entity_id!r}."
             if run.stage == "released":
                 return CLOSED
+            unread = run.unread_flagged_docs(entity_id)
+            if unread:
+                out = (
+                    "Rejected; coverage incomplete — the following flagged document(s) were stubbed in the "
+                    "context pack and not yet inspected. Call expand(doc_ids=[...]) on them before recording facts:\n"
+                    + "\n".join(f"- {doc}" for doc in unread)
+                )
+                run.log("record_facts", {"entity_id": entity_id, "ok": False, "unread": unread}, out, t)
+                return out
             if facts is None:
                 if not facts_json:
                     return "Rejected: pass the facts as `facts` (an object in the fact schema)."
@@ -435,6 +519,9 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
             if run.stage == "released":   # recomputing would drop the stage and reopen the review
                 return CLOSED
             problems = [f"{e}: flagged but no facts recorded" for e in run.flagged() if e not in run.recorded]
+            for e in run.flagged():
+                if unread := run.unread_flagged_docs(e):
+                    problems.append(f"{e}: coverage incomplete — unread flagged doc(s): {', '.join(unread)}")
             _, result = run.plugin.compute(run.case, run.facts(), run.anomalies)
             records = plugin_records(run.plugin, result)
             for rec in records:
@@ -474,6 +561,14 @@ def build_server(domain_path: Path, cases_root: Path) -> MCPServer:
                 card["statutory_return"] = {k: v for k, v in filing_view.items() if k != "first_items"}
             out = _dump({"verified": True, "findings_hash": run.hash, "evidence_card": card,
                          **plugin_verify_extras(run.plugin, result),
+                         "coverage": {
+                             "flagged_entities": len(run.flagged()),
+                             "stubbed_flagged_docs": sum(
+                                 len(run.flagged_docs(e) & run.pack_stubbed.get(e, set())) for e in run.flagged()
+                             ),
+                             "expanded_docs": len(run.expanded_docs),
+                             "complete": True,
+                         },
                          "changed_after_investigation": changed[:20],
                          "changed_count": len(changed),
                          "warnings": result.get("warnings", [])[:10],

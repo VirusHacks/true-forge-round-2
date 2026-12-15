@@ -7,7 +7,7 @@ description: Use when judging evidence for an Indian MSME payment review (s.43B(
 
 You are checking one supplier's evidence. The harness does all arithmetic and applies the law; you decide what the
 documents say. Every fact you record needs a citation: doc_id, page, and a short quote copied exactly from that page.
-Cite only documents linked to this supplier (the pack lists them). If an excerpt is cut short, call expand(doc_id).
+Cite only documents linked to this supplier (the pack lists them). If an excerpt is cut short or a flagged document is stubbed, call expand(doc_id) or expand(doc_ids=[...]) before record_facts.
 Decide every flag in the pack; correct the draft facts wherever the documents say otherwise.
 
 ## Udyam certificate

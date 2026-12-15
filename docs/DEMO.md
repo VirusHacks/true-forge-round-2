@@ -15,6 +15,21 @@ cannot settle is held, so the only clicks are the two approvals.
    the right, so the approvals and the results are both in view. The slides go on the second screen.
 6. Have the judges' format at hand: a case folder or ZIP in our input-card format (README, "Input card").
 
+## Playwright Stage Choreographer (Optional Presenter Autopilot)
+
+To eliminate manual clicking on stage while keeping 100% presenter pacing (and strict live human approval), run:
+
+```bash
+make demo-zips                                        # builds practice ZIPs in runs/demo-zips/ (G2, S1 scanned, G1, hard-2)
+make demo-run                                         # local :3000 — pauses at dropzone for Judge ZIP (Enter advances each beat)
+make demo-run ZIP=runs/demo-zips/G2_practice.zip      # quick 20s practice run (PO amendment + objection)
+make demo-run-aws                                     # live AWS (https://d1zk9miidndlvy.cloudfront.net)
+make demo-run MODE=review-only ZIP=... ZIP2=...       # pure Year-End Review (Normal + Hard judge ZIPs)
+make demo-run AUTO=1 ZIP=runs/demo-zips/G2_practice.zip  # auto-timed mode for backup video recording
+```
+
+The script (`scripts/demo/demo_runner.mjs`) drives your installed Google Chrome, spotlights each proof beat (TrueForge subagents & MCP calls, uploaded PDF/email citation modal, per-figure Lineage, SHA-256 Findings Hash, idempotent Actions ledger, Finance-Aware Router table, and optional 75s All-Year Clients + Neon Alerts finale), and **never auto-clicks Approve** — it pauses cleanly so a human approves both actions live in TrueForge.
+
 ## The slot
 
 | Time | Do | Say |
@@ -69,7 +84,7 @@ If the hard case is still running at 6:00, leave it running: it counts if it fin
 - **Why DeepSeek and not Claude?** Every model we tried through the harness was exact on the final cases except
   gpt-oss (one silent error in 600 invoices). DeepSeek costs about $0.004 per normal case.
 - **Has CI ever passed?** GitHub Actions never started on this account: billing blocks every job. The checks run
-  locally before every merge (799 tests, about 40 s) and `make demo-check` ran them again before this slot.
+  locally before every merge (801 tests, about 40 s) and `make demo-check` ran them again before this slot.
 - **Was this built in the window?** Our Round 2 work started on 11 Dec. The first code was written locally and
   committed on 12 Dec as a stack of branches, which is why large pieces land minutes apart. The upstream TrueForge
   issues filed on 11 Dec come from using TrueForge in Round 1, and the reused Round 1 code (`VirusHacks/forge`) is

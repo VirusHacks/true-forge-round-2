@@ -20,7 +20,7 @@
 3. **Keep `harness/` 100% domain-agnostic.** Zero MSME strings, tax laws, or `msme_43bh` imports inside `harness/`. Domain specifics belong in `domains/msme_43bh/` and `domain.yaml`.
 4. **Keep `domains/msme_43bh/rules.py` and `domains/msme_43bh/oracle/oracle.py` strictly independent.** Zero shared helper functions or imports between them. Every rule change must be implemented independently in both and verified by `tests/test_oracle_agreement.py` and `tests/test_mutation.py`.
 5. **Never produce a silent wrong figure, negative total, or uncaught crash.** Every data problem or evidence conflict becomes a named hold with a resolution action.
-6. **Follow [CONTRIBUTING.md](CONTRIBUTING.md):** branch from `main`, atomic Conventional Commits (`feat(...)`, `fix(...)`, `perf(...)`, `docs(...)`, `test(...)`), and pass `uv run ruff check .` + `uv run pytest -q` (currently **799 tests**) before every commit.
+6. **Follow [CONTRIBUTING.md](CONTRIBUTING.md):** branch from `main`, atomic Conventional Commits (`feat(...)`, `fix(...)`, `perf(...)`, `docs(...)`, `test(...)`), and pass `uv run ruff check .` + `uv run pytest -q` (currently **801 tests**) before every commit.
 
 ---
 
@@ -32,7 +32,7 @@
 | `harness/state.py` | Atomic `checkpoint.json` persistence (`os.replace`) and mid-review crash recovery (`Run.restore`) |
 | `harness/ingest/` | Single-pass `ingest_case()` with parallel PDF extraction, TrueForge-native Vision OCR (`ocr.py`, `msme-ocr` + inline fallback, SHA-256 cache, 2048px normalization), lazy O(1) `CaseData.index()`, tolerant CSV normalization (`normalize.py`), column aliasing & validation (`validate.py`) |
 | `harness/graph/store.py` | Rarest-trigram prefiltered SQLite evidence graph (>97% regex skip, 100% lossless), batched inserts, `links(doc_id)` index, `entities_for_doc()`, memoized `shared_docs()`, `link_reasons()`, `stats()` |
-| `harness/context/pack.py` | O(entity) indexed lookups, BM25 + priority-ordered section budget allocation with head+tail excerpting, content-based PDF classification, `[SHARED with ...]` warnings, auditable context receipts |
+| `harness/context/pack.py` | O(entity) indexed lookups, BM25 + vendor-wide 20-day delivery-window fallback + priority-ordered section budget allocation (full spare-budget fill, head+tail excerpting), content-based PDF classification, `[SHARED with ...]` warnings, auditable context receipts |
 | `harness/verify/grounding.py` | Strict verbatim substring quote verification (no bypasses), canonical findings SHA-256 hash |
 | `harness/mcp/server.py` | Thread-safe (`RLock`) FastMCP server (`/mcp`, Bearer `$MCP_TOKEN`), stage machine, atomic checkpointing, `restore_run`, `timings_ms`, review close on release |
 | `harness/app_api.py` | Domain-agnostic REST API (`GET /api/health`, `/api/cases`, flat & nested ZIP upload, `/api/run`, `/api/doc`, `/api/start-review`) |
