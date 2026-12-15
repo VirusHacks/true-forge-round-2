@@ -15,6 +15,21 @@ cannot settle is held, so the only clicks are the two approvals.
    the right, so the approvals and the results are both in view. The slides go on the second screen.
 6. Have the judges' format at hand: a case folder or ZIP in our input-card format (README, "Input card").
 
+## Playwright Stage Choreographer (Optional Presenter Autopilot)
+
+To eliminate manual clicking on stage while keeping 100% presenter pacing (and strict live human approval), run:
+
+```bash
+make demo-zips                                        # builds practice ZIPs in runs/demo-zips/ (G2, S1 scanned, G1, hard-2)
+make demo-run                                         # local :3000 — pauses at dropzone for Judge ZIP (Enter advances each beat)
+make demo-run ZIP=runs/demo-zips/G2_practice.zip      # quick 20s practice run (PO amendment + objection)
+make demo-run-aws                                     # live AWS (https://d1zk9miidndlvy.cloudfront.net)
+make demo-run MODE=review-only ZIP=... ZIP2=...       # pure Year-End Review (Normal + Hard judge ZIPs)
+make demo-run AUTO=1 ZIP=runs/demo-zips/G2_practice.zip  # auto-timed mode for backup video recording
+```
+
+The script (`scripts/demo/demo_runner.mjs`) drives your installed Google Chrome, spotlights each proof beat (TrueForge subagents & MCP calls, uploaded PDF/email citation modal, per-figure Lineage, SHA-256 Findings Hash, idempotent Actions ledger, Finance-Aware Router table, and optional 75s All-Year Clients + Neon Alerts finale), and **never auto-clicks Approve** — it pauses cleanly so a human approves both actions live in TrueForge.
+
 ## The slot
 
 | Time | Do | Say |

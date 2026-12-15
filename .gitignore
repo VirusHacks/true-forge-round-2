@@ -27,3 +27,4 @@ deploy/aws/*.local*
 !runs/finance-router-*.jsonl
 !runs/final-refresh-*.jsonl
 !runs/ocr_cache/
+scripts/demo/node_modules/

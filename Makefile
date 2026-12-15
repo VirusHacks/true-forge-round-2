@@ -1,4 +1,4 @@
-.PHONY: setup test lint samples base case score mcp register run trueforge web web-prod up demo-check bench-smoke bench-regression bench-release bench-models report testset configure rehearse router calibrate watch demo-client fake-tally
+.PHONY: setup test lint samples base case score mcp register run trueforge web web-prod up demo-check demo-zips demo-run demo-run-aws bench-smoke bench-regression bench-release bench-models report testset configure rehearse router calibrate watch demo-client fake-tally
 
 setup:   ## install dependencies (Python into .venv, the web app's node_modules)
 	uv sync --all-extras && cd web && npm install --silent
@@ -63,6 +63,15 @@ up:       ## everything in docker, then configure TrueForge
 
 demo-check: ## go / no-go before a live demo
 	uv run python -m agent.demo_check
+
+demo-zips: ## build ready-to-drop practice ZIPs in runs/demo-zips/ (G2, S1 scanned, G1, hard-2)
+	bash scripts/demo/make_practice_zips.sh
+
+demo-run: ## Playwright presenter-paced stage demo against local :3000 (optional ZIP=path MODE=full|review-only AUTO=1)
+	cd scripts/demo && ([ -d node_modules ] || npm install --no-fund --no-audit) && node demo_runner.mjs $(if $(ZIP),--zip $(ZIP),) $(if $(ZIP2),--zip2 $(ZIP2),) $(if $(MODE),--mode $(MODE),) $(if $(AUTO),--auto,)
+
+demo-run-aws: ## Playwright presenter-paced stage demo against AWS CloudFront (set DEMO_BASIC_AUTH=u:p if needed)
+	cd scripts/demo && ([ -d node_modules ] || npm install --no-fund --no-audit) && node demo_runner.mjs --aws $(if $(ZIP),--zip $(ZIP),) $(if $(ZIP2),--zip2 $(ZIP2),) $(if $(MODE),--mode $(MODE),) $(if $(AUTO),--auto,)
 
 BENCH = set -a; [ -f .env ] && . ./.env; set +a; uv run python -m harness.eval.bench
 SMALL = samples/G1 samples/G2 samples/G3 judge/J01 judge/J02 judge/J03 judge/J04 judge/J05 judge/J06 judge/J07 judge/J08 judge/J09 judge/J10 judge/J11 judge/J12

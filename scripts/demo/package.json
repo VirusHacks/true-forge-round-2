@@ -1,0 +1,15 @@
+{
+  "name": "closedesk-demo-runner",
+  "private": true,
+  "type": "module",
+  "description": "Playwright stage choreographer for MSME Close Desk live demos (local or AWS)",
+  "scripts": {
+    "demo": "node demo_runner.mjs",
+    "demo:auto": "node demo_runner.mjs --auto",
+    "demo:review": "node demo_runner.mjs --mode review-only",
+    "demo:client": "node demo_runner.mjs --mode client-only"
+  },
+  "dependencies": {
+    "playwright-core": "^1.52.0"
+  }
+}
