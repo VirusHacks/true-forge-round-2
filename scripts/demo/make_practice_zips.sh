@@ -14,6 +14,7 @@ pack() {
 }
 
 pack "$ROOT/cases/samples/G2/case" "$OUT/G2_practice.zip"
+pack "$ROOT/cases/samples/G3/case" "$OUT/G3_practice.zip"
 pack "$ROOT/cases/scanned/S1/case" "$OUT/S1_scanned_practice.zip"
 pack "$ROOT/cases/samples/G1/case" "$OUT/G1_practice.zip"
 if [ -d "$ROOT/cases/hard-2/case" ]; then

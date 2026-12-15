@@ -73,6 +73,9 @@ demo-run: ## Playwright presenter-paced stage demo against local :3000 (optional
 demo-run-aws: ## Playwright presenter-paced stage demo against AWS CloudFront (set DEMO_BASIC_AUTH=u:p if needed)
 	cd scripts/demo && ([ -d node_modules ] || npm install --no-fund --no-audit) && node demo_runner.mjs --aws $(if $(ZIP),--zip $(ZIP),) $(if $(ZIP2),--zip2 $(ZIP2),) $(if $(MODE),--mode $(MODE),) $(if $(AUTO),--auto,)
 
+verify-case: ## terminal X-ray + citation/hash/idempotency/CSV audit (CASE=cases/hard-2/case [RUN=runs/...])
+	uv run python scripts/demo/verify_demo.py --case $(CASE) $(if $(RUN),--run $(RUN),)
+
 BENCH = set -a; [ -f .env ] && . ./.env; set +a; uv run python -m harness.eval.bench
 SMALL = samples/G1 samples/G2 samples/G3 judge/J01 judge/J02 judge/J03 judge/J04 judge/J05 judge/J06 judge/J07 judge/J08 judge/J09 judge/J10 judge/J11 judge/J12
 STAMP := $(shell date +%Y%m%d-%H%M)
