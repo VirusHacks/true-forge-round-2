@@ -19,6 +19,7 @@ services:
     volumes: [trueforge-data:/data]
 
   router:      # finance-aware multi-signal model router (SA 320 materiality, risk class, vision, refusals)
+    image: closedesk-harness:local
     build: { context: ., dockerfile: deploy/harness.Dockerfile }
     restart: unless-stopped
     command: ["python", "-m", "harness.router.server", "--host", "0.0.0.0"]
@@ -35,6 +36,7 @@ services:
       harness: { condition: service_healthy }
 
   harness:     # not published: only TrueForge (with the token), router, and the web app reach it inside this network
+    image: closedesk-harness:local
     build: { context: ., dockerfile: deploy/harness.Dockerfile }
     restart: unless-stopped
     env_file: .env                                      # DATABASE_URL, RESEND_API_KEY, SMTP_*, INTAKE_*, MCP_TOKEN
@@ -50,6 +52,7 @@ services:
     volumes: [uploads:/app/cases/uploads, runs:/app/runs, workspaces:/app/cases/workspaces]
 
   watch:       # the year-round loop (docs/CLIENTS.md): intake mailbox, Tally sync, daily check, alert emails
+    image: closedesk-harness:local
     build: { context: ., dockerfile: deploy/harness.Dockerfile }
     restart: unless-stopped
     command: ["python", "-m", "harness.workspace.daemon"]
@@ -73,6 +76,7 @@ services:
       trueforge: { condition: service_healthy }
 
   setup:  # one-off: model providers (TFY_API_KEY + optional GEMINI_API_KEYS), MCP server, and all 4 agents
+    image: closedesk-harness:local
     build: { context: ., dockerfile: deploy/harness.Dockerfile }
     profiles: ["setup"]
     env_file: .env

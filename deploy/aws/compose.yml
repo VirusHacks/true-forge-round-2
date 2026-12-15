@@ -18,6 +18,7 @@ services:
     restart: unless-stopped
 
   router:      # lightweight Finance-Aware 4-Tier Router (SA 320 Tax-At-Risk + ±3d boundary + failover); internal only
+    image: closedesk-harness:local
     build: { context: ../.., dockerfile: deploy/harness.Dockerfile }
     command: ["python", "-m", "harness.router.server", "--host", "0.0.0.0"]
     env_file: ../../.env
@@ -27,6 +28,7 @@ services:
     restart: unless-stopped
 
   harness:
+    image: closedesk-harness:local
     build: { context: ../.., dockerfile: deploy/harness.Dockerfile }
     ports: ["8765:8765"]
     env_file: ../../.env                   # MCP_TOKEN, DATABASE_URL, RESEND_API_KEY, SMTP_*, INTAKE_*, APP_URL (from SSM)
@@ -37,6 +39,7 @@ services:
     restart: unless-stopped
 
   setup:                                  # one-off: providers (TrueFoundry, Gemini, Router), MCP server, and all 4 agents
+    image: closedesk-harness:local
     build: { context: ../.., dockerfile: deploy/harness.Dockerfile }
     profiles: ["setup"]
     env_file: ../../.env
