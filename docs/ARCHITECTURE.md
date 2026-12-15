@@ -101,16 +101,17 @@ Every model call — including routing and Vision OCR — goes through TrueForge
 
 ## 6. Web Application & Deployment
 
-**MSME Close Desk** (`web/`) is a Next.js application backed by the harness REST API (`harness/app_api.py`):
-- **Pages:** Overview, Run a review (case shelf, ZIP upload, embedded TrueForge session, live invoice register),
-  Suppliers, To do, Audit pack (CSV export & print-to-PDF, model-routing audit), and How it works.
+**MSME Close Desk** (`web/`) is a Next.js application backed by the harness REST API (`harness/app_api.py`, `harness/workspace/api.py`, `harness/auth.py`):
+- **Pages & Self-Explanatory Guidance:** **Home**, **New review** (ZIP dropzone, visual ZIP guide, Finance Router selector, live 5-stage progress + TrueForge session drawer), **Results** (`Summary`, `Suppliers`, `Action list`, `Audit pack` with MCA Form MSME-1 V3 4-bucket bar, and `Agent trail` with Finance Router telemetry), **Clients** all-year workspaces (1-click **Mark Paid**, **Add / Scan Invoice** via TrueForge Vision OCR, **12-Month FY Tracker**, Read-Only Tally sync, Resend/SMTP + Slack/WhatsApp alerts), global **Alerts** bell drawer, and **How it works**. Built with 3rd-party UI primitives (`driver.js` spotlight walkthroughs, `@radix-ui/react-popover` + `@radix-ui/react-tooltip` `?` toggletips, `lucide-react` icons, `sonner` toasts).
+- **Neon Postgres Auth & Operational State:** Setting `DATABASE_URL` enables per-firm sign-in (`cd_users`, `cd_sessions`, `cd_owners`) and synced escalation notifications (`cd_notifications`); omitting it runs seamlessly in local no-login mode with per-workspace local alert files.
 - **Why uploads go to the backend, not chat attachments:** Sending 150 PDFs as chat attachments floods the model
   context. Uploads go to `POST /api/cases/upload` (validated with ZIP-bomb & path-traversal limits), and the chat
   session references only the active case.
 - **Deployment:** Run locally with `make trueforge`, `make mcp`, `make router`, `make web-prod` (standalone Next.js),
-  or via `docker-compose.yml` (`trueforge`, `router`, `harness`, `watch`, `web`, and one-off `setup` container with
-  healthchecks and `restart: unless-stopped`). Inside Compose, `harness` and `router` stay on the internal network and
-  `/mcp` enforces `Authorization: Bearer $MCP_TOKEN`.
+  via `docker-compose.yml` (`trueforge`, `router`, `harness`, `watch`, `web`, and one-off `setup` container with
+  healthchecks and `restart: unless-stopped`), or on AWS (`deploy/aws/`: S3/CloudFront static site + EC2 `t4g.micro`
+  running `trueforge`, internal `router`, and `harness`). Inside Compose, `harness` and `router` stay on the internal
+  network and `/mcp` enforces `Authorization: Bearer $MCP_TOKEN`.
 
 ---
 
@@ -132,6 +133,8 @@ harness/                         ← 100% domain-agnostic financial investigatio
 ├── actions/       append-only mock action ledger (actions.jsonl)
 ├── router/        Finance-Aware 4-tier OpenAI-compatible model router (SA 320 materiality, risk class, vision, failover)
 ├── mcp/           thread-safe (RLock) FastMCP server, stage machine, Bearer auth, restore_run
+├── auth.py        optional Neon Postgres firm sign-in, session cookies, and client/review ownership gate
+├── workspace/     all-year client workspaces: store, email/CSV/Tally intake, daily check, ops (Mark Paid, OCR bill scan, 12-month FY tracker, Neon/local alerts), Resend/SMTP + webhook mailer
 ├── app_api.py     domain-agnostic REST API (/api/health, /api/cases, ZIP upload, /api/run, /api/doc)
 └── eval/          headless benchmark runner, 4-rung ablation ladder, report generator, spend tracker
 

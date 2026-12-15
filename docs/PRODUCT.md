@@ -23,9 +23,9 @@ whatever was missed is reported correctly.
 
 | User | What they need | What we give them |
 |---|---|---|
-| **Accounts-payable and finance teams** of companies that buy from micro and small suppliers | Which invoices fall due soon under the law, not under the ERP's terms; which are already late | The register and the *To do* page, ordered by legal due date; the payment batch, approved in TrueForge |
-| **CA firms doing tax audits** | The s.37(2)(g) amount for the tax-audit report, with evidence for every line, across many clients | The audit pack: the disallowance schedule with sources, held items, the findings hash and the session link |
-| **CFOs and financial controllers** | The exposure before the books close, and the interest accruing | The overview: disallowed amount, tax effect, s.16 interest, suppliers on hold |
+| **Accounts-payable and finance teams** of companies that buy from micro and small suppliers | Which invoices fall due soon under the law, not under the ERP's terms; easy daily/monthly updates & alerts | All-year *Clients* view (1-click Mark Paid, Vision OCR bill scan, 12-month FY tracker, automated Alerts bell + Email/Slack warnings) and approval-gated payment batches |
+| **CA firms doing tax audits** | The s.37(2)(g) amount for the tax-audit report, with evidence for every line, across many clients | Multi-client Neon-backed workspaces + *Audit pack* (Clause 22 schedule with source chips, Form MSME-1 V3 4-bucket return, held items, findings hash, TrueForge session link) |
+| **CFOs and financial controllers** | The exposure before the books close, and the interest accruing | *Results → Summary* (plain-English verdict, 4 explained KPIs with `?` tooltips & interactive spotlight tour, disallowed amount, tax effect, s.16 interest, suppliers on hold) |
 | **Later: ERP, payables and invoice-discounting platforms** | A compliance check to embed | The same harness through its MCP tools (an integration, not built) |
 
 **The strongest channel is likely the CA firm.** One firm audits many companies, it has to report this figure in
@@ -59,7 +59,7 @@ matters most for tax, and why the weekly and quarterly checks matter for paying 
 
 | Mode | How often | Who | Status |
 |---|---|---|---|
-| **Client workspace**: documents forwarded by email, the client's Tally books (read only) and uploads build one file that grows all year; checked daily; alert emails before a deadline and a weekly summary | Daily, weekly | Accounts payable, the CA firm | **Built (14 Dec)**: the *Clients* pages, `make watch`. See [CLIENTS.md](CLIENTS.md) |
+| **Client workspace & daily ops**: documents forwarded by email, read-only Tally sync, Vision OCR bill scanning, 1-click Mark Paid, 12-month Apr–Mar FY tracker, automated Alerts bell (Neon Postgres `cd_notifications` or local), and Resend/SMTP + Slack/WhatsApp alerts | Daily, monthly, weekly | Accounts payable, the CA firm | **Built (14–15 Dec)**: *Clients* pages, *Alerts* bell drawer, `make watch`. See [CLIENTS.md](CLIENTS.md) |
 | **Due-date watch** before each payment run: what falls due this week, what is already late, which suppliers lack evidence | Weekly (or daily) | Accounts payable | **Built as a read-only agent**, `msme-due-watch`, with a TrueForge schedule `msme-weekly-watch` (Mondays 09:00 IST) registered **paused**, so it can never run during a live review. `uv run python -m agent.register --with-watch` (with `.env` loaded, as `make register` does) adds both |
 | **Supplier onboarding check**: Udyam certificate, category, the agreed term in writing | When a supplier is added | Accounts payable, procurement | Partly built: the review checks certificates and terms; there is no separate onboarding screen |
 | **Quarterly estimate** for advance tax | Quarterly | Finance, tax | Built: the client workspace's "not deductible if unpaid on 31 March" figure, every day |
@@ -68,9 +68,10 @@ matters most for tax, and why the weekly and quarterly checks matter for paying 
 
 ## 5. Deployment
 
-**Deployed 14 Dec 2026** on AWS for about $9 a month: the web app as static files on S3, CloudFront in front (HTTPS,
-one password, one address), and one small server running only TrueForge and the harness, with the year-round loop
-inside the harness and an inbound-email link. How it is set up and how to redeploy: [deploy/aws/README.md](../deploy/aws/README.md).
+**Deployed on AWS** for about $9 a month: the web app as static files on S3, CloudFront in front (HTTPS,
+team password, one address), and one `t4g.micro` server running TrueForge, the lightweight Finance-Aware Router
+(`router`, internal only), and the harness (with the year-round check & alert loop inside the harness and an
+inbound-email link). How it is set up and how to redeploy: [deploy/aws/README.md](../deploy/aws/README.md).
 The rest of this section is the design and what production still needs.
 
 **What runs today.** Four local services, each from `make` in `round2/`: TrueForge (:8790), the harness with the MCP
@@ -92,8 +93,7 @@ server, and all four agents (`msme-review`, `msme-review-routed`, `msme-ocr`, `m
 
 **What production needs that the demo does not have:**
 
-- **Logins and multi-tenancy:** users, roles (who may approve a payment), sign-in for each client firm. One workspace
-  per client exists ([CLIENTS.md](CLIENTS.md)); access control around it does not.
+- **Fine-grained RBAC inside a firm:** per-firm sign-in, session cookies, and client/review ownership isolation are built with Neon Postgres (`DATABASE_URL`, `harness/auth.py`), and one workspace per client exists ([CLIENTS.md](CLIENTS.md)); production still needs intra-firm maker-checker roles (e.g. who may upload vs. approve a payment release).
 - **More connectors:** Tally (read only) and email intake are built ([CLIENTS.md](CLIENTS.md)); the Tally mapping still
   needs checking against a live TallyPrime. SAP, Zoho Books and others are not built.
 - **Udyam verification:** check each certificate against the government registry, not only the document supplied.

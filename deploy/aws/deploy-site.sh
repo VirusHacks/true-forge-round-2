@@ -8,6 +8,7 @@ ACCT=$(aws sts get-caller-identity --query Account --output text)
 BUCKET=${BUCKET:-closedesk-${ACCT: -6}}
 DIST=$(aws cloudfront list-distributions --query "DistributionList.Items[?Comment=='MSME Close Desk'].Id | [0]" --output text)
 rm -rf out
+[ -d node_modules ] || npm ci --silent
 STATIC_EXPORT=1 NEXT_PUBLIC_TRUEFORGE_URL= npx next build      # TrueForge is on the same address, so the URL is ""
 aws s3 sync out "s3://$BUCKET/site/" --delete --region "$REGION" --only-show-errors
 aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*" --query Invalidation.Id --output text

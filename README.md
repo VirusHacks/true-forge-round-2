@@ -7,7 +7,7 @@
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![TrueForge 0.189.0](https://img.shields.io/badge/TrueForge-0.189.0-6366F1)](https://github.com/truefoundry/trueforge)
-[![Tests: 786 passing locally](https://img.shields.io/badge/Tests-786%20passing%20locally-16A34A)](#verification-and-ci)
+[![Tests: 799 passing locally](https://img.shields.io/badge/Tests-799%20passing%20locally-16A34A)](#verification-and-ci)
 [![Final release: 54/54 exact](https://img.shields.io/badge/Final%20release-54%2F54%20exact%20%7C%200%20unsafe-0EA5E9)](docs/RUNS.md)
 [![Synthetic Data Only](https://img.shields.io/badge/Data-100%25%20Synthetic-F59E0B)](SECURITY.md)
 
@@ -28,7 +28,7 @@
 | Complete Run Log | [docs/RUNS.md](docs/RUNS.md) | All 209 live runs across 10 models, 4-rung ladder, and costs |
 | Product & Cadence Guide | [docs/PRODUCT.md](docs/PRODUCT.md) | Users, statutory calendar (weekly → yearly), and production roadmap |
 | Finance-Aware Model Router | [docs/ROUTING.md](docs/ROUTING.md) | 4-tier SA 320 materiality + risk-class + Vision + refusal router (`8/8` live cases exact, 3 providers) |
-| Year-Round Client Workspaces | [docs/CLIENTS.md](docs/CLIENTS.md) | Email intake, read-only Tally sync, daily check, alert and weekly emails |
+| Year-Round Client Workspaces | [docs/CLIENTS.md](docs/CLIENTS.md) | 1-click Mark Paid, Vision OCR bill scan, 12-month FY tracker, Neon alerts bell, Tally, Resend/SMTP & Slack/WhatsApp |
 | Live Deployment (AWS, password-protected) | <https://d1zk9miidndlvy.cloudfront.net> (the app and TrueForge) | How it is deployed: [deploy/aws/README.md](deploy/aws/README.md) |
 | Agent Handoff Guide | [AGENTS.md](AGENTS.md) | Repository map, engineering invariants, and command reference |
 
@@ -118,7 +118,7 @@ Standalone TrueForge `0.189.0` reports auto model routing as `not_supported`, an
 
 ## Quick Start
 
-### Local (tested — 3 terminals)
+### Local (tested — 4 terminals)
 
 ```bash
 git clone https://github.com/VirusHacks/true-forge-round-2 && cd true-forge-round-2
@@ -126,10 +126,11 @@ cp .env.example .env         # set TFY_API_KEY (TrueFoundry gateway) and MCP_TOK
 make setup                   # Python (uv) + Next.js web app packages
 make trueforge               # terminal 1: TrueForge 0.189.0 on :8790
 make mcp                     # terminal 2: Harness MCP + REST API on :8765
-make web                     # terminal 3: MSME Close Desk on :3000
-make configure               # register model provider, MCP connector (Bearer auth), and agents in TrueForge
-make demo-check              # go / no-go: services, approval gates, 401 auth check, no-model test suites
-open http://localhost:3000   # load or upload a case, press Start review, approve both actions in TrueForge
+make router                  # terminal 3: Finance-Aware 4-Tier Router on :8780
+make web                     # terminal 4: MSME Close Desk on :3000 (or make web-prod)
+make configure               # register providers (TrueFoundry, Gemini, Router), MCP connector, and all 4 agents
+make demo-check              # go / no-go: services, router, approval gates, 401 auth check, no-model test suites
+open http://localhost:3000   # click "Show me around" for an interactive spotlight tour, or start a review
 ```
 
 ### Docker Compose (tested end-to-end)
@@ -177,7 +178,7 @@ case/
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) defines 4 jobs. **GitHub Actions has not run them on this repository:** the account's Actions billing blocks every job before it starts. So each check below is run locally before every merge (`make lint && make test`), and `python -m agent.demo_check` is the go / no-go before a demo:
 1. **`lint`**: `uv run ruff check --output-format=github .` + secret-tracking guard.
-2. **`test`**: **786 Python tests** (`uv run pytest -q`, about 40 s) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), reworded-injection & real-world boilerplate guards (`test_reworded_injection.py`, `test_hardening.py`), TrueForge Vision OCR & caching (`test_ocr.py`), Finance-Aware SA 320 Router & provider-diverse failover (`test_router.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), Indian statutory & chronological realism checks (`test_data_integrity.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), and Markdown link integrity (`test_docs_links.py`).
+2. **`test`**: **799 Python tests** (`uv run pytest -q`, about 40 s) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), reworded-injection & real-world boilerplate guards (`test_reworded_injection.py`, `test_hardening.py`), TrueForge Vision OCR & caching (`test_ocr.py`), Finance-Aware SA 320 Router & provider-diverse failover (`test_router.py`), Neon auth & operational notifications / Mark Paid / Vision OCR bill scanning / webhook SSRF (`test_auth.py`, `test_workspace.py`, `test_ops_and_notifications.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), Indian statutory & chronological realism checks (`test_data_integrity.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), and Markdown link integrity (`test_docs_links.py`).
 3. **`web`**: Next.js production build and TypeScript check (`cd web && npm ci && npm run build`).
 4. **`docker`**: Builds `deploy/harness.Dockerfile`, boots the container, verifies `/api/health`, `/api/cases`, and asserts `/mcp` rejects unauthenticated calls with `HTTP 401`.
 
@@ -185,7 +186,7 @@ case/
 
 ```bash
 make lint                       # ruff check
-make test                       # 786 deterministic/security/OCR/router/scale/generality tests (0 spend)
+make test                       # 799 deterministic/security/OCR/router/ops/scale/generality tests (0 spend)
 make score                      # the test set offline: replays saved live runs (all 20 cases incl. scanned/S1) through the rules, ~12 s, 0 spend
 make testset                    # live agent run on 15 cases (G1–G3 + judge/J01–J12) with exact scoring
 make rehearse SEED=1            # generates random rubric-valid normal + hard inputs, runs live, scores
@@ -212,7 +213,7 @@ Every model call goes through TrueForge (`v0.189.0`):
 - Printed scanned PDFs and `.png`/`.jpg`/`.jpeg` scans are transcribed via TrueForge Vision OCR (`msme-ocr`); blank, illegible, or handwritten scans fail closed (`MISSING_CERTIFICATE`), never guessed.
 - Amounts are pre-GST INR; multi-GSTIN suppliers under one PAN are out of scope. MSMED s.16 interest is shown as a memo using monthly rests at 3× the RBI bank rate.
 - Payment releases, Clause 22 schedules, and Form MSME-1 filings write to a mock append-only ledger (`runs/*/actions.jsonl`); nothing real moves or is filed.
-- The local Close Desk REST API has no user login (the MCP tools require `Authorization: Bearer $MCP_TOKEN`); TrueForge runs in local SQLite mode.
+- When `DATABASE_URL` (Neon Postgres) is unset, Close Desk runs in local no-login mode with local notification files (MCP tools always require `Authorization: Bearer $MCP_TOKEN`); setting `DATABASE_URL` enables per-firm sign-in, ownership isolation, and synced `cd_notifications`. TrueForge runs in local SQLite mode.
 - All data is 100% synthetic; the statutory reading in [docs/PROBLEM.md](docs/PROBLEM.md) is engineering documentation, not a Chartered Accountant's legal opinion.
 
 ---

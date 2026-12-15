@@ -12,6 +12,7 @@ import urllib.request
 
 TRUEFORGE = os.environ.get("TRUEFORGE_BASE_URL", "http://localhost:8790")
 HARNESS = os.environ.get("HARNESS_URL", "http://127.0.0.1:8765")
+ROUTER = os.environ.get("ROUTER_URL", "http://127.0.0.1:8780")
 WEB = os.environ.get("WEB_URL", "http://localhost:3000")
 AGENT = "msme-review"
 
@@ -72,6 +73,12 @@ def main() -> None:
     code, state = get(f"{HARNESS}/api/active-case")
     busy = isinstance(state, dict) and state.get("busy")
     check(not busy, "no review is in progress", "finish it in TrueForge, or load a case with reset in the app")
+    code, _ = get(f"{ROUTER}/")
+    check(code == 200, f"Finance-Aware Router answers at {ROUTER}", "make router (or docker compose up -d)")
+    code, notif = get(f"{HARNESS}/api/notifications")
+    check(code == 200 and isinstance(notif, dict) and "items" in notif,
+          f"operational notifications API answers ({notif.get('storage') if isinstance(notif, dict) else 'error'})",
+          "make mcp")
     code, _ = get(WEB)
     check(code == 200, f"the app answers at {WEB}", "make web")
 
@@ -79,7 +86,9 @@ def main() -> None:
                             "tests/test_mcp_workflow.py", "tests/test_redteam.py", "tests/test_reworded_injection.py",
                             "tests/test_mutation.py", "tests/test_graph_engineering.py", "tests/test_app_api.py",
                             "tests/test_domain_generality.py", "tests/test_scale_and_recovery.py",
-                            "tests/test_router.py", "tests/test_ocr.py", "tests/test_agent_spec.py"],
+                            "tests/test_router.py", "tests/test_ocr.py", "tests/test_agent_spec.py",
+                            "tests/test_hardening.py", "tests/test_auth.py", "tests/test_workspace.py",
+                            "tests/test_ops_and_notifications.py"],
                            capture_output=True, text=True)
     last = (suite.stdout.strip().splitlines() or ["no output"])[-1]
     check(suite.returncode == 0, f"no-model suites: {last}", "run them and fix before the demo")

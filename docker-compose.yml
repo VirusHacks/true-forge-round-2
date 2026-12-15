@@ -11,7 +11,7 @@ services:
       MODEL_HTTP_BODY_TIMEOUT_MS: "900000"
       MODEL_HTTP_HEADERS_TIMEOUT_MS: "900000"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8790/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8790/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -37,6 +37,7 @@ services:
   harness:     # not published: only TrueForge (with the token), router, and the web app reach it inside this network
     build: { context: ., dockerfile: deploy/harness.Dockerfile }
     restart: unless-stopped
+    env_file: .env                                      # DATABASE_URL, RESEND_API_KEY, SMTP_*, INTAKE_*, MCP_TOKEN
     environment:
       MCP_TOKEN: "${MCP_TOKEN:?set MCP_TOKEN in .env}"
       TRUEFORGE_BASE_URL: http://trueforge:8790        # Start review + Vision OCR (msme-ocr) open sessions here

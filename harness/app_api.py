@@ -349,7 +349,11 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             with run.lock:
                 run.starting = False
                 run.start_error = f"{e.__class__.__name__}: {e}"
-            return JSONResponse({"error": f"TrueForge did not start the session ({e.__class__.__name__}: {e})"},
+            hint = ""
+            if isinstance(e, urllib.error.URLError) or "Connection refused" in str(e):
+                hint = (f" — cannot reach TrueForge at {TRUEFORGE}. Start it with 'make trueforge' "
+                        "(and 'make router' if using Finance Router), then try again.")
+            return JSONResponse({"error": f"TrueForge did not start the session ({e.__class__.__name__}: {e}){hint}"},
                                 status_code=502)
 
         def first_turn() -> None:

@@ -5,16 +5,17 @@ approving both actions by hand). Run all commands from the repository root.
 
 ## 1. What is running
 
-Three programs, each in its own terminal, plus a browser:
+Four programs, each in its own terminal (or all together with `docker compose up -d --build && docker compose run --rm setup`), plus a browser:
 
 | Terminal | Command | What it is | Address | Ready when you see |
 |---|---|---|---|---|
-| 1 | `make trueforge` | TrueForge 0.189.0: runs the agents, every model call, the approvals | http://localhost:8790 | `Agent server listening on http://localhost:8790` |
-| 2 | `make mcp` | Our harness: the MCP tools (graph, packs, rules, checks) and the website's data API | http://localhost:8765 | `StreamableHTTP session manager started` |
-| 3 | `make web` | MSME Close Desk, the website | http://localhost:3000 | `✓ Ready in …` |
+| 1 | `make trueforge` | TrueForge 0.189.0: runs the agents, every model call, Vision OCR, the approvals | http://localhost:8790 | `Agent server listening on http://localhost:8790` |
+| 2 | `make mcp` | Our harness: MCP tools (graph, packs, rules, checks), REST API, client ops & alerts | http://localhost:8765 | `StreamableHTTP session manager started` |
+| 3 | `make router` | Finance-Aware 4-Tier Router (`msme-review-routed`: Tax-At-Risk SA 320 + ±3d boundary) | http://127.0.0.1:8780 | `harness finance router on http://127.0.0.1:8780` |
+| 4 | `make web` | MSME Close Desk, the website (use `make web-prod` for standalone demo mode) | http://localhost:3000 | `✓ Ready in …` |
 
 Start them in this order. The website talks to the harness; the harness and TrueForge talk to each other (TrueForge
-calls our tools with the `MCP_TOKEN` from `.env`).
+calls our tools with the `MCP_TOKEN` from `.env`, and routes `msme-review-routed` through `:8780`).
 
 ## 2. One-time setup (a new laptop only)
 
@@ -32,53 +33,46 @@ the model or the token). Never paste `.env` anywhere; it holds the keys.
 
 ## 3. Every time: start, check, open
 
-Open **four terminal tabs** (Cmd+T). In **each** tab, first go to the repo folder (the Makefile lives there; from
+Open **five terminal tabs** (Cmd+T). In **each** tab, first go to the repo folder (the Makefile lives there; from
 the parent folder `make` says "No rule to make target"):
 
 ```bash
 cd ~/Desktop/Hackathons/iit-true-forge/round2
 ```
 
-Then one command per tab. The first three keep running; do not paste them into one tab.
+Then one command per tab. The first four keep running; do not paste them into one tab.
 
 ```bash
 make trueforge            # tab 1: wait for "Agent server listening on http://localhost:8790"
 make mcp                  # tab 2: wait for "StreamableHTTP session manager started"
-make web                  # tab 3: wait for "✓ Ready"
-make demo-check           # tab 4: must end with "GO: 11 of 11 checks passed"
+make router               # tab 3: wait for "harness finance router on http://127.0.0.1:8780"
+make web                  # tab 4: wait for "✓ Ready"
+make demo-check           # tab 5: must end with "GO: 17 of 17 checks passed"
 ```
 
-Then open **http://localhost:3000/review** in Chrome. If `demo-check` says NO-GO, it prints which check failed and
-what to do (section 8 has the common ones).
+Then open **http://localhost:3000** in Chrome (click **Show me around** on Home for a 30-second interactive tour, or go straight to `/review`). If `demo-check` says NO-GO, it prints which check failed and what to do (section 8 has the common ones).
 
 ## 4. Run a review (what you do on stage)
 
-1. **Pick the input** in the left column of *Run a review*:
-   - a built-in case (worked examples G1–G3, judge-style edits J01–J12, base, hard, the held-out hard-2), or
-   - the judges' case: **Upload your own case as a ZIP**. It is checked as it arrives; a row problem holds only the
-     invoices it touches, a missing file or column stops with a plain message.
-2. The left column says *"S31N-G1 is loaded. 6 documents and 8 emails for 3 suppliers."* Press
-   **Start review of …** (agent *Standard*).
-3. The middle pane is the live TrueForge session. You will see `start_case`, one subagent per flagged supplier
-   (`investigate-V01` …), `compute_review`, `verify_findings` and the evidence card. The right column (the register)
-   fills in as it goes: suppliers investigated, then the totals and every invoice.
-4. **Approve.** When the session shows **"2 tools need your input"**, open **Agent steps** (or press the ↓ arrow on
-   that bar) and press **Approve once** under `release_payment_batch` and again under `file_return`. Nothing is
-   paid or filed until you do.
-5. Done. The register says *Payment batch approved*. Typical time: 15–40 s for a judge's case, about 2 minutes
-   for the 600-invoice hard case (start it before you talk through the slides).
+1. **Pick the input** on *New review* (`/review` — click **Where does everything go?** for a guided highlight):
+   - drop the judges' **ZIP** onto the dropzone (the 4-card ZIP guide underneath explains every file), or
+   - open a built-in case (worked examples G1–G3, scanned Vision OCR case S1, judge-style edits J01–J12, base, hard, or held-out hard-2).
+2. Review the loaded counts, pick the AI Routing Mode (**Finance Router (Recommended)** uses `msme-review-routed` on `:8780`, or **Standard** uses single-model `msme-review`), and click **Start review of …**.
+3. Watch the live 5-stage progress bar and supplier tiles fill in as `start_case`, parallel subagents (`investigate-V01` …), `compute_review`, and `verify_findings` run. Click **TrueForge session** on the right anytime to inspect the raw session.
+4. **Approve.** When the live progress reaches **Your approval**, open the **TrueForge session** drawer and press **Approve once** under `release_payment_batch` and again under `file_return`. Nothing is paid or filed until you do.
+5. Click **Open full results →** (and press **Explain these results** for an interactive walkthrough of every figure, or hover/click any `?` icon). Typical time: 15–40 s for a judge's case, about 1–2 minutes for the 600-invoice hard case.
 
-Then show what the finance team gets:
+Then show what the finance team gets across the five tabs on `/report`:
 
 | Tab | Shows |
 |---|---|
-| **Overview** | The headline (what cannot be deducted), the four key figures, the "before you close the books" checklist |
-| **Suppliers** | Each supplier's facts with quotes; click a quote to open the page; *How?* on any invoice shows the working |
-| **To do** | Documents to request (with a copyable request email), payments to release, MSME-1, interest owed |
-| **Audit pack** | Tax-audit schedule with sources, MSME-1, held items, actions, findings hash, the TrueForge session link; CSV and *Print or save as PDF* |
-| **How it works** | The animated graph and the four diagrams |
+| **Summary** | Plain-English verdict, four explained KPIs (`?` tooltips), status donut, top suppliers, payment timing, and "What reading the documents changed" with clickable source chips |
+| **Suppliers** | Each supplier's facts with verbatim quotes; click any quote to open the PDF/image page; lineage chain (*evidence → fact → rule → rupee*) per invoice |
+| **Action list** | Missing documents (with 1-click copyable vendor request email), payment batch approval, Form MSME-1 due date, and s.16 interest memo |
+| **Audit pack** | Printable tax-audit schedule (Form 3CD cl. 22), MCA Form MSME-1 V3 (4-bucket breakdown), held items, actions tied to the SHA-256 findings hash, TrueForge session link, and CSV export |
+| **Agent trail** | Architecture timings, Finance-Aware Router decisions (risk class, SA 320 materiality, ₹ at risk, cost), guardrails that fired, and step-by-step replay |
 
-These pages follow the review you just approved. To look at an older one, use the **Review** picker in the top bar.
+For day-to-day operations all year, open **Clients** (`/clients`) for 1-click **Mark Paid**, **Add / Scan Invoice** (Vision OCR), the **12-Month FY Tracker (`Apr`–`Mar`)**, and the sidebar **Alerts** bell drawer.
 
 ## 5. What input goes where
 
@@ -90,7 +84,7 @@ A case is one folder; for upload, ZIP its contents (or the folder; both work).
 | `vendor_master.csv` | One row per supplier | `vendor_id, vendor_name, gstin, udyam_number, msme_flag (Y/N), msme_category` |
 | `ledger.csv` | Invoices, payments, credit notes, whole rupees before GST | `entry_id, date, vendor_id, type (INVOICE/PAYMENT/…), doc_no, amount, reference, po_no, expense_type` |
 | `grn.csv` | When goods were received, per invoice | `grn_no, invoice_no, received_on` |
-| `documents/` | Text PDFs: Udyam certificates, purchase orders, amendments, invoices | any file names; read by content |
+| `documents/` | PDFs (text or scanned images) and `.png`/`.jpg`/`.jpeg` scans: Udyam certificates, POs, amendments, invoices | any file names; read by content (Vision OCR via `msme-ocr` for scans) |
 | `correspondence/` | Emails as `.txt` with `From:`, `To:`, `Date:`, `Subject:` headers, a blank line, then the body | objections, rectifications, term changes |
 
 Spreadsheet edits are fine: `₹`, Indian commas, `05/03/2027` (day first), renamed or reordered columns.
@@ -162,5 +156,5 @@ transcribed via TrueForge's `msme-ocr` agent and cached under `runs/ocr_cache/`.
 
 ## 9. Stop everything
 
-`Ctrl+C` in each of the three terminals. Nothing keeps running and nothing is lost: every review is saved in
-`runs/<case>-<time>/` (result, facts, actions, checkpoint) and reopens from the **Review** picker next time.
+`Ctrl+C` in each of the four terminals. Nothing keeps running and nothing is lost: every review is saved in
+`runs/<case>-<time>/` (result, facts, actions, checkpoint) and reopens from **Results** next time.
