@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 426" width="1120" height="426" role="img" aria-label="Routing Evolution — From $11.52 &amp; 24/24 Sonnet to $0.026 per 1,000 Invoices">
+  <defs>
+    <style>
+      .bg { fill: #FAF9FE; }
+      .card { fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1.5; }
+      .hdr { fill: #F1F5F9; }
+      .title { font: 700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #0F172A; }
+      .sub { font: 500 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #475569; }
+      .th { font: 700 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #334155; letter-spacing: 0.2px; }
+      .td { font: 500 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #1E293B; }
+      .td-muted { font: 500 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #64748B; }
+      .td-bold { font: 700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #0F172A; }
+      .td-bad { font: 700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #B91C1C; }
+      .td-win { font: 700 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #14532D; }
+      .td-win-sub { font: 600 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #15803D; }
+      .row-div { stroke: #E2E8F0; stroke-width: 1; }
+      .bad-row { fill: #FEF2F2; }
+      .win-row { fill: #DCFCE7; stroke: #16A34A; stroke-width: 2; }
+      .pill-green { fill: #16A34A; }
+      .pill-text { font: 700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #FFFFFF; letter-spacing: 0.4px; }
+      .foot { font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; fill: #15803D; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="426" rx="16" class="bg"/>
+  <text x="28" y="38" class="title">Routing Evolution — From $11.52 &amp; 24/24 Sonnet → $0.026 / 1,000 Invoices</text>
+  <text x="28" y="59" class="sub">Every stage measured live through TrueForge &amp; TrueFoundry Gateway · Raw logs committed in runs/</text>
+
+  <!-- Table outer card -->
+  <rect x="24" y="76" width="1072" height="302" rx="12" class="card"/>
+
+  <!-- Header row -->
+  <path d="M 36 76 H 1084 A 12 12 0 0 1 1096 88 V 118 H 24 V 88 A 12 12 0 0 1 36 76 Z" class="hdr"/>
+  <text x="42" y="102" class="th">STAGE</text>
+  <text x="245" y="102" class="th">WHAT WE TRIED</text>
+  <text x="550" y="102" class="th">MEASURED LIVE RESULT</text>
+  <text x="955" y="102" class="th">KEY COST / SPEED</text>
+  <line x1="24" y1="118" x2="1096" y2="118" class="row-div"/>
+
+  <!-- Row 1: No routing -->
+  <text x="42" y="148" class="td-bold">1. No routing</text>
+  <text x="245" y="148" class="td">Fixed Claude Opus 5.5 / Sonnet 5.5</text>
+  <text x="550" y="148" class="td-muted">17 / 17 exact, but frontier price on every turn</text>
+  <text x="955" y="148" class="td-bad">$11.52 / $6.60</text>
+  <line x1="24" y1="166" x2="1096" y2="166" class="row-div"/>
+
+  <!-- Row 2: Generic gateway router (soft red tint) -->
+  <rect x="25" y="167" width="1070" height="48" class="bad-row"/>
+  <text x="42" y="196" class="td-bad">2. Generic gateway router</text>
+  <text x="245" y="196" class="td">TrueFoundry wording router</text>
+  <text x="550" y="196" class="td-bad">24 / 24 calls sent to Sonnet (18–50× cost)</text>
+  <text x="955" y="196" class="td-bad">$0.82 (3 small)</text>
+  <line x1="24" y1="215" x2="1096" y2="215" class="row-div"/>
+
+  <!-- Row 3: v1 calibrated router -->
+  <text x="42" y="244" class="td-bold">3. v1 calibrated router</text>
+  <text x="245" y="244" class="td">3-tier calibration (make calibrate)</text>
+  <text x="550" y="244" class="td-muted">18 / 18 exact (15× cheaper), all on DeepSeek</text>
+  <text x="955" y="244" class="td-bold">$0.193 (18 cases)</text>
+  <line x1="24" y1="263" x2="1096" y2="263" class="row-div"/>
+
+  <!-- Row 4: v2 finance router -->
+  <text x="42" y="292" class="td-bold">4. v2 finance router</text>
+  <text x="245" y="292" class="td">4 tiers + gross billing size</text>
+  <text x="550" y="292" class="td-muted">100% exact, over-escalated paid big vendors</text>
+  <text x="955" y="292" class="td-bold">398 s · $0.48 (hard)</text>
+
+  <!-- Highlighted Winning Row 5: Final Finance Router -->
+  <rect x="25" y="309" width="1070" height="68" rx="10" class="win-row"/>
+  <rect x="25" y="309" width="7" height="68" rx="3" fill="#16A34A"/>
+
+  <text x="44" y="338" class="td-win">5. Final Finance Router</text>
+  <rect x="44" y="346" width="110" height="20" rx="10" class="pill-green"/>
+  <text x="99" y="360" text-anchor="middle" class="pill-text">PRODUCTION</text>
+
+  <text x="245" y="338" class="td-win">Unpaid Tax-At-Risk + ±3d cliff</text>
+  <text x="245" y="359" class="td-win-sub">+ Vision lock + MCP refusal retry (3 providers)</text>
+
+  <text x="550" y="338" class="td-win">8 / 8 live exact (2,131 inv · 0 unsafe)</text>
+  <text x="550" y="359" class="td-win-sub">hard: -47% time (212 s), -50% tok, -37.5% cost ($0.30)</text>
+
+  <text x="955" y="338" class="td-win">$0.026 / 1K inv</text>
+  <text x="955" y="359" class="td-win-sub">base: 116 s · $0.039</text>
+
+  <!-- Footer takeaway -->
+  <text x="28" y="406" class="foot">Takeaway: On 1,495-invoice base, our Finance Router is 34% faster and 21% cheaper than fixed DeepSeek while protecting every high-risk cliff.</text>
+</svg>

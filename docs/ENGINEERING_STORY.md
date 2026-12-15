@@ -14,11 +14,13 @@
 
 **Final architecture:** Split responsibilities cleanly — **AI reads unstructured prose & scans; deterministic Python (`rules.py` + independent `oracle.py`) does 100% of tax math; TrueForge orchestrates isolated parallel subagents and human approvals.**
 
+![Value of the Harness — Four-Rung Ablation](../web/public/diagrams/table-harness-value.svg)
+
 | Case | Rung 1: No AI (regex + rules) | Rung 2: Pure AI (1 prompt) | Rung 3: Bare TrueForge | **Rung 4: TrueForge + Harness** | Raw Log |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | `samples/G2` (4 inv) | 3/4 (1 unsafe) | 4/4 (0% cited) | 4/4 (0% cited) | **4/4** (100% cited · $0.007) | [`runs/ladder.jsonl`](../runs/ladder.jsonl) |
 | `hard-2` (12 inv) | 7/12 (3 unsafe) | 10/12 (2 silent errors) | 12/12 (0% cited) | **12/12** (100% cited · $0.021) | [`runs/ladder.jsonl`](../runs/ladder.jsonl) |
-| **`hard` (600 inv)** | 🟠 100/600 (2 unsafe) | ![0/600](https://img.shields.io/badge/0%2F600-75s-DC2626?style=flat-square) | ![0/600](https://img.shields.io/badge/0%2F600-993s%20%7C%20%240.86-DC2626?style=flat-square) | ![600/600](https://img.shields.io/badge/600%2F600%20EXACT-63s%20%7C%20%240.077-16A34A?style=flat-square) | [`runs/ladder.jsonl`](../runs/ladder.jsonl) |
+| **`hard` (600 inv)** | 100/600 (2 unsafe) | **0/600** (75 s) | **0/600** (993 s · $0.86) | **600/600** (100% cited · **63 s · $0.077**) | [`runs/ladder.jsonl`](../runs/ladder.jsonl) |
 
 **Bonus result — 64× model cost drop:** Because the harness carries accuracy, `DeepSeek V4.1 Flash` (`54/54` exact, $0.18–$0.21 per 18 cases) and `GLM 5.3 Flash` (`18/18` exact, $0.13–$0.14) matched `Claude Opus 5.5` ($11.52) with **0 unsafe errors** ([`runs/models-v6.jsonl`](../runs/models-v6.jsonl), [`runs/final-20261214/judged.jsonl`](../runs/final-20261214/judged.jsonl)). When cheaper models slipped on two edge cases (`MiniMax` on an injection, `gpt-oss` on an email amendment), we turned both into deterministic MCP guards and re-verified `MiniMax` at **3 / 3 exact** ([`runs/guards-v10.jsonl`](../runs/guards-v10.jsonl)).
 
@@ -51,6 +53,8 @@
 
 **Progression measured live across every iteration:**
 
+![Routing Evolution — From $11.52 & 24/24 Sonnet to $0.026 per 1,000 Invoices](../web/public/diagrams/table-routing-evolution.svg)
+
 | Iteration | Approach | What happened live | Measured Result | Verification Log |
 | :--- | :--- | :--- | :--- | :--- |
 | **1. No Routing (Frontier)** | Fixed `Claude Opus 5.5` / `Sonnet 5.5` | Exact, but wildly expensive on routine orchestration & clean suppliers | `17/17` exact · **$11.52** (Opus) / **$6.60** (Sonnet) | [`runs/models-v6.jsonl`](../runs/models-v6.jsonl) |
@@ -58,7 +62,7 @@
 | **3. TrueFoundry Gateway Router** | Virtual wording-based router (`msme-review-router`) | Saw structured legal rules on every turn → sent **24 / 24 calls to Sonnet** | **$0.82 for just 3 small cases** (**18–50× overpriced**) | [`runs/final-20261214/routing-gateway.jsonl`](../runs/final-20261214/routing-gateway.jsonl) |
 | **4. Our v1 Calibrated Router** | 3-tier empirical calibration (`make calibrate`) | 100% exact (`334/334` calls on DeepSeek) — 15× cheaper than gateway, *but* didn't save on GLM or escalate on ₹ materiality | `18/18` exact · **$0.193** | [`runs/graph-router-v2.jsonl`](../runs/graph-router-v2.jsonl) |
 | **5. Our v2 Finance Router** | 4 tiers (`GLM → DeepSeek → Haiku → Sonnet`) + gross-billing materiality | 100% exact, *but* over-escalated already-paid ₹90L vendors to Haiku | `hard` (600 inv): **398 s · 2,705K tok · $0.48** | [`runs/finance-router-scale.jsonl`](../runs/finance-router-scale.jsonl) |
-| ![FINAL](https://img.shields.io/badge/6.%20FINAL%20v3-BEST-16A34A?style=flat-square) | **Tax-At-Risk SA 320 materiality** (suppresses ₹0 at-risk paid vendors) + **±3d statutory cliff proximity** + **Section 270A flip risk** + **Vision lock** + **closed-loop MCP refusal escalation** + **3-provider failover** | Balanced all 4 tiers & 3 providers (`63` GLM · `66` DeepSeek · `78` Haiku · `5` Sonnet on `base`+`hard`) | ![8/8 Exact](https://img.shields.io/badge/8%2F8%20Live%20Exact-2%2C131%20Inv-16A34A?style=flat-square) ![Savings](https://img.shields.io/badge/hard---47%25%20Time%20%7C%20--37.5%25%20Cost-2563EB?style=flat-square) ![Base](https://img.shields.io/badge/base-%240.026%20%2F%201K%20Inv-16A34A?style=flat-square)<br>`hard`: **212 s · $0.30** (`-50%` tokens) · `base` (1,495 inv): **116 s · $0.039** (**34% faster & 21% cheaper** than fixed DeepSeek!) | [`runs/finance-router-v2.jsonl`](../runs/finance-router-v2.jsonl), [`runs/finance-router-small.jsonl`](../runs/finance-router-small.jsonl), [`runs/router/decisions.jsonl`](../runs/router/decisions.jsonl) |
+| **6. Final v3 Finance Router** | **Tax-At-Risk SA 320 materiality** (suppresses ₹0 at-risk paid vendors) + **±3d statutory cliff proximity** + **Section 270A flip risk** + **Vision lock** + **closed-loop MCP refusal escalation** + **3-provider failover** | Balanced all 4 tiers & 3 providers (`63` GLM · `66` DeepSeek · `78` Haiku · `5` Sonnet on `base`+`hard`) | **`8/8` live exact (2,131 inv, 0 unsafe)** · `hard`: **-47% time (`212 s`), -50% tokens, -37.5% cost (`$0.30`)** · `base` (1,495 inv): **116 s · $0.039 (`$0.026 / 1,000 inv`)** — **34% faster & 21% cheaper than fixed DeepSeek!** | [`runs/finance-router-v2.jsonl`](../runs/finance-router-v2.jsonl), [`runs/finance-router-small.jsonl`](../runs/finance-router-small.jsonl), [`runs/router/decisions.jsonl`](../runs/router/decisions.jsonl) |
 
 Every call still flows through **TrueForge → TrueFoundry Gateway**, preserving full session traces, approvals, and gateway cost accounting.
 
