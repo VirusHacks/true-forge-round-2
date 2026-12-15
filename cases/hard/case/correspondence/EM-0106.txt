@@ -1,13 +1,10 @@
-From: sales@kavya-precision-tools.example
-To: accounts@acme-components.example
-Date: 2027-03-18
-Subject: RE: Lot against Inv no. KPT23 001
+From: accounts@acme-components.example
+To: sales@sahyadri-logistics.example
+Date: 2026-11-12
+Subject: Delivery schedule for next month
 
-Dear Sir,
+Hi,
 
-Re-supplied the full quantity against Inv no. KPT23 001 today; your QC has inspected and cleared it.
+Sharing the tentative delivery schedule for next month. Please confirm capacity.
 
-Regards, Despatch
-
------Original message-----
-On 2027-02-25 Stores wrote: the lot against Inv no. KPT23 001 is not accepted.
+Thanks, Purchase

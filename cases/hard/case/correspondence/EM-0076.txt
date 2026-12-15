@@ -1,10 +1,10 @@
 From: accounts@acme-components.example
-To: sales@lotus-enterprises.example
-Date: 2027-02-25
-Subject: Lot against Inv no. LE20 001
+To: sales@saffron-it-services-industries.example
+Date: 2026-10-01
+Subject: Lot against SIS27/003
 
 Hi,
 
-QC has failed the lot against Inv no. LE20 001. Please arrange to lift the material; we are not taking it into stock.
+QC has failed the lot against SIS27/003. Please arrange to lift the material; we are not taking it into stock.
 
 Stores, Acme Components

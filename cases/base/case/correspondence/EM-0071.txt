@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@sunrise-packaging.example
-Date: 2027-02-27
-Subject: GRN posted - invoice V46/007
+From: sales@lotus-enterprises.example
+To: accounts@acme-components.example
+Date: 2026-06-10
+Subject: Statement of account
 
-Hi,
+Dear Accounts,
 
-Goods against invoice V46/007 are received and the GRN is posted. No issues observed.
+Please find our statement of account for the quarter. Kindly confirm the balance.
 
-Stores
+Regards

@@ -14,14 +14,18 @@ function Routing({ r }: { r: NonNullable<ReturnType<typeof useReport>["report"]>
     m.calls += 1; m.cost += d.cost_usd ?? 0; m.tokens += d.prompt_tokens ?? 0;
     byModel.set(d.model, m);
   }
-  const moved = r.routing.filter((d) => d.refusals > 0 || d.attempts?.length || d.reasons.some((x) => x.includes("up")));
+  const moved = r.routing.filter(
+    (d) => d.tier > 0 || d.refusals > 0 || (d.attempts?.length ?? 0) > 0 || d.requires_vision
+      || (d.materiality && d.materiality !== "standard")
+      || d.reasons.some((x) => x.includes("up") || x.includes("floor") || x.includes("materiality") || x.includes("vision")),
+  );
   const total = r.routing.reduce((a, d) => a + (d.cost_usd ?? 0), 0);
   return (
     <section>
-      <h2>5. Which model did each step <small>our router, measured at the gateway</small></h2>
-      <p className="note">Every call went through TrueForge to our router, which picked the model from the harness&apos;s
-        signals (how hard the supplier is, whether its facts were refused) and our own calibration. {r.routing.length} calls,
-        ${total.toFixed(4)} in all.</p>
+      <h2>5. Which model did each step <small>Finance-Aware Router, measured at the gateway</small></h2>
+      <p className="note">Every call went through TrueForge to the Finance-Aware Router, which selected the tier from
+        SA 320 monetary materiality, financial risk class, vision requirements, MCP tool refusals, and calibrated
+        benchmarks. {r.routing.length} calls, ${total.toFixed(4)} in all.</p>
       <table className="grid compact">
         <thead><tr><th>Model</th><th className="num">Calls</th><th className="num">Input tokens</th><th className="num">Cost (USD)</th></tr></thead>
         <tbody>
@@ -31,14 +35,19 @@ function Routing({ r }: { r: NonNullable<ReturnType<typeof useReport>["report"]>
           ))}
         </tbody>
       </table>
-      <h3>Steps up the ladder <small>{moved.length ? `${moved.length} call${moved.length > 1 ? "s" : ""}` : "none: every call stayed on the calibrated model"}</small></h3>
+      <h3>Escalated &amp; risk-routed calls <small>{moved.length ? `${moved.length} call${moved.length > 1 ? "s" : ""}` : "none: every call stayed on Tier 0"}</small></h3>
       {moved.length > 0 && (
         <table className="grid compact">
-          <thead><tr><th>When</th><th>Who</th><th>Model</th><th>Why</th></tr></thead>
+          <thead><tr><th>When</th><th>Who</th><th>Risk / Materiality</th><th>Model</th><th>Why</th></tr></thead>
           <tbody>
             {moved.map((d, i) => (
-              <tr key={i}><td>{d.at.slice(11, 19)}</td><td>{d.thread === "main" ? "Main agent" : `Subagent ${d.entity ?? ""}`}</td>
-                <td>{d.model}</td><td>{[...d.attempts, ...d.reasons].join("; ")}</td></tr>
+              <tr key={i}>
+                <td>{d.at.slice(11, 19)}</td>
+                <td>{d.thread === "main" ? "Main agent" : d.thread === "vision" ? "Vision OCR" : `Subagent ${d.entity ?? ""}`}</td>
+                <td>{(d.risk_class ?? "routine").replace(/_/g, " ")} / {d.materiality ?? "standard"}</td>
+                <td>{d.model}</td>
+                <td>{[...d.attempts, ...d.reasons].join("; ")}</td>
+              </tr>
             ))}
           </tbody>
         </table>
@@ -97,9 +106,18 @@ export default function Audit() {
 
       {r.filing && (
         <section>
-          <h2>2. Form MSME-1 · {r.filing.period.split(" to ").map(day).join(" to ")}</h2>
-          <p className="note">Due {day(r.filing.due_by)}. Amounts owed to micro and small suppliers, unpaid at the half-year end more than
+          <h2>2. Form MSME-1{r.filing.version ? ` (${r.filing.version})` : ""} · {r.filing.period.split(" to ").map(day).join(" to ")}</h2>
+          <p className="note">Due {day(r.filing.due_by)}. {r.filing.filing_required === false ? "Filing not triggered (no invoice overdue > 45 days at half-year end). " : ""}
+            Amounts owed to micro and small suppliers, unpaid at the half-year end more than
             45 days after acceptance. {r.filing.not_included_held_invoices} held invoices are excluded until resolved.</p>
+          {r.filing.v3_buckets && (
+            <ul className="ledger-row small">
+              <li><span>Paid ≤ 45d</span><b className="fig">{r.filing.v3_buckets.paid_within_45_days?.count ?? 0} ({inr(r.filing.v3_buckets.paid_within_45_days?.total_amount)})</b></li>
+              <li><span>Paid &gt; 45d</span><b className="fig">{r.filing.v3_buckets.paid_after_45_days?.count ?? 0} ({inr(r.filing.v3_buckets.paid_after_45_days?.total_amount)})</b></li>
+              <li><span>Outstanding ≤ 45d</span><b className="fig">{r.filing.v3_buckets.outstanding_within_45_days?.count ?? 0} ({inr(r.filing.v3_buckets.outstanding_within_45_days?.total_amount)})</b></li>
+              <li><span>Outstanding &gt; 45d</span><b className="fig neg">{r.filing.v3_buckets.outstanding_over_45_days?.count ?? 0} ({inr(r.filing.v3_buckets.outstanding_over_45_days?.total_amount)})</b></li>
+            </ul>
+          )}
           <table className="grid compact">
             <thead><tr><th>Supplier</th><th>PAN</th><th>Invoice</th><th>Due since</th><th className="num">Amount due</th></tr></thead>
             <tbody>

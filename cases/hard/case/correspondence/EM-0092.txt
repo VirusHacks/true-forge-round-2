@@ -1,10 +1,13 @@
-From: accounts@acme-components.example
-To: sales@kavya-precision-tools.example
-Date: 2026-10-29
-Subject: About Inv no. KPT23 004
+From: sales@orbit-valves-and-traders-industries.example
+To: accounts@acme-components.example
+Date: 2027-03-18
+Subject: RE: Lot against OVA21/001
 
-Hello,
+Dear Sir,
 
-Inspection of Inv no. KPT23 004 found minor burrs on a few pieces, within tolerance. Material accepted; no action needed.
+Re-supplied the full quantity against OVA21/001 today; your QC has inspected and cleared it.
 
-Thanks
+Regards, Despatch
+
+-----Original message-----
+On 2027-02-25 Stores wrote: the lot against OVA21/001 is not accepted.

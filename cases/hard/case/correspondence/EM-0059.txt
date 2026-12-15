@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@saraswati-printers.example
-Date: 2026-08-15
-Subject: About Inv no. SP26 004
+From: sales@lotus-enterprises.example
+To: accounts@acme-components.example
+Date: 2026-10-06
+Subject: Price revision notice
 
-Hello,
+Dear Customer,
 
-Reminder: the replacement you sent last year for an older order is still pending GRN. No action on Inv no. SP26 004.
+Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
 
-Thanks
+Regards, Sales

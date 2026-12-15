@@ -1,10 +1,10 @@
-From: sales@royal-industrial-supply-industries.example
+From: sales@national-bearings-industries.example
 To: accounts@acme-components.example
-Date: 2026-05-06
-Subject: Season's greetings
+Date: 2026-04-07
+Subject: Dispatch details - invoice NBI15/018
 
-Dear Partners,
+Dear Sir,
 
-Wishing you and your team a happy festive season.
+The material against invoice NBI15/018 has been dispatched by road. LR copy attached.
 
-Warm regards
+Regards, Logistics

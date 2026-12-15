@@ -1,0 +1,10 @@
+From: sales@arya-wires-industries.example
+To: accounts@acme-components.example
+Date: 2026-09-03
+Subject: Dispatch details - invoice AWI18/020
+
+Dear Sir,
+
+The material against invoice AWI18/020 has been dispatched by road. LR copy attached.
+
+Regards, Logistics

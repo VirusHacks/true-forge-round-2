@@ -77,10 +77,11 @@ The rest of this section is the design and what production still needs.
 server and app API (:8765), the web app (:3000) and, optionally, our router (:8780). See
 [RUN_IT_YOURSELF.md](RUN_IT_YOURSELF.md). Every model call goes through TrueForge to the TrueFoundry gateway.
 
-**What is in the repo for a server.** `docker-compose.yml` with three services built from `deploy/*.Dockerfile`:
-`trueforge`, `harness` (not published outside the compose network) and `web`, plus a one-off `setup` service that
-adds the model provider, the MCP server and the agent. The router is not in the compose file yet. We have not deployed
-it to a server.
+**What is in the repo for a server.** `docker-compose.yml` with five services built from `deploy/*.Dockerfile`:
+`trueforge`, `router` (Finance-Aware 4-Tier Router), `harness` (not published outside the compose network), `watch`
+(year-round intake/Tally/alert loop), and `web`, plus a one-off `setup` service that registers the providers, MCP
+server, and all four agents (`msme-review`, `msme-review-routed`, `msme-ocr`, `msme-due-watch`) with healthchecks and
+`restart: unless-stopped`. A password-protected AWS deployment is documented in [deploy/aws/README.md](../deploy/aws/README.md).
 
 **Ways to deploy it:**
 
@@ -96,7 +97,9 @@ it to a server.
 - **More connectors:** Tally (read only) and email intake are built ([CLIENTS.md](CLIENTS.md)); the Tally mapping still
   needs checking against a live TallyPrime. SAP, Zoho Books and others are not built.
 - **Udyam verification:** check each certificate against the government registry, not only the document supplied.
-- **OCR** for scanned documents. Today an unreadable PDF is flagged and held, which is safe but means manual work.
+- **Handwritten / low-quality scans:** Printed scanned PDFs and `.png`/`.jpg`/`.jpeg` scans are transcribed through
+  TrueForge's native Vision OCR agent (`msme-ocr`, SHA-256 cached); blank, handwritten, or illegible scans fail closed
+  (`MISSING_CERTIFICATE`) for safe human review.
 - **Real payment and filing:** the payment batch, the tax-audit schedule and MSME-1 go to a mock ledger
   (`runs/*/actions.jsonl`) today; production needs the bank's payment files and the MCA filing.
 - **Data protection:** the documents contain personal data of supplier owners, so storage, retention and access must
@@ -106,7 +109,9 @@ it to a server.
 
 ## 6. Model cost at this scale
 
-On DeepSeek V4.1 Flash through the gateway, a normal case costs about $0.004 and the 600-invoice hard case $0.075
+On DeepSeek V4.1 Flash through the gateway, a normal case costs about $0.004 and the 600-invoice hard case $0.075–$0.10
 ([RUNS.md](RUNS.md)). The deterministic first pass settles most suppliers with no model call, so cost grows with the
-number of suppliers that need investigation, not with the number of invoices. Our own router keeps the cheapest model
-that our runs showed reliable and moves up only on evidence; see [ROUTING.md](ROUTING.md).
+number of suppliers that need investigation, not with the number of invoices. Our Finance-Aware 4-Tier Router
+(`msme-review-routed`) uses Tax-At-Risk SA 320 materiality, ±3-day statutory deadline proximity, vision modality, and
+closed-loop MCP refusals to run the 1,495-invoice `base` case **34% faster and 21% cheaper ($0.039)** than fixed
+DeepSeek while escalating risky/boundary suppliers automatically; see [ROUTING.md](ROUTING.md).

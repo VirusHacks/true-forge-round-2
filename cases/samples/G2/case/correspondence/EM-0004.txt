@@ -1,11 +1,11 @@
-From: sales@precision-bearings-works.example
-To: accounts@acme-components.example
-Date: 2027-03-15
-Subject: Re: Quality rejection - invoice D1
+From: accounts@acme-components.example
+To: sales@precision-bearings-works.example
+Date: 2027-03-05
+Subject: Quality rejection - invoice D1
 
-Dear Team,
+Dear Sir/Madam,
 
-Further to your rejection note on invoice D1, we have delivered the replacement today and the defect has been rectified. Please treat the supply as complete.
+The material received on 01/03/2027 against your invoice D1 (PO P-401) has been inspected by our quality team. We found the service report is incomplete and the work is not satisfactory. The consignment is not accepted and is held at our stores pending replacement or rectification.
 
-Thanks and regards,
-Dispatch
+Regards,
+Stores and Quality, Acme Components

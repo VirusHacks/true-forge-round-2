@@ -24,19 +24,20 @@ Deterministic rules compute every rupee, due date, interest memo, and Form MSME-
 
 ```text
 ┌──────────────────────────── AGENT PLANE (TrueForge v0.189.0) ───────────────────────────┐
-│ Root orchestrator · parallel subagents (one per flagged supplier) · ask-user (holds)    │
-│ Generative UI (5-KPI evidence card) · named-tool approval (payment batch + Form MSME-1) │
+│ 4 agents: msme-review (deferred tools) · msme-review-routed · msme-ocr · msme-due-watch │
+│ Parallel subagents (one per flagged supplier) · holds (never blocking questions)        │
+│ Native Vision OCR (FileContentPart) · Generative UI · named-tool approval (2 actions)   │
 │ Git-backed rulebook skill (Daytona sandbox) · paused weekly read-only watch schedule    │
 └──────────────────────────────────────────┬──────────────────────────────────────────────┘
                                            │ MCP over HTTP (Authorization: Bearer $MCP_TOKEN)
 ┌──────────────────────────────────────────▼──────── TOOL PLANE (harness/ MCP + REST) ────┐
 │ Enforced stage machine (refuses out-of-order calls) · RLock concurrency safety          │
 │ Context packer + receipts · strict verbatim grounding · findings hash · trace_figure    │
-│ Atomic crash-recovery checkpoints (checkpoint.json) · optional signal-based router      │
+│ Atomic checkpoints (checkpoint.json) · Finance-Aware 4-Tier Router (SA 320 + failover)  │
 └──────────────────────────────────────────┬──────────────────────────────────────────────┘
                                            │ reads
-┌──────────────────────────────────────────▼──────── DATA & RULE PLANE (0 LLM calls) ─────┐
-│ Case folder: case.yaml, CSVs (vendor_master, ledger, grn), PDFs, correspondence emails  │
+┌──────────────────────────────────────────▼──────── DATA & RULE PLANE (0 LLM calls*) ────┐
+│ Case folder: case.yaml, CSVs, PDFs (text or scanned -> msme-ocr + SHA-256 cache), mail  │
 │ Single-pass parallel ingest → rarest-trigram SQLite evidence graph → rules + oracle     │
 └─────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -88,15 +89,13 @@ the required prerequisite tool.
 
 ---
 
-## 5. Models & Optional Signal-Based Routing
+## 5. Models, Finance-Aware Routing & TrueForge Vision OCR
 
-Every model call routes through TrueForge and the TrueFoundry gateway:
-- **Default agent (`msme-review`):** `DeepSeek V4.1 Flash` (fast, ~USD 0.004 per normal case, 100% exact across
-  repeated benchmarks).
+Every model call — including routing and Vision OCR — goes through TrueForge:
+- **Default agent (`msme-review`):** `DeepSeek V4.1 Flash` with selective deferred tool loading (`preload_tools` keeps core + approval tools warm while deferring `expand` and `trace_figure`).
+- **Finance-Aware 4-Tier Router (`msme-review-routed` via `harness/harness-router`):** Sits between TrueForge and the gateway (`docker-compose.yml` service `router`, selectable in Close Desk), routing across 3 providers (`glm-5-3-flash` → `deepseek-v4-1-flash` → `claude-haiku-5-5` → `claude-sonnet-5-5`) using SA 320 monetary materiality, financial risk class (`routine`, `legal_judgment`, `adversarial`, `ocr_vision`), vision modality, closed-loop MCP `isError` refusals, soft budget cap, and provider-diverse `429/5xx` failover. See [ROUTING.md](ROUTING.md).
+- **Native Vision OCR (`msme-ocr` via `harness/ingest/ocr.py`):** Transcribes scanned image-only PDFs and `.png`/`.jpg`/`.jpeg` scans through TrueForge Sessions API (`FileContentPart`) on `google-gemini/gemini-3-5-flash` with automatic TrueForge failover to `truefoundry/claude-haiku-5-5`, SHA-256 disk caching (`runs/ocr_cache/`), 2048px normalization, and `[[ILLEGIBLE]]` fail-closed safety.
 - **Fallback:** `Claude Haiku 5.5` (separate provider, switchable in one command via `make register MODEL=...`).
-- **Optional calibrated router (`msme-review-graph-routed`):** `harness/router/` sits between TrueForge and the
-  gateway, routing per call on first-pass flag difficulty, wrapped TrueForge tool refusals, context length, and
-  `429/5xx` fallback—calibrated directly from scored runs (`make calibrate`). See [ROUTING.md](ROUTING.md).
 
 ---
 
@@ -108,9 +107,10 @@ Every model call routes through TrueForge and the TrueFoundry gateway:
 - **Why uploads go to the backend, not chat attachments:** Sending 150 PDFs as chat attachments floods the model
   context. Uploads go to `POST /api/cases/upload` (validated with ZIP-bomb & path-traversal limits), and the chat
   session references only the active case.
-- **Deployment:** Run locally with `make trueforge`, `make mcp`, `make web` (plus optional `make router`), or via
-  `docker-compose.yml` (`trueforge`, `harness`, `web`, and one-off `setup` container). Inside Compose, `harness`
-  is unreachable from outside the internal network and requires `Authorization: Bearer $MCP_TOKEN` on `/mcp`.
+- **Deployment:** Run locally with `make trueforge`, `make mcp`, `make router`, `make web-prod` (standalone Next.js),
+  or via `docker-compose.yml` (`trueforge`, `router`, `harness`, `watch`, `web`, and one-off `setup` container with
+  healthchecks and `restart: unless-stopped`). Inside Compose, `harness` and `router` stay on the internal network and
+  `/mcp` enforces `Authorization: Bearer $MCP_TOKEN`.
 
 ---
 
@@ -124,13 +124,13 @@ schemas, and document classifiers live in a domain pack implementing the typed `
 harness/                         ← 100% domain-agnostic financial investigation harness
 ├── plugin_api.py  formal DomainPlugin Protocol, domain.yaml & plugin contract validators
 ├── state.py       atomic checkpoint.json persistence (os.replace) & crash recovery
-├── ingest/        single-pass parallel PDF/CSV/email ingestion, normalization, lazy O(1) indexes
+├── ingest/        parallel PDF/CSV/email ingestion, TrueForge Vision OCR (ocr.py + SHA-256 cache), tolerant normalization
 ├── graph/         rarest-trigram prefiltered SQLite evidence graph, shared-doc detection, provenance
 ├── context/       O(entity) indexed BM25 + priority-budgeted context packs, head+tail excerpts, receipts
 ├── fintools/      exact Decimal rupees, day-first dates, FIFO allocation, MSMED s.16 compound interest
 ├── verify/        strict verbatim citation grounding and canonical SHA-256 findings hash
 ├── actions/       append-only mock action ledger (actions.jsonl)
-├── router/        optional signal-based calibrated OpenAI-compatible model router
+├── router/        Finance-Aware 4-tier OpenAI-compatible model router (SA 320 materiality, risk class, vision, failover)
 ├── mcp/           thread-safe (RLock) FastMCP server, stage machine, Bearer auth, restore_run
 ├── app_api.py     domain-agnostic REST API (/api/health, /api/cases, ZIP upload, /api/run, /api/doc)
 └── eval/          headless benchmark runner, 4-rung ablation ladder, report generator, spend tracker

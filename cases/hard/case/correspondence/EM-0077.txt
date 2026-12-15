@@ -1,10 +1,10 @@
-From: sales@raj-hydraulics.example
-To: accounts@acme-components.example
-Date: 2027-01-21
-Subject: Payment follow-up - invoice RH10/004
+From: accounts@acme-components.example
+To: sales@lotus-enterprises.example
+Date: 2027-02-25
+Subject: Inv no. LE20 001 - quality
 
-Dear Accounts,
+Hi,
 
-Kindly arrange payment for invoice RH10/004 at the earliest. Please share the UTR once released.
+QC has failed the lot against Inv no. LE20 001. Please arrange to lift the material; we are not taking it into stock.
 
-Regards
+Stores, Acme Components

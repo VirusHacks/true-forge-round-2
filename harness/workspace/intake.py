@@ -28,8 +28,9 @@ from pathlib import Path
 from pypdf import PdfReader
 
 from harness.fintools.dates import parse_date
+from harness.ingest import ocr
 from harness.workspace import connectors
-from harness.workspace.store import Workspace, stamp
+from harness.workspace.store import Workspace, stamp, today
 
 MAX_EMAIL = 30 * 1024 * 1024
 MAX_PARTS = 200
@@ -174,13 +175,37 @@ class Intake:
 
     def pdf(self, data: bytes, filename: str) -> None:
         text = pdf_text(data)
+        ocr_note = ""
+        if not text.strip():
+            ocr_res = ocr.ocr_bytes(filename, data, "application/pdf")
+            if ocr_res:
+                text = "\n".join(ocr_res["pages"])
+                ocr_note = (f"{filename}: scanned PDF transcribed via TrueForge Vision OCR "
+                            f"(session {ocr_res.get('session_id')})")
         prefix = connectors.classify_pdf(self.ws, text, filename)
         rel, dup = self.ws.add_document(data, filename, self.id, prefix)
         self.added.append({"kind": "document", "path": rel, "original": filename, "duplicate": dup,
                            "what": connectors.describe_prefix(self.ws, prefix)})
-        if not text.strip():
-            self.attention.append(f"{filename}: no readable text (a scan?). Send a PDF with text; scans can't be "
-                                  "read yet, so this document cannot count as evidence")
+        if ocr_note:
+            self.notes.append(ocr_note)
+        elif not text.strip():
+            self.attention.append(f"{filename}: no readable text and Vision OCR could not transcribe it; "
+                                  "held until a clearer scan or text PDF arrives")
+
+    def image(self, data: bytes, filename: str, ext: str) -> None:
+        mime = ocr.IMAGE_MIMES.get(ext, "image/png")
+        ocr_res = ocr.ocr_bytes(filename, data, mime)
+        if not ocr_res:
+            self.attention.append(f"{filename}: scanned image could not be transcribed via Vision OCR; "
+                                  "send a clearer photo or a text PDF")
+            return
+        text = "\n".join(ocr_res["pages"])
+        prefix = connectors.classify_pdf(self.ws, text, filename)
+        rel, dup = self.ws.add_document(data, filename, self.id, prefix, ext=ext)
+        self.added.append({"kind": "document", "path": rel, "original": filename, "duplicate": dup,
+                           "what": connectors.describe_prefix(self.ws, prefix) + " (Vision OCR)"})
+        self.notes.append(f"{filename}: image transcribed via TrueForge Vision OCR "
+                          f"(session {ocr_res.get('session_id')})")
 
     def csv(self, data: bytes, filename: str) -> None:
         res = self.ws.merge_csv(data, filename, self.id)
@@ -226,7 +251,7 @@ class Intake:
             f_when = read_mail_date(block.get("Date", ""))
             date_note = None
             if f_when is None:
-                f_when = when or date.today()
+                f_when = when or today()
                 date_note = "the original date could not be read; this is the date it was forwarded"
                 self.attention.append(f"forwarded email '{block.get('Subject', subject)}': original date unreadable, "
                                       f"used {f_when}; check it, since an objection's date decides its effect")
@@ -239,7 +264,7 @@ class Intake:
         # The outermost email's short note above its attachments is a cover note; an attached email is evidence.
         if store_body and own and not forwards and (depth > 0 or not attachments or len(own) > COVER_NOTE_CHARS):
             if when is None:
-                when = date.today()
+                when = today()
                 self.attention.append(f"email '{subject}': no readable date, used {when}")
             self.correspondence(correspondence_text(sender, to, when, subject, own, via), subject or "email")
         seen = 0
@@ -271,8 +296,10 @@ class Intake:
         elif ext == ".eml":
             self.message(email.message_from_bytes(data, policy=email.policy.default),
                          f"{self.source} {self.id} (attached email {filename})", depth + 1)
-        elif ext in (".jpg", ".jpeg", ".png", ".heic", ".tif", ".tiff"):
-            self.attention.append(f"{filename}: an image; scanned documents can't be read yet, so send the PDF")
+        elif ext in (".jpg", ".jpeg", ".png"):
+            self.image(data, filename, ext)
+        elif ext in (".heic", ".tif", ".tiff"):
+            self.attention.append(f"{filename}: unsupported image format ({ext}); send PNG, JPEG or PDF")
         elif ext == ".zip":
             self.attention.append(f"{filename}: a ZIP; upload a whole case ZIP in the app, or send the files "
                                   "themselves")

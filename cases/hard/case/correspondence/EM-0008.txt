@@ -1,10 +1,10 @@
-From: sales@mehta-fasteners.example
+From: sales@deccan-cement.example
 To: accounts@acme-components.example
-Date: 2026-07-26
-Subject: Price revision notice
+Date: 2026-04-20
+Subject: Payment follow-up - invoice DC08/011
 
-Dear Customer,
+Dear Accounts,
 
-Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
+Kindly arrange payment for invoice DC08/011 at the earliest. Please share the UTR once released.
 
-Regards, Sales
+Regards

@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@metro-wholesale-supplies-industries.example
-Date: 2026-06-07
-Subject: GRN posted - invoice MWS09/014
+From: sales@shree-ganesh-castings-industries.example
+To: accounts@acme-components.example
+Date: 2026-10-02
+Subject: Dispatch details - invoice SGC30/007
 
-Hi,
+Dear Sir,
 
-Goods against invoice MWS09/014 are received and the GRN is posted. No issues observed.
+The material against invoice SGC30/007 has been dispatched by road. LR copy attached.
 
-Stores
+Regards, Logistics

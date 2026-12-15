@@ -1,10 +1,10 @@
-From: sales@saffron-it-services-industries.example
+From: sales@mehta-fasteners.example
 To: accounts@acme-components.example
-Date: 2027-02-22
-Subject: Payment follow-up - invoice SIS27/013
+Date: 2026-11-02
+Subject: Statement of account
 
 Dear Accounts,
 
-Kindly arrange payment for invoice SIS27/013 at the earliest. Please share the UTR once released.
+Please find our statement of account for the quarter. Kindly confirm the balance.
 
 Regards

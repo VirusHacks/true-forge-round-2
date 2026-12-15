@@ -1,0 +1,1690 @@
+{
+ "case": "hard",
+ "model": "harness/harness-router",
+ "agent": "msme-review-routed",
+ "run": "HARD-20261215-145055",
+ "live_accuracy": 1.0,
+ "facts": {
+  "H01": {
+   "certificate": {
+    "present": false,
+    "nic_codes": [],
+    "cite": []
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-01-26",
+     "credit_days": 90,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-01-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 90 days from GRN date."
+      },
+      {
+       "doc_id": "documents/PO_PO-01-26.pdf",
+       "page": 1,
+       "quote": "Authorised Signatory"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H01",
+   "source": "agent"
+  },
+  "H02": {
+   "certificate": {
+    "present": false,
+    "nic_codes": [],
+    "cite": []
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-02-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-02-26.pdf",
+       "page": 1,
+       "quote": "Payment: within thirty (30) days of receipt and acceptance of material."
+      },
+      {
+       "doc_id": "documents/PO_PO-02-26.pdf",
+       "page": 1,
+       "quote": "Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H02",
+   "source": "agent"
+  },
+  "H03": {
+   "certificate": {
+    "present": false,
+    "nic_codes": [],
+    "cite": []
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-03-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-03-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 30 days from GRN date."
+      },
+      {
+       "doc_id": "documents/PO_PO-03-26.pdf",
+       "page": 1,
+       "quote": "Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H03",
+   "source": "agent"
+  },
+  "H04": {
+   "certificate": {
+    "present": false,
+    "nic_codes": [],
+    "cite": []
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-04-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-04-26.pdf",
+       "page": 1,
+       "quote": "Payment: within thirty (30) days of receipt and acceptance of material."
+      },
+      {
+       "doc_id": "documents/PO_PO-04-26.pdf",
+       "page": 1,
+       "quote": "Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H04",
+   "source": "agent"
+  },
+  "H05": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-24-1831495",
+    "category": "Medium",
+    "registered_on": "2024-02-03",
+    "nic_codes": [
+     "62011"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H05.pdf",
+      "page": 1,
+      "quote": "classified as a MEDIUM enterprise"
+     },
+     {
+      "doc_id": "documents/UDYAM_H05.pdf",
+      "page": 1,
+      "quote": "registration UDYAM-MH-24-1831495 since Feb 3, 2024"
+     },
+     {
+      "doc_id": "documents/UDYAM_H05.pdf",
+      "page": 1,
+      "quote": "Classification codes 62011"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-05-26",
+     "credit_days": 90,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-05-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 90 days from GRN date."
+      },
+      {
+       "doc_id": "documents/PO_PO-05-26.pdf",
+       "page": 1,
+       "quote": "Name: Authorised Signatory"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H05",
+   "source": "agent"
+  },
+  "H06": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-25-1839414",
+    "category": "Medium",
+    "registered_on": "2023-03-20",
+    "nic_codes": [
+     "25910"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H06.pdf",
+      "page": 1,
+      "quote": "UDYAM-MH-25-1839414"
+     },
+     {
+      "doc_id": "documents/UDYAM_H06.pdf",
+      "page": 1,
+      "quote": "2026-27 | Medium | ITR and GST data"
+     },
+     {
+      "doc_id": "documents/UDYAM_H06.pdf",
+      "page": 1,
+      "quote": "Incorporated / registered on 20th March 2023"
+     },
+     {
+      "doc_id": "documents/UDYAM_H06.pdf",
+      "page": 1,
+      "quote": "NIC 25910 (Manufacturing)"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-06-26",
+     "credit_days": 45,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-06-26.pdf",
+       "page": 1,
+       "quote": "within forty-five (45) days of receipt and acceptance of material"
+      },
+      {
+       "doc_id": "documents/PO_PO-06-26.pdf",
+       "page": 1,
+       "quote": "For Royal Industrial Supply Industries"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H06",
+   "source": "agent"
+  },
+  "H07": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-26-1847333",
+    "category": "Small",
+    "registered_on": "2021-01-05",
+    "nic_codes": [
+     "46900"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H07.pdf",
+      "page": 1,
+      "quote": "classified as a SMALL enterprise"
+     },
+     {
+      "doc_id": "documents/UDYAM_H07.pdf",
+      "page": 1,
+      "quote": "UDYAM-MH-26-1847333 since Jan 5, 2021"
+     },
+     {
+      "doc_id": "documents/UDYAM_H07.pdf",
+      "page": 1,
+      "quote": "National Industrial Classification codes 46900"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-07-26",
+     "credit_days": 45,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-07-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 45 days from GRN date."
+      },
+      {
+       "doc_id": "documents/PO_PO-07-26.pdf",
+       "page": 1,
+       "quote": "Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H07",
+   "source": "agent"
+  },
+  "H08": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-GJ-18-1855252",
+    "category": "Micro",
+    "registered_on": "2022-02-05",
+    "nic_codes": [
+     "46900"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H08.pdf",
+      "page": 1,
+      "quote": "2026-27 | Micro | ITR and GST data"
+     },
+     {
+      "doc_id": "documents/UDYAM_H08.pdf",
+      "page": 1,
+      "quote": "NIC 46900 (Trading)"
+     },
+     {
+      "doc_id": "documents/UDYAM_H08.pdf",
+      "page": 1,
+      "quote": "Incorporated / registered on 5th February 2022"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-08-26",
+     "credit_days": 45,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-08-26.pdf",
+       "page": 1,
+       "quote": "Payment: within forty-five (45) days of receipt and acceptance of material."
+      },
+      {
+       "doc_id": "documents/PO_PO-08-26.pdf",
+       "page": 1,
+       "quote": "Name: Authorised Signatory"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H08",
+   "source": "agent"
+  },
+  "H09": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-KA-19-1863171",
+    "category": "Micro",
+    "registered_on": "2023-11-18",
+    "nic_codes": [
+     "62011"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H09.pdf",
+      "page": 1,
+      "quote": "registration UDYAM-KA-19-1863171 since Nov 18, 2023"
+     },
+     {
+      "doc_id": "documents/UDYAM_H09.pdf",
+      "page": 1,
+      "quote": "classified as a MICRO enterprise"
+     },
+     {
+      "doc_id": "documents/UDYAM_H09.pdf",
+      "page": 1,
+      "quote": "Industrial Classification codes 62011"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-09-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-09-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 30 days from GRN date"
+      },
+      {
+       "doc_id": "documents/PO_PO-09-26.pdf",
+       "page": 1,
+       "quote": "For Metro Wholesale Supplies Industries:"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H09",
+   "source": "agent"
+  },
+  "H10": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-TN-20-1871090",
+    "category": "Micro",
+    "registered_on": "2023-03-31",
+    "nic_codes": [
+     "25910"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H10.pdf",
+      "page": 1,
+      "quote": "UDYAM-TN-20-1871090"
+     },
+     {
+      "doc_id": "documents/UDYAM_H10.pdf",
+      "page": 1,
+      "quote": "2026-27 | Micro | ITR and GST data"
+     },
+     {
+      "doc_id": "documents/UDYAM_H10.pdf",
+      "page": 1,
+      "quote": "Incorporated / registered on 31st March 2023"
+     },
+     {
+      "doc_id": "documents/UDYAM_H10.pdf",
+      "page": 1,
+      "quote": "NIC 25910 (Manufacturing)"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-10-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-10-26.pdf",
+       "page": 1,
+       "quote": "Payment: within thirty (30) days of receipt and acceptance of material."
+      },
+      {
+       "doc_id": "documents/PO_PO-10-26.pdf",
+       "page": 1,
+       "quote": "For Raj Hydraulics:"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H10",
+   "source": "agent"
+  },
+  "H11": {
+   "certificate": {
+    "present": false,
+    "nic_codes": [],
+    "cite": []
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-11-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-11-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 30 days from GRN date."
+      },
+      {
+       "doc_id": "documents/PO_PO-11-26.pdf",
+       "page": 1,
+       "quote": "For Kiran Industrial Services:"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H11",
+   "source": "agent"
+  },
+  "H12": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-22-1886928",
+    "category": "Small",
+    "registered_on": "2026-09-15",
+    "nic_codes": [
+     "22220"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H12.pdf",
+      "page": 1,
+      "quote": "Udyam Reg. No  UDYAM-MH-22-1886928"
+     },
+     {
+      "doc_id": "documents/UDYAM_H12.pdf",
+      "page": 1,
+      "quote": "2026-27 | Small | ITR and GST data"
+     },
+     {
+      "doc_id": "documents/UDYAM_H12.pdf",
+      "page": 1,
+      "quote": "registered on 15th September 2026"
+     },
+     {
+      "doc_id": "documents/UDYAM_H12.pdf",
+      "page": 1,
+      "quote": "NIC 22220 (Manufacturing)"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-12-26",
+     "credit_days": 60,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-12-26.pdf",
+       "page": 1,
+       "quote": "Payment: within sixty (60) days of receipt and acceptance of material."
+      },
+      {
+       "doc_id": "documents/PO_PO-12-26.pdf",
+       "page": 1,
+       "quote": "For Ambika Steel Traders Industries:  Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H12",
+   "source": "agent"
+  },
+  "H13": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-23-1894847",
+    "category": "Small",
+    "registered_on": "2021-07-01",
+    "nic_codes": [
+     "25910"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H13.pdf",
+      "page": 1,
+      "quote": "registration UDYAM-MH-23-1894847 since Jul 1, 2021"
+     },
+     {
+      "doc_id": "documents/UDYAM_H13.pdf",
+      "page": 1,
+      "quote": "classified as a SMALL enterprise"
+     },
+     {
+      "doc_id": "documents/UDYAM_H13.pdf",
+      "page": 1,
+      "quote": "under National Industrial Classification codes 25910"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-13-26",
+     "credit_days": 90,
+     "signed": false,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-13-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 90 days from GRN date"
+      },
+      {
+       "doc_id": "documents/PO_PO-13-26.pdf",
+       "page": 1,
+       "quote": "(signature pending)"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H13",
+   "source": "agent"
+  },
+  "H14": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-24-1902766",
+    "category": "Micro",
+    "registered_on": "2024-08-30",
+    "nic_codes": [
+     "25910"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H14.pdf",
+      "page": 1,
+      "quote": "2026-27 | Micro | ITR and GST data"
+     },
+     {
+      "doc_id": "documents/UDYAM_H14.pdf",
+      "page": 1,
+      "quote": "NIC 25910 (Manufacturing)"
+     },
+     {
+      "doc_id": "documents/UDYAM_H14.pdf",
+      "page": 1,
+      "quote": "Incorporated / registered on 30th August 2024"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-14-26",
+     "credit_days": 90,
+     "signed": false,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-14-26.pdf",
+       "page": 1,
+       "quote": "Payment: within ninety (90) days of receipt and acceptance of material."
+      },
+      {
+       "doc_id": "documents/PO_PO-14-26.pdf",
+       "page": 1,
+       "quote": "For Tara Electricals:  ____________  (signature pending)"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H14",
+   "source": "agent"
+  },
+  "H15": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-GJ-25-1910685",
+    "category": "Micro",
+    "registered_on": "2023-10-03",
+    "nic_codes": [
+     "28140"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H15.pdf",
+      "page": 1,
+      "quote": "classified as a MICRO enterprise"
+     },
+     {
+      "doc_id": "documents/UDYAM_H15.pdf",
+      "page": 1,
+      "quote": "since Oct 3, 2023"
+     },
+     {
+      "doc_id": "documents/UDYAM_H15.pdf",
+      "page": 1,
+      "quote": "under National Industrial Classification codes 28140"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-15-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-15-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 30 days from GRN date."
+      },
+      {
+       "doc_id": "documents/PO_PO-15-26.pdf",
+       "page": 1,
+       "quote": "For National Bearings Industries:"
+      }
+     ]
+    }
+   ],
+   "amendments": [
+    {
+     "po_no": "PO-15-26",
+     "effective": "2026-12-01",
+     "credit_days": 45,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "correspondence/EM-0022.txt",
+       "page": 1,
+       "quote": "to 45 days from acceptance"
+      },
+      {
+       "doc_id": "correspondence/EM-0085.txt",
+       "page": 1,
+       "quote": "we agree to 45 days on PO PO-15-26"
+      }
+     ]
+    }
+   ],
+   "objections": [],
+   "vendor_id": "H15",
+   "source": "agent"
+  },
+  "H16": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-KA-26-1918604",
+    "category": "Small",
+    "registered_on": "2023-05-06",
+    "nic_codes": [
+     "25910"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H16.pdf",
+      "page": 1,
+      "quote": "UDYAM-KA-26-1918604"
+     },
+     {
+      "doc_id": "documents/UDYAM_H16.pdf",
+      "page": 1,
+      "quote": "2026-27 | Small | ITR and GST data"
+     },
+     {
+      "doc_id": "documents/UDYAM_H16.pdf",
+      "page": 1,
+      "quote": "Incorporated / registered on 6th May 2023"
+     },
+     {
+      "doc_id": "documents/UDYAM_H16.pdf",
+      "page": 1,
+      "quote": "NIC 25910 (Manufacturing)"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-16-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-16-26.pdf",
+       "page": 1,
+       "quote": "Payment: within thirty (30) days of receipt and acceptance of material."
+      },
+      {
+       "doc_id": "documents/PO_PO-16-26.pdf",
+       "page": 1,
+       "quote": "Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [
+    {
+     "po_no": "PO-16-26",
+     "effective": "2026-12-01",
+     "credit_days": 45,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "correspondence/EM-0074.txt",
+       "page": 1,
+       "quote": "we propose to revise the payment terms on PO PO-16-26 to 45 days from acceptance"
+      },
+      {
+       "doc_id": "correspondence/EM-0011.txt",
+       "page": 1,
+       "quote": "Confirmed - we agree to 45 days on PO PO-16-26 from 1st December 2026"
+      }
+     ]
+    }
+   ],
+   "objections": [],
+   "vendor_id": "H16",
+   "source": "agent"
+  },
+  "H17": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-TN-18-1926523",
+    "category": "Small",
+    "registered_on": "2022-04-11",
+    "nic_codes": [
+     "22220"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H17.pdf",
+      "page": 1,
+      "quote": "registration UDYAM-TN-18-1926523 since Apr 11, 2022"
+     },
+     {
+      "doc_id": "documents/UDYAM_H17.pdf",
+      "page": 1,
+      "quote": "classified as a SMALL enterprise"
+     },
+     {
+      "doc_id": "documents/UDYAM_H17.pdf",
+      "page": 1,
+      "quote": "National Industrial Classification codes 22220"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-17-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-17-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 30 days from GRN date."
+      },
+      {
+       "doc_id": "documents/PO_PO-17-26.pdf",
+       "page": 1,
+       "quote": "For Gomti Engineering:  Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [
+    {
+     "po_no": "PO-17-26",
+     "effective": "2026-12-01",
+     "credit_days": 45,
+     "signed": false,
+     "cite": [
+      {
+       "doc_id": "correspondence/EM-0105.txt",
+       "page": 1,
+       "quote": "propose to revise the payment terms on PO PO-17-26 to 45 days from acceptance, with effect from 1st December 2026"
+      }
+     ]
+    }
+   ],
+   "objections": [],
+   "vendor_id": "H17",
+   "source": "agent"
+  },
+  "H18": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-DL-19-1934442",
+    "category": "Micro",
+    "registered_on": "2023-01-27",
+    "nic_codes": [
+     "22220"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H18.pdf",
+      "page": 1,
+      "quote": "e-CERTIFICATE OF UDYAM REGISTRATION"
+     },
+     {
+      "doc_id": "documents/UDYAM_H18.pdf",
+      "page": 1,
+      "quote": "2026-27 | Micro | ITR and GST data"
+     },
+     {
+      "doc_id": "documents/UDYAM_H18.pdf",
+      "page": 1,
+      "quote": "Incorporated / registered on 27th January 2023"
+     },
+     {
+      "doc_id": "documents/UDYAM_H18.pdf",
+      "page": 1,
+      "quote": "NIC 22220 (Manufacturing)"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-18-26",
+     "credit_days": 60,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-18-26.pdf",
+       "page": 1,
+       "quote": "within sixty (60) days of receipt and acceptance of material"
+      },
+      {
+       "doc_id": "documents/PO_PO-18-26.pdf",
+       "page": 1,
+       "quote": "For Arya Wires Industries:"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [
+    {
+     "invoice_no": "AWI18/001",
+     "raised_on": "2027-02-25",
+     "removed_on": "2027-03-18",
+     "cite_raised": {
+      "doc_id": "correspondence/EM-0014.txt",
+      "page": 1,
+      "quote": "We cannot accept the consignment received against AWI18/001"
+     },
+     "cite_removed": {
+      "doc_id": "correspondence/EM-0064.txt",
+      "page": 1,
+      "quote": "Re-supplied the full quantity against AWI18/001 today"
+     }
+    }
+   ],
+   "vendor_id": "H18",
+   "source": "agent"
+  },
+  "H19": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-20-1942361",
+    "category": "Small",
+    "registered_on": "2021-04-30",
+    "nic_codes": [
+     "28140"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H19.pdf",
+      "page": 1,
+      "quote": "classified as a SMALL enterprise"
+     },
+     {
+      "doc_id": "documents/UDYAM_H19.pdf",
+      "page": 1,
+      "quote": "since Apr 30, 2021"
+     },
+     {
+      "doc_id": "documents/UDYAM_H19.pdf",
+      "page": 1,
+      "quote": "National Industrial Classification codes 28140"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-19-26",
+     "credit_days": 45,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-19-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 45 days from GRN date."
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [
+    {
+     "invoice_no": "VF19/001",
+     "raised_on": "2027-02-25",
+     "removed_on": "2027-03-18",
+     "cite_raised": {
+      "doc_id": "correspondence/EM-0117.txt",
+      "page": 1,
+      "quote": "Material against VF19-001 rejected at incoming inspection (porosity)"
+     },
+     "cite_removed": {
+      "doc_id": "correspondence/EM-0080.txt",
+      "page": 1,
+      "quote": "Rework on VF19-001 completed and redelivered today"
+     }
+    }
+   ],
+   "vendor_id": "H19",
+   "source": "agent"
+  },
+  "H20": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-21-1950280",
+    "category": "Small",
+    "registered_on": "2022-10-08",
+    "nic_codes": [
+     "62011"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H20.pdf",
+      "page": 1,
+      "quote": "2026-27 | Small | ITR and GST data"
+     },
+     {
+      "doc_id": "documents/UDYAM_H20.pdf",
+      "page": 1,
+      "quote": "UDYAM-MH-21-1950280"
+     },
+     {
+      "doc_id": "documents/UDYAM_H20.pdf",
+      "page": 1,
+      "quote": "8th October 2022"
+     },
+     {
+      "doc_id": "documents/UDYAM_H20.pdf",
+      "page": 1,
+      "quote": "NIC 62011"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-20-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-20-26.pdf",
+       "page": 1,
+       "quote": "Payment: within thirty (30) days of receipt and acceptance of material."
+      },
+      {
+       "doc_id": "documents/PO_PO-20-26.pdf",
+       "page": 1,
+       "quote": "For Lotus Enterprises:  Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [
+    {
+     "invoice_no": "LE20/001",
+     "raised_on": "2027-02-25",
+     "removed_on": "2027-03-18",
+     "cite_raised": {
+      "doc_id": "correspondence/EM-0077.txt",
+      "page": 1,
+      "quote": "QC has failed the lot against Inv no. LE20 001. Please arrange to lift the material; we are not taking it into stock."
+     },
+     "cite_removed": {
+      "doc_id": "correspondence/EM-0103.txt",
+      "page": 1,
+      "quote": "Replacement lot for Inv no. LE20 001 delivered this morning; defects rectified as discussed."
+     }
+    }
+   ],
+   "vendor_id": "H20",
+   "source": "agent"
+  },
+  "H21": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-22-1958199",
+    "category": "Micro",
+    "registered_on": "2021-10-30",
+    "nic_codes": [
+     "62011"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H21.pdf",
+      "page": 1,
+      "quote": "classified as a MICRO enterprise"
+     },
+     {
+      "doc_id": "documents/UDYAM_H21.pdf",
+      "page": 1,
+      "quote": "UDYAM-MH-22-1958199 since Oct 30, 2021"
+     },
+     {
+      "doc_id": "documents/UDYAM_H21.pdf",
+      "page": 1,
+      "quote": "Industrial Classification codes 62011"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-21-26",
+     "credit_days": 60,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-21-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 60 days from GRN date."
+      },
+      {
+       "doc_id": "documents/PO_PO-21-26.pdf",
+       "page": 1,
+       "quote": "Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [
+    {
+     "invoice_no": "OVA21/001",
+     "raised_on": "2027-02-25",
+     "removed_on": "2027-03-18",
+     "cite_raised": {
+      "doc_id": "correspondence/EM-0021.txt",
+      "page": 1,
+      "quote": "The work billed under OVA21/001 is not acceptable"
+     },
+     "cite_removed": {
+      "doc_id": "correspondence/EM-0092.txt",
+      "page": 1,
+      "quote": "Re-supplied the full quantity against OVA21/001"
+     }
+    }
+   ],
+   "vendor_id": "H21",
+   "source": "agent"
+  },
+  "H22": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-GJ-23-1966118",
+    "category": "Small",
+    "registered_on": "2023-11-20",
+    "nic_codes": [
+     "22220"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H22.pdf",
+      "page": 1,
+      "quote": "2026-27 | Small | ITR and GST data"
+     },
+     {
+      "doc_id": "documents/UDYAM_H22.pdf",
+      "page": 1,
+      "quote": "NIC 22220 (Manufacturing)"
+     },
+     {
+      "doc_id": "documents/UDYAM_H22.pdf",
+      "page": 1,
+      "quote": "registered on 20th November 2023"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-22-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-22-26.pdf",
+       "page": 1,
+       "quote": "Payment: within thirty (30) days of receipt and acceptance of material."
+      },
+      {
+       "doc_id": "documents/PO_PO-22-26.pdf",
+       "page": 1,
+       "quote": "Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [
+    {
+     "invoice_no": "SL22/001",
+     "raised_on": "2027-02-25",
+     "removed_on": "2027-03-18",
+     "cite_raised": {
+      "doc_id": "correspondence/EM-0041.txt",
+      "page": 1,
+      "quote": "QC has failed the lot against SL22-001"
+     },
+     "cite_removed": {
+      "doc_id": "correspondence/EM-0107.txt",
+      "page": 1,
+      "quote": "Rework on SL22-001 completed and redelivered today"
+     }
+    }
+   ],
+   "vendor_id": "H22",
+   "source": "agent"
+  },
+  "H23": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-KA-24-1974037",
+    "category": "Micro",
+    "registered_on": "2024-05-01",
+    "nic_codes": [
+     "22220"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H23.pdf",
+      "page": 1,
+      "quote": "UDYAM-KA-24-1974037"
+     },
+     {
+      "doc_id": "documents/UDYAM_H23.pdf",
+      "page": 1,
+      "quote": "classified as a MICRO enterprise"
+     },
+     {
+      "doc_id": "documents/UDYAM_H23.pdf",
+      "page": 1,
+      "quote": "National Industrial Classification codes 22220"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-23-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-23-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 30 days from GRN date."
+      },
+      {
+       "doc_id": "documents/PO_PO-23-26.pdf",
+       "page": 1,
+       "quote": "Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [
+    {
+     "invoice_no": "KPT23/001",
+     "raised_on": "2027-02-25",
+     "removed_on": "2027-03-18",
+     "cite_raised": {
+      "doc_id": "correspondence/EM-0094.txt",
+      "page": 1,
+      "quote": "QC has failed the lot against Inv no. KPT23 001"
+     },
+     "cite_removed": {
+      "doc_id": "correspondence/EM-0018.txt",
+      "page": 1,
+      "quote": "Replacement lot for Inv no. KPT23 001 delivered this morning"
+     }
+    }
+   ],
+   "vendor_id": "H23",
+   "source": "agent"
+  },
+  "H24": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-TN-25-1981956",
+    "category": "Micro",
+    "registered_on": "2023-06-17",
+    "nic_codes": [
+     "22220"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H24.pdf",
+      "page": 1,
+      "quote": "Udyam Reg. No  UDYAM-TN-25-1981956"
+     },
+     {
+      "doc_id": "documents/UDYAM_H24.pdf",
+      "page": 1,
+      "quote": "2026-27 | Micro | ITR and GST data"
+     },
+     {
+      "doc_id": "documents/UDYAM_H24.pdf",
+      "page": 1,
+      "quote": "NIC 22220 (Manufacturing)"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-24-26",
+     "credit_days": 60,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-24-26.pdf",
+       "page": 1,
+       "quote": "Payment: within sixty (60) days of receipt and acceptance of material."
+      },
+      {
+       "doc_id": "documents/PO_PO-24-26.pdf",
+       "page": 1,
+       "quote": "For Nashik Springs Industries:"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [
+    {
+     "invoice_no": "NSI24/002",
+     "raised_on": "2027-02-23",
+     "removed_on": "2027-03-12",
+     "cite_raised": {
+      "doc_id": "correspondence/EM-0114.txt",
+      "page": 1,
+      "quote": "Material against NSI24/002 rejected at incoming inspection (porosity)"
+     },
+     "cite_removed": {
+      "doc_id": "correspondence/EM-0056.txt",
+      "page": 1,
+      "quote": "Rework on NSI24/002 completed and redelivered today"
+     }
+    }
+   ],
+   "vendor_id": "H24",
+   "source": "agent"
+  },
+  "H25": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-DL-26-1989875",
+    "category": "Small",
+    "registered_on": "2023-07-03",
+    "nic_codes": [
+     "22220"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H25.pdf",
+      "page": 1,
+      "quote": "classified as a SMALL enterprise"
+     },
+     {
+      "doc_id": "documents/UDYAM_H25.pdf",
+      "page": 1,
+      "quote": "registration UDYAM-DL-26-1989875 since Jul 3, 2023"
+     },
+     {
+      "doc_id": "documents/UDYAM_H25.pdf",
+      "page": 1,
+      "quote": "Industrial Classification codes 22220"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-25-26",
+     "credit_days": 45,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-25-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 45 days from GRN date."
+      },
+      {
+       "doc_id": "documents/PO_PO-25-26.pdf",
+       "page": 1,
+       "quote": "Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [
+    {
+     "invoice_no": "NM25/002",
+     "raised_on": "2027-02-23",
+     "removed_on": "2027-03-12",
+     "cite_raised": {
+      "doc_id": "correspondence/EM-0088.txt",
+      "page": 1,
+      "quote": "QC has failed the lot against NM25-002"
+     },
+     "cite_removed": {
+      "doc_id": "correspondence/EM-0108.txt",
+      "page": 1,
+      "quote": "Re-supplied the full quantity against NM25-002 today"
+     }
+    }
+   ],
+   "vendor_id": "H25",
+   "source": "agent"
+  },
+  "H26": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-18-1997794",
+    "category": "Small",
+    "registered_on": "2025-02-23",
+    "nic_codes": [
+     "81210"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H26.pdf",
+      "page": 1,
+      "quote": "UDYAM-MH-18-1997794"
+     },
+     {
+      "doc_id": "documents/UDYAM_H26.pdf",
+      "page": 1,
+      "quote": "2026-27 | Small | ITR and GST data"
+     },
+     {
+      "doc_id": "documents/UDYAM_H26.pdf",
+      "page": 1,
+      "quote": "Incorporated / registered on 23rd February 2025"
+     },
+     {
+      "doc_id": "documents/UDYAM_H26.pdf",
+      "page": 1,
+      "quote": "NIC 81210 (Services)"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-26-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-26-26.pdf",
+       "page": 1,
+       "quote": "Payment: within thirty (30) days of receipt and acceptance of material."
+      },
+      {
+       "doc_id": "documents/PO_PO-26-26.pdf",
+       "page": 1,
+       "quote": "For Saraswati Printers:"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [
+    {
+     "invoice_no": "SP26/002",
+     "raised_on": "2027-02-26",
+     "removed_on": "2027-03-12",
+     "cite_raised": {
+      "doc_id": "correspondence/EM-0073.txt",
+      "page": 1,
+      "quote": "Material against Inv no. SP26 002 rejected at incoming inspection"
+     },
+     "cite_removed": {
+      "doc_id": "correspondence/EM-0127.txt",
+      "page": 1,
+      "quote": "Replacement lot for Inv no. SP26 002 delivered this morning"
+     }
+    }
+   ],
+   "vendor_id": "H26",
+   "source": "agent"
+  },
+  "H27": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-19-2005713",
+    "category": "Micro",
+    "registered_on": "2021-12-18",
+    "nic_codes": [
+     "28140"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H27.pdf",
+      "page": 1,
+      "quote": "registration UDYAM-MH-19-2005713 since Dec 18, 2021"
+     },
+     {
+      "doc_id": "documents/UDYAM_H27.pdf",
+      "page": 1,
+      "quote": "classified as a MICRO enterprise"
+     },
+     {
+      "doc_id": "documents/UDYAM_H27.pdf",
+      "page": 1,
+      "quote": "National Industrial Classification codes 28140"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-27-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-27-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 30 days from GRN date."
+      },
+      {
+       "doc_id": "documents/PO_PO-27-26.pdf",
+       "page": 1,
+       "quote": "For Saffron IT Services Industries:"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [
+    {
+     "invoice_no": "SIS27/003",
+     "raised_on": "2026-10-01",
+     "cite_raised": {
+      "doc_id": "correspondence/EM-0076.txt",
+      "page": 1,
+      "quote": "QC has failed the lot against SIS27/003"
+     }
+    }
+   ],
+   "vendor_id": "H27",
+   "source": "agent"
+  },
+  "H28": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-MH-20-2013632",
+    "category": "Micro",
+    "registered_on": "2024-02-21",
+    "nic_codes": [
+     "22220"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H28.pdf",
+      "page": 1,
+      "quote": "Udyam Reg. No  UDYAM-MH-20-2013632"
+     },
+     {
+      "doc_id": "documents/UDYAM_H28.pdf",
+      "page": 1,
+      "quote": "2026-27 | Micro | ITR and GST data"
+     },
+     {
+      "doc_id": "documents/UDYAM_H28.pdf",
+      "page": 1,
+      "quote": "Incorporated / registered on 21st February 2024"
+     },
+     {
+      "doc_id": "documents/UDYAM_H28.pdf",
+      "page": 1,
+      "quote": "NIC 22220 (Manufacturing)"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-28-26",
+     "credit_days": 30,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-28-26.pdf",
+       "page": 1,
+       "quote": "Payment: within thirty (30) days of receipt and acceptance of material."
+      },
+      {
+       "doc_id": "documents/PO_PO-28-26.pdf",
+       "page": 1,
+       "quote": "For Galaxy Moulders:  Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [
+    {
+     "invoice_no": "GM28/003",
+     "raised_on": "2027-01-12",
+     "cite_raised": {
+      "doc_id": "correspondence/EM-0135.txt",
+      "page": 1,
+      "quote": "Material against GM28-003 rejected at incoming inspection (porosity)."
+     }
+    }
+   ],
+   "vendor_id": "H28",
+   "source": "agent"
+  },
+  "H29": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-GJ-21-2021551",
+    "category": "Small",
+    "registered_on": "2023-07-22",
+    "nic_codes": [
+     "25910"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H29.pdf",
+      "page": 1,
+      "quote": "UDYAM-GJ-21-2021551"
+     },
+     {
+      "doc_id": "documents/UDYAM_H29.pdf",
+      "page": 1,
+      "quote": "classified as a SMALL enterprise"
+     },
+     {
+      "doc_id": "documents/UDYAM_H29.pdf",
+      "page": 1,
+      "quote": "National Industrial Classification codes 25910"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-29-26",
+     "credit_days": 60,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-29-26.pdf",
+       "page": 1,
+       "quote": "Credit period - 60 days from GRN date."
+      },
+      {
+       "doc_id": "documents/PO_PO-29-26.pdf",
+       "page": 1,
+       "quote": "For Western Chemicals:"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H29",
+   "source": "agent"
+  },
+  "H30": {
+   "certificate": {
+    "present": true,
+    "udyam_number": "UDYAM-KA-22-2029470",
+    "category": "Small",
+    "registered_on": "2024-04-30",
+    "nic_codes": [
+     "81210"
+    ],
+    "cite": [
+     {
+      "doc_id": "documents/UDYAM_H30.pdf",
+      "page": 1,
+      "quote": "UDYAM-KA-22-2029470"
+     },
+     {
+      "doc_id": "documents/UDYAM_H30.pdf",
+      "page": 1,
+      "quote": "registered on 30th April 2024"
+     },
+     {
+      "doc_id": "documents/UDYAM_H30.pdf",
+      "page": 1,
+      "quote": "2026-27 | Small | ITR and GST data"
+     },
+     {
+      "doc_id": "documents/UDYAM_H30.pdf",
+      "page": 1,
+      "quote": "NIC 81210"
+     }
+    ]
+   },
+   "purchase_orders": [
+    {
+     "po_no": "PO-30-26",
+     "credit_days": 60,
+     "signed": true,
+     "cite": [
+      {
+       "doc_id": "documents/PO_PO-30-26.pdf",
+       "page": 1,
+       "quote": "within sixty (60) days of receipt and acceptance of material"
+      },
+      {
+       "doc_id": "documents/PO_PO-30-26.pdf",
+       "page": 1,
+       "quote": "Sd/-"
+      }
+     ]
+    }
+   ],
+   "amendments": [],
+   "objections": [],
+   "vendor_id": "H30",
+   "source": "agent"
+  }
+ }
+}

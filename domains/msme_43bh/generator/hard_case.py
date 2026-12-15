@@ -44,7 +44,7 @@ def build_hard_card(seed: int = 11) -> dict:
             "certificate": None if large or n == 11 else {
                 "udyam_number": _udyam(100 + n), "category": category, "nic_codes": nic,
                 "registered_on": (date(2026, 9, 15) if n == 12
-                                  else date(2015, 1, 1) + timedelta(days=rng.randint(0, 3000)))},
+                                  else date(2020, 7, 1) + timedelta(days=rng.randint(0, 3000) % 1750))},
             "pos": [{"po_no": f"PO-{n:02d}-26", "credit_days": days, "signed": n not in (13, 14)}],
         }
         if n in (15, 16, 17):                                   # amendments agreed by email
@@ -61,7 +61,8 @@ def build_hard_card(seed: int = 11) -> dict:
         code = "".join(w[0] for w in name.split()[:3]).upper()
         for k in range(20):
             received = START + timedelta(days=rng.randint(0, 364))
-            inv = {"invoice_no": f"{code}{n:02d}/{k + 1:03d}", "vendor": vid, "date": received,
+            inv_date = max(START, received - timedelta(days=1 + (n + k) % 3))
+            inv = {"invoice_no": f"{code}{n:02d}/{k + 1:03d}", "vendor": vid, "date": inv_date,
                    "amount": rng.randint(20, 900) * 1000, "po_no": v["pos"][0]["po_no"], "received_on": received}
             invoices.append(inv)
             terms = v["pos"][0]["credit_days"] if v["pos"][0]["signed"] else 15

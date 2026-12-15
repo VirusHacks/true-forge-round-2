@@ -1,13 +1,10 @@
-From: sales@arya-wires-industries.example
+From: sales@coastal-freight.example
 To: accounts@acme-components.example
-Date: 2027-03-18
-Subject: RE: Lot against AWI18/001
+Date: 2027-01-26
+Subject: Price revision notice
 
-Dear Sir,
+Dear Customer,
 
-Replacement lot for AWI18/001 delivered this morning; defects rectified as discussed.
+Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
 
-Regards, Despatch
-
------Original message-----
-On 2027-02-25 Stores wrote: the lot against AWI18/001 is not accepted.
+Regards, Sales

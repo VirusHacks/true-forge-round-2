@@ -1,10 +1,10 @@
-From: sales@lotus-enterprises.example
-To: accounts@acme-components.example
-Date: 2026-09-22
-Subject: Payment follow-up - invoice LE20/013
+From: accounts@acme-components.example
+To: sales@classic-alloys.example
+Date: 2026-06-08
+Subject: GRN posted - invoice CA13/019
 
-Dear Accounts,
+Hi,
 
-Kindly arrange payment for invoice LE20/013 at the earliest. Please share the UTR once released.
+Goods against invoice CA13/019 are received and the GRN is posted. No issues observed.
 
-Regards
+Stores

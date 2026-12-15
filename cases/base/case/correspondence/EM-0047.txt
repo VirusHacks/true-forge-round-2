@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@pioneer-valves.example
-Date: 2026-05-19
-Subject: Delivery schedule for next month
+From: sales@shree-ganesh-castings.example
+To: accounts@acme-components.example
+Date: 2026-06-26
+Subject: Statement of account
 
-Hi,
+Dear Accounts,
 
-Sharing the tentative delivery schedule for next month. Please confirm capacity.
+Please find our statement of account for the quarter. Kindly confirm the balance.
 
-Thanks, Purchase
+Regards

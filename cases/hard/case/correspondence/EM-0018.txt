@@ -1,10 +1,13 @@
-From: accounts@acme-components.example
-To: sales@neel-moulds.example
-Date: 2027-02-23
-Subject: Lot against NM25-002
+From: sales@kavya-precision-tools.example
+To: accounts@acme-components.example
+Date: 2027-03-18
+Subject: RE: Lot against Inv no. KPT23 001
 
-Hi,
+Dear Sir,
 
-QC has failed the lot against NM25-002. Please arrange to lift the material; we are not taking it into stock.
+Replacement lot for Inv no. KPT23 001 delivered this morning; defects rectified as discussed.
 
-Stores, Acme Components
+Regards, Despatch
+
+-----Original message-----
+On 2027-02-25 Stores wrote: the lot against Inv no. KPT23 001 is not accepted.

@@ -134,18 +134,18 @@ make register MODEL=truefoundry/claude-haiku-5-5     # or truefoundry/deepseek-v
 
 Only between reviews, never during the judged one. Opus and Sonnet work too but cost 30–65× more for the same score.
 
-## 7b. Our model router (optional)
+## 7b. Finance-Aware 4-Tier Router & Vision OCR
 
 ```bash
-make router               # a 4th long-running tab: our router on :8780
-make configure            # once: adds the "harness" provider (TrueForge model harness/harness-router)
-make register MODEL=harness/harness-router AGENT=msme-review-graph-routed
+make router               # Finance-Aware Router on :8780 (or runs automatically in docker compose up)
+make configure            # registers truefoundry, google-gemini, harness/harness-router + all 4 agents (msme-review, msme-review-routed, msme-ocr, msme-due-watch)
 make calibrate            # after new benchmark runs: rebuild config/router.calibration.json
 ```
 
-In *Run a review* pick the agent by name in TrueForge, or run `make run CASE=… ` with `--agent msme-review-graph-routed`
-via `uv run python -m harness.eval.runner`. The audit pack then shows which model did each step and why. The judged
-agent (`msme-review`) does not need the router. How it decides and what it found: [ROUTING.md](ROUTING.md).
+In *Run a review* select **Finance Router (SA 320 Multi-Model)** (`msme-review-routed`) from the Agent dropdown, or run
+headlessly with `--agent msme-review-routed` via `uv run python -m harness.eval.runner`. The audit pack shows every
+tier, risk class, SA 320 materiality escalation, and cost. Scanned PDFs (like `cases/scanned/S1`) are automatically
+transcribed via TrueForge's `msme-ocr` agent and cached under `runs/ocr_cache/`. Details: [ROUTING.md](ROUTING.md).
 
 ## 8. When something goes wrong
 

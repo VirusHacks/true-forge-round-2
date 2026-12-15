@@ -1,10 +1,10 @@
-From: sales@tara-electricals.example
+From: sales@sakshi-housekeeping.example
 To: accounts@acme-components.example
-Date: 2026-07-26
-Subject: Dispatch details - invoice TE14/020
+Date: 2026-11-12
+Subject: Statement of account
 
-Dear Sir,
+Dear Accounts,
 
-The material against invoice TE14/020 has been dispatched by road. LR copy attached.
+Please find our statement of account for the quarter. Kindly confirm the balance.
 
-Regards, Logistics
+Regards

@@ -24,3 +24,6 @@ cases/workspaces/
 examples/client-demo/
 deploy/aws/*.local*
 !runs/audit-fix-*.jsonl
+!runs/finance-router-*.jsonl
+!runs/final-refresh-*.jsonl
+!runs/ocr_cache/

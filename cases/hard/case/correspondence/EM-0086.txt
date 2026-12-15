@@ -1,10 +1,10 @@
-From: sales@raj-hydraulics.example
+From: sales@classic-alloys.example
 To: accounts@acme-components.example
-Date: 2026-04-11
-Subject: Dispatch details - invoice RH10/007
+Date: 2026-11-12
+Subject: Payment follow-up - invoice CA13/003
 
-Dear Sir,
+Dear Accounts,
 
-The material against invoice RH10/007 has been dispatched by road. LR copy attached.
+Kindly arrange payment for invoice CA13/003 at the earliest. Please share the UTR once released.
 
-Regards, Logistics
+Regards

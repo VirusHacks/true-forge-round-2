@@ -20,7 +20,7 @@
 3. **Keep `harness/` 100% domain-agnostic.** Zero MSME strings, tax laws, or `msme_43bh` imports inside `harness/`. Domain specifics belong in `domains/msme_43bh/` and `domain.yaml`.
 4. **Keep `domains/msme_43bh/rules.py` and `domains/msme_43bh/oracle/oracle.py` strictly independent.** Zero shared helper functions or imports between them. Every rule change must be implemented independently in both and verified by `tests/test_oracle_agreement.py` and `tests/test_mutation.py`.
 5. **Never produce a silent wrong figure, negative total, or uncaught crash.** Every data problem or evidence conflict becomes a named hold with a resolution action.
-6. **Follow [CONTRIBUTING.md](CONTRIBUTING.md):** branch from `main`, atomic Conventional Commits (`feat(...)`, `fix(...)`, `perf(...)`, `docs(...)`, `test(...)`), and pass `uv run ruff check .` + `uv run pytest -q` (currently **725 tests**) before every commit.
+6. **Follow [CONTRIBUTING.md](CONTRIBUTING.md):** branch from `main`, atomic Conventional Commits (`feat(...)`, `fix(...)`, `perf(...)`, `docs(...)`, `test(...)`), and pass `uv run ruff check .` + `uv run pytest -q` (currently **786 tests**) before every commit.
 
 ---
 
@@ -30,14 +30,14 @@
 |---|---|
 | `harness/plugin_api.py` | Formal `DomainPlugin` Protocol, `validate_domain_spec`, `validate_plugin`, and domain-agnostic result/record/batch adapters |
 | `harness/state.py` | Atomic `checkpoint.json` persistence (`os.replace`) and mid-review crash recovery (`Run.restore`) |
-| `harness/ingest/` | Single-pass `ingest_case()` with parallel PDF extraction, lazy O(1) `CaseData.index()`, tolerant CSV normalization (`normalize.py`), column aliasing & validation (`validate.py`) |
+| `harness/ingest/` | Single-pass `ingest_case()` with parallel PDF extraction, TrueForge-native Vision OCR (`ocr.py`, `msme-ocr` + inline fallback, SHA-256 cache, 2048px normalization), lazy O(1) `CaseData.index()`, tolerant CSV normalization (`normalize.py`), column aliasing & validation (`validate.py`) |
 | `harness/graph/store.py` | Rarest-trigram prefiltered SQLite evidence graph (>97% regex skip, 100% lossless), batched inserts, `links(doc_id)` index, `entities_for_doc()`, memoized `shared_docs()`, `link_reasons()`, `stats()` |
 | `harness/context/pack.py` | O(entity) indexed lookups, BM25 + priority-ordered section budget allocation with head+tail excerpting, content-based PDF classification, `[SHARED with ...]` warnings, auditable context receipts |
 | `harness/verify/grounding.py` | Strict verbatim substring quote verification (no bypasses), canonical findings SHA-256 hash |
 | `harness/mcp/server.py` | Thread-safe (`RLock`) FastMCP server (`/mcp`, Bearer `$MCP_TOKEN`), stage machine, atomic checkpointing, `restore_run`, `timings_ms`, review close on release |
 | `harness/app_api.py` | Domain-agnostic REST API (`GET /api/health`, `/api/cases`, flat & nested ZIP upload, `/api/run`, `/api/doc`, `/api/start-review`) |
 | `harness/fintools/money.py` | Exact rupee arithmetic (`Decimal`, half-up) and MSMED s.16 monthly-compounded interest memo |
-| `harness/router/` | Our model router: relay between TrueForge and the gateway; difficulty from domain `routing:` weights, calibration from our runs (`make calibrate`), decision log shown in the audit pack; config in `config/router.yaml`; explained in `docs/ROUTING.md` |
+| `harness/router/` | Finance-Aware 4-tier model router (`glm-5-3-flash` → `deepseek-v4-1-flash` → `claude-haiku-5-5` → `claude-sonnet-5-5`): SA 320 monetary materiality, financial risk classes, vision modality lock, closed-loop MCP refusal escalation, soft budget cap, and provider-diverse `429/5xx` failover; calibrated by `make calibrate`; documented in `docs/ROUTING.md` |
 | `harness/workspace/` | Year-round client workspaces: store (living case per client, ingest log, overrides), email intake, read-only Tally XML client, daily check, alert/weekly emails, IMAP mailbox, `daemon` loop, REST routes `/api/clients/*`; the domain part is `domains/msme_43bh/workspace.py`; explained in `docs/CLIENTS.md` |
 | `harness/eval/` | Headless benchmark runner (`runner.py`), no-AI floor (`first_pass.py`), single-prompt L0 baseline (`single_prompt.py`), gateway spend tracker (`spend.py`) |
 | `domains/msme_43bh/domain.yaml` | Declarative schema: CSV columns + spreadsheet aliases, `content_pattern` PDF classifiers, pack budgets |
@@ -49,11 +49,11 @@
 | `domains/msme_43bh/generator/` | Synthetic case generator (PDFs, ledger, GRN, emails, hard layouts, decoys, judge cases `J01–J12`) |
 | `agent/instructions.md` | Orchestration prompt for `msme-review` (the main thread only; TrueForge subagents receive the pack, which ends with the evidence rules from `skills/msme-rulebook/SKILL.md`) |
 | `agent/watch_instructions.md` | Read-only unattended prompt for `msme-due-watch` (TrueForge cron / scheduled trigger) |
-| `agent/register.py` | Registers MCP server + `msme-review`, optional `msme-review-skills` (git skill + Daytona), `--with-watch` (`msme-due-watch` with `@read-only`), and `--deferred` (`preload: false`, `preload_tools`) |
+| `agent/register.py` | Registers MCP server + 4 TrueForge agents (`msme-review` with selective deferred tool loading via `APPROVAL_PRELOAD_TOOLS`, `msme-review-routed` on `harness/harness-router`, `msme-ocr` native Vision OCR, and read-only scheduled `msme-due-watch`) plus optional `msme-review-skills` (git skill + Daytona) |
 | `agent/demo_check.py` | Pre-demo go/no-go check (services, auth, and full deterministic + red-team + mutation test gate) |
 | `skills/msme-rulebook/` | Git-backed TrueForge skill (`VirusHacks/forge`, branch `skill/msme-rulebook`) |
 | `web/` | Next.js **MSME Close Desk**: Overview, Run a review (case shelf, ZIP upload, embedded TrueForge session, live register), Suppliers, To do, Audit pack (CSV, print to PDF), How it works; any past review via the top bar or `?run=` |
-| `cases/` | `samples/G1–G3`, `base` (50 vendors, 1,495 invoices), `hard` (30 vendors, 600 invoices), `hard-2` (held-out, 9 vendors, written outside the generator), `judge/J01–J12`, `templates/` |
+| `cases/` | `samples/G1–G3`, `base` (50 vendors, 1,495 invoices), `hard` (30 vendors, 600 invoices), `hard-2` (held-out, 9 vendors, written outside the generator), `judge/J01–J12`, `redteam/R1` (reworded CFO cash injection), `scanned/S1` (raster-only Udyam scan for Vision OCR), `templates/` |
 | `docs/` | Consolidated docs: [PROBLEM.md](docs/PROBLEM.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [RUBRIC.md](docs/RUBRIC.md), [CONTEXT_ENGINEERING.md](docs/CONTEXT_ENGINEERING.md), [HARDNESS.md](docs/HARDNESS.md), [FAILURE_MODES.md](docs/FAILURE_MODES.md), [EVALUATION.md](docs/EVALUATION.md), [RUNS.md](docs/RUNS.md) (every live batch, model and cost), [PRODUCT.md](docs/PRODUCT.md) (users, cadence, deployment), [ROUTING.md](docs/ROUTING.md) (our model router) |
 
 ---
@@ -76,6 +76,8 @@ Run `uv run ruff check .` and `uv run pytest -q` after every change.
 | `tests/test_judge_set.py` | End-to-end in-process MCP workflow on `J01–J12` judge cases |
 | `tests/test_agent_spec.py` | TrueForge agent spec validation (`msme-review`, `--with-watch`, `--deferred`) |
 | `tests/test_docs_links.py` | Every local relative link in `README.md` and `AGENTS.md` resolves to an existing file |
+| `tests/test_ocr.py` | TrueForge-native Vision OCR (`msme-ocr` multimodal `FileContentPart`), SHA-256 caching, `[[ILLEGIBLE]]` fail-closed, 2-provider TrueForge failover, 2048px normalization, `.png` uploads, and Vision tier routing |
+| `tests/test_hardening.py` | Excel copy-paste duplicate `entry_id` protection, MCA Form MSME-1 V3 4-bucket return, NIC `45403` parity, Tally SSRF guard (IPv4-mapped IPv6 + HTTP 302 redirect blocking), `/api/start-review` SSE stream & 409 lock, CSV formula-injection guard, `X-Content-Type-Options: nosniff` |
 | `tests/test_mcp_workflow.py` | Stage machine, findings hash invalidation, idempotent release, closed review after release, Bearer auth |
 
 ---

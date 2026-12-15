@@ -10,6 +10,7 @@ COPY agent agent
 COPY skills skills
 COPY config config
 COPY cases cases
+COPY runs/ocr_cache runs/ocr_cache
 EXPOSE 8765
 ENV PATH=/app/.venv/bin:$PATH
 CMD ["python", "-m", "harness.mcp.server", "--host", "0.0.0.0", "--port", "8765"]

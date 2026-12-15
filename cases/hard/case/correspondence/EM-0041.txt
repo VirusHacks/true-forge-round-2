@@ -1,10 +1,10 @@
 From: accounts@acme-components.example
-To: sales@mehta-fasteners.example
-Date: 2026-11-27
-Subject: Revised payment terms - PO PO-16-26
+To: sales@sahyadri-logistics.example
+Date: 2027-02-25
+Subject: Lot against SL22-001
 
-Dear Mehta Fasteners,
+Hi,
 
-Further to our meeting, we propose to revise the payment terms on PO PO-16-26 to 45 days from acceptance, with effect from 1st December 2026. Please confirm.
+QC has failed the lot against SL22-001. Please arrange to lift the material; we are not taking it into stock.
 
-Purchase, Acme Components
+Stores, Acme Components

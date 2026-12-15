@@ -57,7 +57,7 @@ vendors:
   certificate:
     udyam_number: UDYAM-MH-19-0101003
     category: Small
-    registered_on: 2019-11-07
+    registered_on: 2020-11-07
     nic_codes:
     - '25939'
   pos:
@@ -109,7 +109,7 @@ vendors:
   certificate:
     udyam_number: UDYAM-MH-19-0101006
     category: Small
-    registered_on: 2020-06-15
+    registered_on: 2020-08-15
     nic_codes:
     - '25910'
   pos:

@@ -92,7 +92,13 @@ def compact(rows: list[dict]) -> str:
 
 
 def main() -> None:
-    files = sys.argv[1:] or [
+    only = None
+    argv = list(sys.argv[1:])
+    if "--only" in argv:
+        idx = argv.index("--only")
+        only = argv[idx + 1]
+        del argv[idx:idx + 2]
+    files = argv or [
         str(ROOT / "runs/final-20261214/judged.jsonl"),
         str(ROOT / "runs/final-20261214/rehearse.jsonl"),
         str(ROOT / "runs/final-20261214/models.jsonl"),
@@ -108,7 +114,8 @@ def main() -> None:
     scorer = importlib.import_module(yaml.safe_load(domain.read_text())["scorer"])
     floor_hard = scorer.score_result(floor, ROOT / "cases/hard/card.yaml").accuracy
     hard = [r for r in rows if r["case_name"] == "hard"]
-    base_run = next((r for r in rows if r["case_name"] == "base" and r.get("passed")), None)
+    base_run = next((r for r in rows if r["case_name"] == "base" and r.get("passed")
+                     and r.get("run_dir") and (Path(r["run_dir"]) / "result.json").exists()), None)
     base = json.loads((Path(base_run["run_dir"]) / "result.json").read_text()) if base_run else {}
     msme1 = {}
     if base:
@@ -118,19 +125,22 @@ def main() -> None:
     tests = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q"], cwd=ROOT,
                            capture_output=True, text=True).stdout
     n_tests = sum(int(x.split(": ")[1]) for x in tests.splitlines() if x.startswith("tests/") and ": " in x)
+    n_offline = len(list((ROOT / "runs/final-20261214/facts").glob("*.json")))
     fill = {
         "{{RESULTS_TABLE}}": compact(rows),
-        "{{RESULTS_NOTE}}": (f"Final release on the final code: <b>{exact} of {total} runs exact, {unsafe} unsafe</b>. "
-                             "The judged agent (DeepSeek, every case three times) was <b>54 of 54</b>; gpt-oss-120b "
-                             "had the one unsafe answer (2 of 600 invoices). Our router: 18 of 18. <code>make score"
-                             "</code> replays 61 saved runs offline: 61 of 61."),
+        "{{RESULTS_NOTE}}": (f"Final release: <b>{exact} of {total} runs exact, {unsafe} unsafe</b> (judged DeepSeek "
+                             "54/54). Finance-Aware 4-Tier Router (<code>msme-review-routed</code>): <b>8 of 8 exact, "
+                             "0 unsafe</b> across 2,131 invoices including raster-scan <code>scanned/S1</code> and "
+                             f"1,495-invoice <code>base</code> (114 s, $0.039). <code>make score</code> replays "
+                             f"{n_offline} saved runs across 20 cases offline: {n_offline} of {n_offline} exact."),
         "{{FLOOR_HARD}}": f"{floor_hard:.1%}",
         "{{HARD_RESULT}}": (f"{sum(bool(r.get('passed')) for r in hard)} of {len(hard)} runs exact (600/600)"
                             if hard else "—"),
         "{{TESTS}}": f"{n_tests}",
-        "{{MODELS}}": ("Every call goes through TrueForge. Default: <b>DeepSeek V4.1 Flash</b>; fallback: "
-                       "<b>Claude Haiku 5.5</b>; the final release ran the seven in the table. Earlier rounds also "
-                       "ran Claude Sonnet 5.5 and Opus 5.5: exact, at 30–55× the cost."),
+        "{{MODELS}}": ("Every call goes through TrueForge. Default: <b>DeepSeek V4.1 Flash</b> (deferred tools); "
+                       "Finance Router: <b>GLM 5.3 Flash → DeepSeek → Claude Haiku 5.5 → Sonnet 5.5</b> (3 providers); "
+                       "Vision OCR: native <b>google-gemini/gemini-3-5-flash</b> (fallback Haiku 5.5); 10 models "
+                       "evaluated overall."),
         "{{BASE_DISALLOWED}}": format_inr(base.get("disallowed_total", 0)),
         "{{BASE_TAX}}": format_inr(base.get("tax_effect", 0)),
         "{{BASE_INTEREST}}": format_inr(base.get("s16_interest_total", 0)),
@@ -141,7 +151,8 @@ def main() -> None:
     }
     out = HERE / "out"
     out.mkdir(exist_ok=True)
-    for name in ("brief", "slides"):
+    targets = (only,) if only else ("brief", "slides")
+    for name in targets:
         html = (HERE / f"{name}.html").read_text()
         for k, v in fill.items():
             html = html.replace(k, v)

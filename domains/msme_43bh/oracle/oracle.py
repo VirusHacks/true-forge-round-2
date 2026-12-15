@@ -26,7 +26,7 @@ def _held_or_out(vendor: dict) -> tuple[str, str] | None:
     if cert["category"] not in ("Micro", "Small"):
         return ("OUT_OF_SCOPE", "NOT_MICRO_SMALL")
     codes = [str(c) for c in cert["nic_codes"]]
-    trade = sum(1 for c in codes if c[:2] in ("45", "46", "47") and c != "45200")
+    trade = sum(1 for c in codes if c[:2] in ("45", "46", "47") and c not in ("45200", "45403"))
     if trade == len(codes) and codes:
         return ("OUT_OF_SCOPE", "TRADER")
     if trade:

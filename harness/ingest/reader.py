@@ -19,8 +19,9 @@ PARALLEL_PDF_THRESHOLD = 16
 class Document:
     doc_id: str                    # path relative to the case folder, e.g. "documents/PO_P-101.pdf"
     kind: str                      # "pdf" | "email"
-    pages: list[str]               # PDF pages; an email is one page (headers + body)
+    pages: list[str]               # PDF/scan pages; an email is one page (headers + body)
     headers: dict = field(default_factory=dict)
+    ocr: dict | None = None        # Vision OCR provenance when transcribed via TrueForge (session_id, model, ...)
 
     @property
     def text(self) -> str:
@@ -101,11 +102,30 @@ def load_case(case_dir: str | Path, domain: dict) -> CaseData:
             r["_row"] = r.get(t["key"], "")
         tables[name] = rows
     docs: dict[str, Document] = {}
-    pdf_paths = sorted((root / "documents").glob("*.pdf")) if (root / "documents").is_dir() else []
+    from harness.ingest.ocr import IMAGE_MIMES, ocr_file
+
+    doc_dir = root / "documents"
+    pdf_paths = sorted(doc_dir.glob("*.pdf")) if doc_dir.is_dir() else []
     pdf_results, _ = load_pdfs(pdf_paths)
-    for f, pages, _ in pdf_results:
+    for f, pages, err in pdf_results:
         rel = f"documents/{f.name}"
-        docs[rel] = Document(rel, "pdf", pages)
+        ocr_meta = None
+        if err is None and not "".join(pages).strip():
+            ocr_res = ocr_file(f)
+            if ocr_res:
+                pages = ocr_res["pages"]
+                ocr_meta = {k: v for k, v in ocr_res.items() if k != "pages"}
+        docs[rel] = Document(rel, "pdf", pages, ocr=ocr_meta)
+    if doc_dir.is_dir():
+        for f in sorted(doc_dir.glob("*")):
+            if f.suffix.lower() in IMAGE_MIMES:
+                rel = f"documents/{f.name}"
+                ocr_res = ocr_file(f)
+                if ocr_res:
+                    docs[rel] = Document(rel, "pdf", ocr_res["pages"],
+                                         ocr={k: v for k, v in ocr_res.items() if k != "pages"})
+                else:
+                    docs[rel] = Document(rel, "pdf", [""])
     if (root / "correspondence").is_dir():
         for f in sorted((root / "correspondence").glob("*")):
             if f.suffix.lower() in (".txt", ".eml"):

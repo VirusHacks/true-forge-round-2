@@ -1,10 +1,10 @@
-From: sales@konkan-power-systems.example
+From: sales@zenith-pumps.example
 To: accounts@acme-components.example
-Date: 2026-05-01
-Subject: Payment follow-up - invoice V03/037
+Date: 2026-08-09
+Subject: Dispatch details - invoice V32/027
 
-Dear Accounts,
+Dear Sir,
 
-Kindly arrange payment for invoice V03/037 at the earliest. Please share the UTR once released.
+The material against invoice V32/027 has been dispatched by road. LR copy attached.
 
-Regards
+Regards, Logistics

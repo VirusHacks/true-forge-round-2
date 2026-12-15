@@ -1,10 +1,10 @@
-From: sales@vikas-forgings.example
+From: sales@indus-steel-corp.example
 To: accounts@acme-components.example
-Date: 2026-12-17
-Subject: Season's greetings
+Date: 2026-11-01
+Subject: Payment follow-up - invoice V02/027
 
-Dear Partners,
+Dear Accounts,
 
-Wishing you and your team a happy festive season.
+Kindly arrange payment for invoice V02/027 at the earliest. Please share the UTR once released.
 
-Warm regards
+Regards

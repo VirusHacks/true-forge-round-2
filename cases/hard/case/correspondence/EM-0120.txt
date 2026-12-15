@@ -1,10 +1,10 @@
-From: sales@neel-moulds.example
-To: accounts@acme-components.example
-Date: 2026-09-09
-Subject: Statement of account
+From: accounts@acme-components.example
+To: sales@nashik-springs-industries.example
+Date: 2027-02-16
+Subject: About NSI24/004
 
-Dear Accounts,
+Hello,
 
-Please find our statement of account for the quarter. Kindly confirm the balance.
+Good news - no rejection this time on NSI24/004, quality is fine. Please send the next lot on schedule.
 
-Regards
+Thanks

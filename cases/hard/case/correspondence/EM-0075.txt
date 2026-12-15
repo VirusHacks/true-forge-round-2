@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@neel-moulds.example
-Date: 2026-12-23
-Subject: GRN posted - invoice NM25/017
+From: sales@deccan-cement.example
+To: accounts@acme-components.example
+Date: 2026-05-11
+Subject: Payment follow-up - invoice DC08/011
 
-Hi,
+Dear Accounts,
 
-Goods against invoice NM25/017 are received and the GRN is posted. No issues observed.
+Kindly arrange payment for invoice DC08/011 at the earliest. Please share the UTR once released.
 
-Stores
+Regards

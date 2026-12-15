@@ -1,10 +1,10 @@
 From: accounts@acme-components.example
-To: sales@galaxy-moulders.example
-Date: 2026-09-25
-Subject: GRN posted - invoice GM28/019
+To: sales@national-bearings-industries.example
+Date: 2026-11-25
+Subject: Revised payment terms - PO PO-15-26
 
-Hi,
+Dear National Bearings Industries,
 
-Goods against invoice GM28/019 are received and the GRN is posted. No issues observed.
+Further to our meeting, we propose to revise the payment terms on PO PO-15-26 to 45 days from acceptance, with effect from 1st December 2026. Please confirm.
 
-Stores
+Purchase, Acme Components

@@ -1,6 +1,6 @@
-From: sales@neel-moulds.example
+From: sales@nashik-springs-industries.example
 To: accounts@acme-components.example
-Date: 2026-05-09
+Date: 2026-04-21
 Subject: Statement of account
 
 Dear Accounts,

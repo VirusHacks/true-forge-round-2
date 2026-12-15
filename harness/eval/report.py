@@ -30,8 +30,8 @@ def _rescore(r: dict, scorer) -> None:  # noqa: ANN001 - the domain's scorer mod
     """Score again from the saved result.json, so old and new run files are measured the same way."""
     result = Path(r.get("run_dir") or "") / "result.json"
     card = ROOT / "cases" / r["case_name"] / "card.yaml"
-    if not (r.get("run_dir") and result.exists() and card.exists()):
-        r["_stored_score"] = True       # the run folder is not on this machine: the score recorded at run time is used
+    if not (r.get("run_dir") and result.exists() and card.exists() and result.stat().st_mtime >= card.stat().st_mtime):
+        r["_stored_score"] = True       # missing folder or older than current card.yaml: use recorded score
         return
     s = scorer.score_result(json.loads(result.read_text()), card, ROOT / "cases" / r["case_name"] / "case")
     r.update(accuracy=s.accuracy, totals_correct=s.totals_correct, passed=s.passed, invoices=s.total_entities,

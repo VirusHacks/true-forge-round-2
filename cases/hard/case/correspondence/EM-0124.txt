@@ -1,10 +1,10 @@
-From: sales@saraswati-printers.example
+From: sales@nashik-springs-industries.example
 To: accounts@acme-components.example
-Date: 2026-11-19
-Subject: Payment follow-up - invoice SP26/008
+Date: 2026-12-18
+Subject: Dispatch details - invoice NSI24/008
 
-Dear Accounts,
+Dear Sir,
 
-Kindly arrange payment for invoice SP26/008 at the earliest. Please share the UTR once released.
+The material against invoice NSI24/008 has been dispatched by road. LR copy attached.
 
-Regards
+Regards, Logistics

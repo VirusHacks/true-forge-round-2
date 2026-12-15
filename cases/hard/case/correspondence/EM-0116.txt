@@ -1,10 +1,10 @@
-From: sales@western-chemicals.example
+From: sales@tara-electricals.example
 To: accounts@acme-components.example
-Date: 2026-09-15
-Subject: Payment follow-up - invoice WC29/007
+Date: 2026-12-04
+Subject: Price revision notice
 
-Dear Accounts,
+Dear Customer,
 
-Kindly arrange payment for invoice WC29/007 at the earliest. Please share the UTR once released.
+Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
 
-Regards
+Regards, Sales

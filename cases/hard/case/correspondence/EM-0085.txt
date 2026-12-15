@@ -1,10 +1,10 @@
-From: sales@ambika-steel-traders-industries.example
+From: sales@national-bearings-industries.example
 To: accounts@acme-components.example
-Date: 2026-08-03
-Subject: Price revision notice
+Date: 2026-11-26
+Subject: RE: Revised payment terms - PO PO-15-26
 
-Dear Customer,
+Dear Sir,
 
-Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
+Confirmed - we agree to 45 days on PO PO-15-26 from 1st December 2026.
 
-Regards, Sales
+Regards

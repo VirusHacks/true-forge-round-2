@@ -16,7 +16,6 @@
 """
 
 import asyncio
-import contextlib
 import csv
 import io
 import json
@@ -38,9 +37,14 @@ from starlette.responses import FileResponse, JSONResponse
 from harness.ingest.normalize import read_table
 from harness.ingest.reader import load_case
 from harness.ingest.validate import validate_case
-from harness.plugin_api import plugin_record_citations, plugin_record_id, plugin_records, plugin_ui_result
-from harness.router.difficulty import band as difficulty_band
-from harness.router.difficulty import score as difficulty_score
+from harness.plugin_api import (
+    plugin_entity_exposure,
+    plugin_record_citations,
+    plugin_record_id,
+    plugin_records,
+    plugin_ui_result,
+)
+from harness.router.difficulty import entity_profile
 from harness.router.log import decisions_for
 
 TRUEFORGE = os.environ.get("TRUEFORGE_BASE_URL", "http://localhost:8790")
@@ -49,6 +53,39 @@ MAX_UNPACKED = 200 * 1024 * 1024     # a ZIP bomb is refused before anything is 
 MAX_FILES = 2000
 RUNS_ROOT = Path(os.environ.get("HARNESS_RUNS_DIR", Path(__file__).resolve().parents[1] / "runs"))
 RUN_ID = re.compile(r"^[A-Za-z0-9._-]+$")
+
+
+def _csv_safe(val) -> object:  # noqa: ANN001 - neutralize spreadsheet formula injection on string cells
+    if isinstance(val, str) and val and val[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + val
+    return val
+
+
+def _drain_turn_stream(req: urllib.request.Request, timeout: float = 1800) -> str | None:
+    """Consume a TrueForge /turns SSE or JSON response cleanly; return error text only on actual failure."""
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        raw = r.read() or b""
+        ctype = (r.headers.get("Content-Type") or "").lower()
+        if "text/event-stream" in ctype or raw.lstrip().startswith((b"event:", b"data:")):
+            for block in raw.decode("utf-8", errors="replace").split("\n\n"):
+                data_lines = [ln[5:].strip() for ln in block.splitlines() if ln.startswith("data:")]
+                if not data_lines:
+                    continue
+                try:
+                    evt = json.loads("\n".join(data_lines))
+                except ValueError:
+                    continue
+                if isinstance(evt, dict) and evt.get("type") == "turn.error":
+                    err = (evt.get("state") or {}).get("error") or evt.get("error") or "TrueForge turn error"
+                    return str(err)
+            return None
+        try:
+            body = json.loads(raw or b"{}")
+        except ValueError:
+            return None
+        if isinstance(body, dict) and body.get("error"):
+            return str(body["error"])
+        return None
 
 
 def _case_dirs(cases_root: Path, config_file: str = "case.yaml") -> list[Path]:
@@ -151,16 +188,19 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
 
     @server.custom_route("/api/health", methods=["GET"])
     async def health(_: Request):
-        return JSONResponse({
-            "ok": True,
-            "domain": run.domain["name"],
-            "case": run.active_case,
-            "stage": run.stage,
-            "busy": run.busy(),
-            "flagged_count": len(run.flagged()) if run.drafts else 0,
-            "recorded_count": len(run.recorded),
-            "timings": run.timings,
-        })
+        with run.lock:
+            payload = {
+                "ok": True,
+                "domain": run.domain["name"],
+                "case": run.active_case,
+                "stage": run.stage,
+                "busy": run.busy(),
+                "starting": bool(getattr(run, "starting", False)),
+                "flagged_count": len(run.flagged()) if run.drafts else 0,
+                "recorded_count": len(run.recorded),
+                "timings": dict(run.timings),
+            }
+        return JSONResponse(payload)
 
     @server.custom_route("/api/cases", methods=["GET"])
     async def cases(_: Request):
@@ -207,53 +247,79 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
     @server.custom_route("/api/active-case", methods=["GET", "POST"])
     async def active_case(request: Request):
         if request.method == "POST":
-            body = await request.json()
+            try:
+                body = await request.json()
+            except ValueError:
+                return JSONResponse({"error": "invalid JSON body"}, status_code=400)
+            if not isinstance(body, dict):
+                return JSONResponse({"error": "JSON object expected"}, status_code=400)
             case = str(body.get("case", ""))
             target = (root / case).resolve()
             if root not in target.parents or not (target / cfg_file).exists():
                 return JSONResponse({"error": f"no case folder {case!r}"}, status_code=400)
-            if run.busy() and not body.get("force"):     # one review at a time: never overwrite a live one
-                return JSONResponse({"error": f"A review of {run.active_case} is in progress (stage {run.stage}). "
-                                              "Finish it, or load again with reset.", "busy": True}, status_code=409)
-            run.reset()
-            run.session = None                    # the next Start review opens a new session
-            run.active_case = case
-        return JSONResponse({"case": run.active_case, "stage": run.stage, "busy": run.busy(),
-                             "run_dir": str(run.run_dir) if run.run_dir else None})
+            with run.lock:
+                if run.busy() and not body.get("force"):     # one review at a time: never overwrite a live one
+                    msg = (f"A review of {run.active_case} is in progress (stage {run.stage}). "
+                           "Finish it, or load again with reset.")
+                    return JSONResponse({"error": msg, "busy": True}, status_code=409)
+                run.reset()
+                run.session = None                    # the next Start review opens a new session
+                run.active_case = case
+        with run.lock:
+            snap = {"case": run.active_case, "stage": run.stage, "busy": run.busy(),
+                    "run_dir": str(run.run_dir) if run.run_dir else None}
+        return JSONResponse(snap)
 
     @server.custom_route("/api/run", methods=["GET"])
     async def progress(_: Request):
-        out = {"case": run.active_case, "stage": run.stage, "flagged": run.flagged() if run.drafts else [],
-               "recorded": sorted(run.recorded), "timings": run.timings, "trace": [], "result": None,
-               "filed": run.filed}
-        if run.run_dir:
-            trace = run.run_dir / "trace.jsonl"
+        with run.lock:
+            out = {"case": run.active_case, "stage": run.stage, "flagged": run.flagged() if run.drafts else [],
+                   "recorded": sorted(run.recorded), "timings": dict(run.timings), "trace": [], "result": None,
+                   "filed": run.filed, "starting": bool(getattr(run, "starting", False)),
+                   "start_error": getattr(run, "start_error", None)}
+            run_dir_snap = run.run_dir
+            stage_snap = run.stage
+            batch_snap = run.batch or {"items": [], "total": 0}
+            hash_snap = run.hash
+            session_snap = getattr(run, "session", None)
+            ended_snap = run.last_activity if stage_snap == "released" else None
+        if run_dir_snap:
+            trace = run_dir_snap / "trace.jsonl"
             if trace.exists():
-                out["trace"] = [json.loads(line) for line in trace.read_text().splitlines()[-40:]]
-            result = run.run_dir / "result.json"
-            if result.exists() and run.stage in ("verified", "released"):
+                out["trace"] = [json.loads(line) for line in trace.read_text().splitlines()[-40:] if line.strip()]
+            result = run_dir_snap / "result.json"
+            if result.exists() and stage_snap in ("verified", "released"):
                 res = json.loads(result.read_text())
-                changed = json.loads((run.run_dir / "changed.json").read_text())
-                out["result"] = plugin_ui_result(
-                    run.plugin, res, changed, run.batch or {"items": [], "total": 0}, run.hash,
-                )
-        out["usage"] = session_usage(getattr(run, "session", None),
-                                     run.last_activity if run.stage == "released" else None)
+                changed = json.loads((run_dir_snap / "changed.json").read_text())
+                out["result"] = plugin_ui_result(run.plugin, res, changed, batch_snap, hash_snap)
+        out["usage"] = session_usage(session_snap, ended_snap)
         return JSONResponse(out)
 
     @server.custom_route("/api/start-review", methods=["POST"])
     async def start_review(request: Request):
-        agent = str((await request.json()).get("agent", default_agent))
+        try:
+            body = await request.json()
+        except ValueError:
+            return JSONResponse({"error": "invalid JSON body"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "JSON object expected"}, status_code=400)
+        agent = str(body.get("agent", default_agent))
         if agent not in allowed_agents:
             return JSONResponse({"error": f"unknown agent {agent!r}"}, status_code=400)
-        if not run.active_case:
-            return JSONResponse({"error": "load a case first"}, status_code=400)
-        if run.stage != "new":
-            return JSONResponse({"error": "this case was already reviewed; load it again for a new review"},
-                                status_code=409)
+        with run.lock:
+            if not run.active_case:
+                return JSONResponse({"error": "load a case first"}, status_code=400)
+            if run.stage != "new" or getattr(run, "starting", False):
+                return JSONResponse(
+                    {"error": "a review is already starting or finished; load the case again for a new review"},
+                    status_code=409,
+                )
+            run.starting = True
+            run.start_error = None
+            active_case_snapshot = run.active_case
 
-        def tf(path: str, body: dict, timeout: float = 30) -> dict:
-            req = urllib.request.Request(TRUEFORGE + path, data=json.dumps(body).encode(), method="POST",
+        def tf(path: str, payload: dict, timeout: float = 30) -> dict:
+            req = urllib.request.Request(TRUEFORGE + path, data=json.dumps(payload).encode(), method="POST",
                                          headers={"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.loads(r.read() or b"{}")
@@ -262,19 +328,38 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         # tools, so a blocking call here deadlocks until both sides time out (found in the 13 Dec dress rehearsal).
         try:
             session = await asyncio.to_thread(tf, "/api/v1/sessions", {"agent": {"name": agent},
-                                                                      "metadata": {"case": run.active_case}})
+                                                                      "metadata": {"case": active_case_snapshot}})
             sid = (session.get("data") or session)["id"]
         except Exception as e:  # noqa: BLE001 - report TrueForge being down to the user, plainly
+            with run.lock:
+                run.starting = False
+                run.start_error = f"{e.__class__.__name__}: {e}"
             return JSONResponse({"error": f"TrueForge did not start the session ({e.__class__.__name__}: {e})"},
                                 status_code=502)
 
         def first_turn() -> None:
-            # The session page shows the turn's own errors; a failure here must not take the server down.
-            with contextlib.suppress(Exception):
-                tf(f"/api/v1/sessions/{sid}/turns",
-                   {"input": [{"type": "user.message", "content": default_instruction}]}, timeout=1800)
+            turn_err: str | None = None
+            try:
+                req = urllib.request.Request(
+                    f"{TRUEFORGE}/api/v1/sessions/{sid}/turns",
+                    data=json.dumps({"input": [{"type": "user.message", "content": default_instruction}]}).encode(),
+                    method="POST",
+                    headers={"Content-Type": "application/json"},
+                )
+                turn_err = _drain_turn_stream(req, timeout=1800)
+            except Exception as e:  # noqa: BLE001 - surface genuine turn errors via /api/run
+                turn_err = f"{e.__class__.__name__}: {e}"
+            finally:
+                with run.lock:
+                    # Only mutate state if this session is still the active one (never clobber a newer reset/review).
+                    if getattr(run, "session", None) and run.session.get("id") == sid:
+                        run.starting = False
+                        if turn_err:
+                            run.start_error = turn_err
+
+        with run.lock:
+            run.session = {"id": sid, "started": time.time()}
         threading.Thread(target=first_turn, daemon=True).start()
-        run.session = {"id": sid, "started": time.time()}
         return JSONResponse({"session_id": sid})
 
     @server.custom_route("/api/trace", methods=["GET"])
@@ -322,19 +407,25 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
 
     @server.custom_route("/api/difficulty", methods=["GET"])
     async def difficulty(_: Request):
-        """How hard each flagged entity of the current review is (domain `routing:` weights), for the router."""
+        """Financial risk & difficulty profile for each flagged entity (for harness/router)."""
         cfg = run.domain.get("routing") or {}
-        ents = {}
-        for e in (run.flagged() if run.drafts else []):
-            value, codes = difficulty_score(run.drafts[e]["flags"], cfg)
-            ents[e] = {"score": value, "band": difficulty_band(value, cfg), "reasons": codes,
-                       "recorded": e in run.recorded}
-        return JSONResponse({"case": run.active_case, "stage": run.stage, "entities": ents, "bands": cfg.get("bands"),
-                             "run": run.run_dir.name if run.run_dir else None})
+        with run.lock:
+            ents = {}
+            for e in (run.flagged() if run.drafts else []):
+                exposure = plugin_entity_exposure(run.plugin, run.case, e, run.domain) if run.case else None
+                profile = entity_profile(run.drafts[e]["flags"], cfg, exposure)
+                ents[e] = {**profile, "recorded": e in run.recorded}
+            payload = {"case": run.active_case, "stage": run.stage, "entities": ents, "bands": cfg.get("bands"),
+                       "run": run.run_dir.name if run.run_dir else None}
+        return JSONResponse(payload)
 
     @server.custom_route("/api/runs", methods=["GET"])
     async def runs(request: Request):
-        limit = min(int(request.query_params.get("limit", 30) or 30), 200)
+        raw_limit = request.query_params.get("limit", "30") or "30"
+        try:
+            limit = max(1, min(int(raw_limit), 200))
+        except ValueError:
+            return JSONResponse({"error": f"invalid limit {raw_limit!r}"}, status_code=400)
         return JSONResponse([run_summary(d) for d in run_dirs(limit)])
 
     def report_dir(request: Request) -> Path:
@@ -385,10 +476,11 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             cites = plugin_record_citations(run.plugin, r)
             srcs = sorted({f"{c.get('doc_id')}{' p' + str(c['page']) if c.get('page') else ''}"
                            f"{' ' + str(c['row']) if c.get('row') else ''}" for c in cites})
-            w.writerow([r.get(c, "") for c in cols] + ["; ".join(srcs)])
+            w.writerow([_csv_safe(r.get(c, "")) for c in cols] + [_csv_safe("; ".join(srcs))])
         from starlette.responses import Response
         return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
-                        headers={"Content-Disposition": f'attachment; filename="{d.name}.csv"'})
+                        headers={"Content-Disposition": f'attachment; filename="{d.name}.csv"',
+                                 "X-Content-Type-Options": "nosniff"})
 
     @server.custom_route("/api/doc", methods=["GET"])
     async def doc(request: Request):
@@ -408,5 +500,10 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         target = (base / request.query_params.get("path", "")).resolve()
         if base not in target.parents or not target.is_file():
             return JSONResponse({"error": "not a file of the active case"}, status_code=404)
-        media = "application/pdf" if target.suffix == ".pdf" else "text/plain; charset=utf-8"
-        return FileResponse(target, media_type=media)
+        media = {
+            ".pdf": "application/pdf",
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+        }.get(target.suffix.lower(), "text/plain; charset=utf-8")
+        return FileResponse(target, media_type=media, headers={"X-Content-Type-Options": "nosniff"})

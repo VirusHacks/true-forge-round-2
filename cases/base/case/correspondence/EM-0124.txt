@@ -1,10 +1,10 @@
-From: sales@prime-calibration-labs.example
-To: accounts@acme-components.example
-Date: 2027-03-06
-Subject: Season's greetings
+From: accounts@acme-components.example
+To: sales@mehta-fasteners.example
+Date: 2027-01-07
+Subject: Delivery schedule for next month
 
-Dear Partners,
+Hi,
 
-Wishing you and your team a happy festive season.
+Sharing the tentative delivery schedule for next month. Please confirm capacity.
 
-Warm regards
+Thanks, Purchase

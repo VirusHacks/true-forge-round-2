@@ -94,6 +94,101 @@ def draft(graph: EvidenceGraph, entity: str) -> dict:
     return d
 
 
+def entity_exposure(case: CaseData, entity: str) -> dict:
+    """Financial exposure of one supplier in INR (tax-at-risk materiality + statutory deadline proximity)."""
+    ty = case.config.get("tax_year") or {}
+    start, end = str(ty.get("start", "")), str(ty.get("end", ""))
+    tax_rate = float(case.config.get("tax_rate", 0.25168) or 0.25168)
+    ledger = case.table("ledger.csv")
+    invoices = [
+        r for r in ledger
+        if r.get("type") == "INVOICE" and str(r.get("amount", "")).isdigit()
+        and (not start or not end or start <= str(r.get("date", "")) <= end)
+    ]
+    # Compute year-end unpaid revenue rupees per supplier so at_risk_share reflects true tax-at-risk share.
+    paid_in_year: dict[tuple[str, str], int] = {}
+    unref_in_year: dict[str, int] = {}
+    post_year_pay: dict[tuple[str, str], list[str]] = {}
+    for r in ledger:
+        if r.get("type") != "PAYMENT" or not str(r.get("amount", "")).isdigit():
+            continue
+        vid = str(r.get("vendor_id") or "")
+        pdate = str(r.get("date") or "")
+        ref = str(r.get("reference") or "")
+        if end and pdate > end:
+            if ref:
+                post_year_pay.setdefault((vid, ref), []).append(pdate)
+            continue
+        if ref:
+            paid_in_year[(vid, ref)] = paid_in_year.get((vid, ref), 0) + int(r["amount"])
+        else:
+            unref_in_year[vid] = unref_in_year.get(vid, 0) + int(r["amount"])
+
+    gross_by_v: dict[str, int] = {}
+    at_risk_by_v: dict[str, int] = {}
+    own_at_risk_invs: list[dict] = []
+    for inv in invoices:
+        vid = str(inv.get("vendor_id") or "")
+        amt = int(inv["amount"])
+        gross_by_v[vid] = gross_by_v.get(vid, 0) + amt
+        if str(inv.get("expense_type") or "REVENUE").upper() == "CAPITAL":
+            continue
+        rem = max(amt - paid_in_year.get((vid, str(inv.get("doc_no") or "")), 0), 0)
+        at_risk_by_v[vid] = at_risk_by_v.get(vid, 0) + rem
+        if vid == entity and rem > 0:
+            own_at_risk_invs.append(inv)
+    for vid, uamt in unref_in_year.items():
+        at_risk_by_v[vid] = max(at_risk_by_v.get(vid, 0) - uamt, 0)
+
+    case_total = sum(gross_by_v.values())
+    case_at_risk = sum(at_risk_by_v.values())
+    amount = gross_by_v.get(entity, 0)
+    at_risk = at_risk_by_v.get(entity, 0)
+    share = round(amount / case_total, 4) if case_total > 0 else 0.0
+    at_risk_share = round(at_risk / case_at_risk, 4) if case_at_risk > 0 else 0.0
+    tax_at_risk = round(at_risk * tax_rate)
+
+    # Statutory boundary proximity: an at-risk invoice paid within +/-3 days of a 15d/30d/45d deadline or 31 Mar.
+    grn_by_inv = {str(g.get("invoice_no") or ""): str(g.get("received_on") or "") for g in case.table("grn.csv")}
+    near_boundary = False
+    if at_risk > 0:
+        end_dt = date.fromisoformat(end) if end else None
+        for inv in own_at_risk_invs:
+            rec_s = grn_by_inv.get(str(inv.get("doc_no") or ""))
+            if not rec_s:
+                continue
+            try:
+                rec_dt = date.fromisoformat(rec_s)
+            except ValueError:
+                continue
+            for pd_s in post_year_pay.get((entity, str(inv.get("doc_no") or "")), ()):
+                try:
+                    pd_dt = date.fromisoformat(pd_s)
+                except ValueError:
+                    continue
+                delta = (pd_dt - rec_dt).days
+                if any(abs(delta - cliff) <= 3 for cliff in (15, 30, 45)):
+                    near_boundary = True
+                    break
+                if end_dt and abs((pd_dt - end_dt).days) <= 3:
+                    near_boundary = True
+                    break
+            if near_boundary:
+                break
+
+    return {
+        "amount": amount,
+        "at_risk_amount": at_risk,
+        "tax_at_risk": tax_at_risk,
+        "case_total": case_total,
+        "case_at_risk": case_at_risk,
+        "share": share,
+        "at_risk_share": at_risk_share,
+        "near_boundary": near_boundary,
+        "currency": "INR",
+    }
+
+
 _STOP_WORDS = {
     "pvt", "ltd", "private", "limited", "llp", "inc", "corp", "co", "company", "india", "industries",
     "enterprises", "services", "products", "works", "traders", "supplies", "solutions", "components",
@@ -269,16 +364,23 @@ def anomalies(case: CaseData, problems: list) -> dict:
     """Turn row-level validation problems into holds on exactly the invoices they affect.
 
     The rest of the case is still reviewed: a judge's missing field or duplicate row should hold one invoice,
-    not stop the whole review.
+    not stop the whole review. Uses row lists (never dict-keyed by _row alone) so copy-pasted rows sharing an
+    entry_id or grn_no are never silently collapsed.
     """
     holds: dict[str, str] = {}
     skip: set[str] = set()
     warnings: list[str] = []
-    ledger = {r["_row"]: r for r in case.table("ledger.csv")}
-    grn = {r["_row"]: r for r in case.table("grn.csv")}
+    ledger_rows = list(case.table("ledger.csv"))
+    grn_rows = list(case.table("grn.csv"))
+    ledger_by_row: dict[str, list[dict]] = {}
+    for r in ledger_rows:
+        ledger_by_row.setdefault(r["_row"], []).append(r)
+    grn_by_row: dict[str, list[dict]] = {}
+    for g in grn_rows:
+        grn_by_row.setdefault(g["_row"], []).append(g)
     known_vendors = {r["vendor_id"] for r in case.table("vendor_master.csv")}
     invoices_of: dict[str, list[str]] = {}
-    for r in ledger.values():
+    for r in ledger_rows:
         if r["type"] == "INVOICE":
             invoices_of.setdefault(r["vendor_id"], []).append(r["doc_no"])
 
@@ -286,44 +388,68 @@ def anomalies(case: CaseData, problems: list) -> dict:
         for inv in invoices_of.get(vendor, []):
             holds.setdefault(inv, reason)
 
+    inv_vendor = {r["doc_no"]: r["vendor_id"] for r in ledger_rows if r["type"] == "INVOICE"}
+
+    # Detect duplicate payments FIRST (even when Excel copy-paste kept the same entry_id!).
+    pay_by_doc: dict[tuple[str, str], list[dict]] = {}
+    pay_by_sig: dict[tuple[str, str, str, str], list[dict]] = {}
+    for r in ledger_rows:
+        if r["type"] != "PAYMENT":
+            continue
+        if r.get("doc_no"):
+            pay_by_doc.setdefault((r["vendor_id"], r["doc_no"]), []).append(r)
+        pay_by_sig.setdefault((r["vendor_id"], r.get("date", ""), r.get("amount", ""), r.get("reference", "")),
+                              []).append(r)
+    for group in list(pay_by_doc.values()) + list(pay_by_sig.values()):
+        if len(group) > 1:
+            for r in group:
+                skip.add(r["_row"])
+                if r.get("reference") and r["reference"] in inv_vendor:
+                    holds.setdefault(r["reference"], "DUPLICATE_PAYMENT")
+                else:
+                    hold_vendor(r["vendor_id"], "DUPLICATE_PAYMENT")
+            ids = ", ".join(r["_row"] for r in group)
+            warnings.append(f"ledger.csv: duplicate payment rows ({ids}) for {group[0]['vendor_id']} "
+                            f"(doc_no {group[0].get('doc_no')!r})")
+
     for p in problems:
         msg = f"{p.file}{' row ' + p.row if p.row else ''}: {p.message}"
-        if p.file == "ledger.csv" and p.row in ledger:
-            r = ledger[p.row]
-            if r["type"] == "INVOICE":
-                if "duplicate doc_no" in p.message:
-                    holds[r["doc_no"]] = "DUPLICATE_INVOICE"
-                elif "vendor_id" in p.message:
-                    holds[r["doc_no"]] = "UNKNOWN_VENDOR"
-                elif "goods receipt" in p.message:
-                    holds.setdefault(r["doc_no"], "MISSING_ACCEPTANCE_DATE")
+        if p.file == "ledger.csv" and p.row in ledger_by_row:
+            for r in ledger_by_row[p.row]:
+                if r["type"] == "INVOICE":
+                    if "duplicate doc_no" in p.message:
+                        holds[r["doc_no"]] = "DUPLICATE_INVOICE"
+                    elif "vendor_id" in p.message:
+                        holds[r["doc_no"]] = "UNKNOWN_VENDOR"
+                    elif "goods receipt" in p.message:
+                        holds.setdefault(r["doc_no"], "MISSING_ACCEPTANCE_DATE")
+                    else:
+                        holds.setdefault(r["doc_no"], "INVALID_ROW")
                 else:
-                    holds.setdefault(r["doc_no"], "INVALID_ROW")
-            else:
-                skip.add(p.row)
-                if r.get("reference") and "'reference'" not in p.message:
-                    holds.setdefault(r["reference"], "PAYMENT_ROW_INVALID")
-                else:              # a payment we can't place could belong to any open invoice of the vendor
-                    hold_vendor(r["vendor_id"], "PAYMENT_UNPLACEABLE")
-        elif p.file == "grn.csv" and p.row in grn:
-            inv = grn[p.row]["invoice_no"]
-            holds.setdefault(inv, "DUPLICATE_RECEIPT" if "duplicate" in p.message else "MISSING_ACCEPTANCE_DATE")
+                    skip.add(p.row)
+                    if r.get("reference") and "'reference'" not in p.message:
+                        holds.setdefault(r["reference"], "PAYMENT_ROW_INVALID")
+                    else:              # a payment we can't place could belong to any open invoice of the vendor
+                        hold_vendor(r["vendor_id"], "PAYMENT_UNPLACEABLE")
+        elif p.file == "grn.csv" and p.row in grn_by_row:
+            for g in grn_by_row[p.row]:
+                inv = g["invoice_no"]
+                holds.setdefault(inv, "DUPLICATE_RECEIPT" if "duplicate" in p.message else "MISSING_ACCEPTANCE_DATE")
         elif p.file == "vendor_master.csv":
             hold_vendor(p.row or "", "INVALID_VENDOR_RECORD")
         warnings.append(msg)
-    for r in ledger.values():
+    for r in ledger_rows:
         if r["type"] == "INVOICE" and r["vendor_id"] not in known_vendors:
             holds[r["doc_no"]] = "UNKNOWN_VENDOR"
     # Plausibility: values that parse but cannot be true. A US-style 3/10/2027 read day first lands in October,
     # after the review date; a credit note larger than its invoice would make the disallowance negative.
     as_of = str(case.config.get("as_of", ""))
-    for g in grn.values():
+    for g in grn_rows:
         if g.get("received_on") and as_of and g["received_on"] > as_of:
             holds.setdefault(g["invoice_no"], "IMPLAUSIBLE_DATE")
             warnings.append(f"grn.csv row {g['_row']}: received_on {g['received_on']} is after as_of {as_of} "
                             "(dates are read day first: 03/10/2027 is 3 October)")
-    inv_vendor = {r["doc_no"]: r["vendor_id"] for r in ledger.values() if r["type"] == "INVOICE"}
-    for r in ledger.values():
+    for r in ledger_rows:
         if r["_row"] in skip:
             continue
         if r["type"] == "INVOICE" and r.get("date") and as_of and r["date"] > as_of:
@@ -346,31 +472,10 @@ def anomalies(case: CaseData, problems: list) -> dict:
                 hold_vendor(r["vendor_id"], "PAYMENT_WRONG_VENDOR")
                 warnings.append(f"ledger.csv row {r['_row']}: {r['type']} for {r['vendor_id']} references "
                                 f"invoice {r['reference']} belonging to {ref_v}")
-    # Duplicate payments: same vendor + same doc_no (different entry_id) or identical (vendor, date, amount, ref).
-    pay_by_doc: dict[tuple[str, str], list[dict]] = {}
-    pay_by_sig: dict[tuple[str, str, str, str], list[dict]] = {}
-    for r in ledger.values():
-        if r["type"] != "PAYMENT" or r["_row"] in skip:
-            continue
-        if r.get("doc_no"):
-            pay_by_doc.setdefault((r["vendor_id"], r["doc_no"]), []).append(r)
-        pay_by_sig.setdefault((r["vendor_id"], r.get("date", ""), r.get("amount", ""), r.get("reference", "")),
-                              []).append(r)
-    for group in list(pay_by_doc.values()) + list(pay_by_sig.values()):
-        if len(group) > 1:
-            for r in group:
-                skip.add(r["_row"])
-                if r.get("reference") and r["reference"] in inv_vendor:
-                    holds.setdefault(r["reference"], "DUPLICATE_PAYMENT")
-                else:
-                    hold_vendor(r["vendor_id"], "DUPLICATE_PAYMENT")
-            ids = ", ".join(r["_row"] for r in group)
-            warnings.append(f"ledger.csv: duplicate payment rows ({ids}) for {group[0]['vendor_id']} "
-                            f"(doc_no {group[0].get('doc_no')!r})")
-    amounts = {r["doc_no"]: int(r["amount"]) for r in ledger.values()
+    amounts = {r["doc_no"]: int(r["amount"]) for r in ledger_rows
                if r["type"] == "INVOICE" and str(r.get("amount", "")).isdigit()}
     credits: dict[str, int] = {}
-    for r in ledger.values():
+    for r in ledger_rows:
         if r["type"] == "CREDIT_NOTE" and r["_row"] not in skip and str(r.get("amount", "")).isdigit():
             if as_of and r.get("date") and r["date"] > as_of:
                 warnings.append(f"ledger.csv row {r['_row']}: credit note dated {r['date']} is after as_of {as_of} "
@@ -574,12 +679,24 @@ def lineage(case: CaseData, facts: dict[str, dict], rec: dict) -> dict:
     else:
         edge(received, accept, "no valid objection: acceptance is the receipt date")
     pos = f.get("purchase_orders", []) + f.get("amendments", [])
-    parts = [f"PO {p.get('po_no')}: {p.get('credit_days')} days, {'signed' if p.get('signed') else 'unsigned'}"
-             for p in f.get("purchase_orders", [])]
-    parts += [f"amendment from {a.get('effective')}: {a.get('credit_days')} days, "
-              f"{'agreed' if a.get('signed') else 'not agreed'}" for a in f.get("amendments", [])]
-    terms = node("terms", "fact", "; ".join(parts) or "No purchase order", [c for p in pos for c in p.get("cite", [])])
-    credit = node("credit_days", "figure", f"{rec.get('credit_days')} credit days")
+    has_signed = any(p.get("signed") for p in f.get("purchase_orders", []))
+    parts = [
+        f"Written PO {p.get('po_no')}: {p.get('credit_days')} days, "
+        f"{'signed by supplier' if p.get('signed') else 'unsigned (not a written agreement)'}"
+        for p in f.get("purchase_orders", [])
+    ]
+    parts += [
+        f"amendment from {a.get('effective')}: {a.get('credit_days')} days, "
+        f"{'agreed in writing' if a.get('signed') else 'not agreed'}"
+        for a in f.get("amendments", [])
+    ]
+    agreement_kind = (
+        "written agreement (capped at 45 days, MSMED s.15)" if has_signed
+        else "no signed written agreement (15-day statutory limit, MSMED s.15)"
+    )
+    terms_cites = [c for p in pos for c in p.get("cite", [])]
+    terms = node("terms", "fact", "; ".join(parts) or "No written purchase order", terms_cites)
+    credit = node("credit_days", "figure", f"{rec.get('credit_days')} credit days ({agreement_kind})")
     edge(terms, credit, "agreed in writing: the PO's days, at most 45; otherwise 15 (MSMED s.15)")
     due = node("due", "figure", f"Due {rec.get('due_date')}")
     edge(accept, due, "due date = acceptance + credit days")
@@ -603,18 +720,33 @@ def _lineage_out(no: str, nodes: list[dict], edges: list[dict]) -> dict:
 
 
 def statutory_return(case: CaseData, result: dict) -> dict:
-    """Form MSME-1 (MCA order of 22 Jan 2019 under Companies Act s.405): the half-yearly return of amounts owed to
-    micro and small suppliers that were unpaid at the half-year end more than 45 days after acceptance.
-    Built only from the verified result (the engine's acceptance dates and the payments it allocated); a mock filing.
+    """Form MSME-1 V3 (MCA Amendment Order dated 15 July 2024 under Companies Act s.405).
+
+    Per the July 2024 proviso, filing is required when a company has payments pending to micro or small
+    suppliers for more than 45 days from acceptance at the half-year end. Once triggered, Form MSME-1 V3
+    discloses four half-year buckets:
+      1. Paid within 45 days during the half-year
+      2. Paid after 45 days during the half-year (`late_paid_items`)
+      3. Outstanding <= 45 days at half-year end
+      4. Outstanding > 45 days at half-year end (`items` / `total_due`, the trigger bucket)
     """
     from datetime import date as _date
     from datetime import timedelta
 
     end = _date.fromisoformat(str((case.config.get("tax_year") or {}).get("end")))   # Oct-Mar half: ends 31 Mar
+    half_start = _date(end.year - 1 if end.month == 3 else end.year, 10 if end.month == 3 else 4, 1)
     deadline = _date(end.year, 4, 30) if end.month == 3 else _date(end.year, 10, 31)
     as_of = str(case.config.get("as_of", ""))
     master = {r["vendor_id"]: r for r in case.table("vendor_master.csv")}
-    items, held = [], 0
+    ledger_rows = {x["doc_no"]: x["_row"] for x in case.table("ledger.csv") if x.get("type") == "INVOICE"}
+
+    items, late_paid_items, held = [], [], 0
+    v3_buckets = {
+        "paid_within_45_days": {"count": 0, "amount": 0},
+        "paid_after_45_days": {"count": 0, "amount": 0},
+        "outstanding_within_45_days": {"count": 0, "amount": 0},
+        "outstanding_over_45_days": {"count": 0, "amount": 0},
+    }
     for r in result["invoices"]:
         if r["status"] == "HELD":
             held += 1
@@ -622,18 +754,61 @@ def statutory_return(case: CaseData, result: dict) -> dict:
         if r["status"] == "OUT_OF_SCOPE" or not r.get("acceptance_date"):
             continue
         accepted = _date.fromisoformat(str(r["acceptance_date"]))
-        paid_by_end = sum(amt for _, day, amt in (r.get("allocations") or []) if _date.fromisoformat(day) <= end)
+        allocs = [(pid, _date.fromisoformat(day), amt) for pid, day, amt in (r.get("allocations") or [])]
+        v = master.get(r["vendor_id"], {})
+        pan = (v.get("gstin") or "")[2:12] or None
+        cite = [{"doc_id": "ledger.csv", "row": ledger_rows.get(r["invoice_no"])}]
+
+        # Half-year settlement buckets (MCA V3 Form MSME-1)
+        for _pid, pday, amt in allocs:
+            if half_start <= pday <= end:
+                elapsed = (pday - accepted).days
+                if elapsed <= 45:
+                    v3_buckets["paid_within_45_days"]["count"] += 1
+                    v3_buckets["paid_within_45_days"]["amount"] += amt
+                else:
+                    v3_buckets["paid_after_45_days"]["count"] += 1
+                    v3_buckets["paid_after_45_days"]["amount"] += amt
+                    late_paid_items.append({
+                        "supplier": v.get("vendor_name", r["vendor_id"]),
+                        "vendor_id": r["vendor_id"],
+                        "pan": pan,
+                        "invoice_no": r["invoice_no"],
+                        "amount_paid": amt,
+                        "paid_on": pday.isoformat(),
+                        "days_from_acceptance": elapsed,
+                        "reason_for_delay": "to be confirmed by the company",
+                        "cite": cite,
+                    })
+
+        paid_by_end = sum(amt for _, pday, amt in allocs if pday <= end)
         unpaid = (r.get("amount") or 0) - paid_by_end
-        if unpaid > 0 and (end - accepted).days > 45:
-            v = master.get(r["vendor_id"], {})
-            ledger_row = next((x["_row"] for x in case.table("ledger.csv") if x["doc_no"] == r["invoice_no"]), None)
-            items.append({"supplier": v.get("vendor_name", r["vendor_id"]), "vendor_id": r["vendor_id"],
-                          "pan": (v.get("gstin") or "")[2:12] or None, "invoice_no": r["invoice_no"],
-                          "amount_due": unpaid, "due_since": str(accepted + timedelta(days=45)),
-                          "reason_for_delay": "to be confirmed by the company",
-                          "cite": [{"doc_id": "ledger.csv", "row": ledger_row}]})
-    return {"form": "MSME-1", "title": "Half-yearly return of dues to micro and small enterprises (mock filing)",
-            "period": f"{_date(end.year - 1 if end.month == 3 else end.year, 10 if end.month == 3 else 4, 1)} to {end}",
-            "due_by": str(deadline), "late_at_review": bool(as_of and as_of > str(deadline)),
-            "items": items, "total_due": sum(i["amount_due"] for i in items),
-            "not_included_held_invoices": held}
+        if unpaid > 0:
+            if (end - accepted).days > 45:
+                v3_buckets["outstanding_over_45_days"]["count"] += 1
+                v3_buckets["outstanding_over_45_days"]["amount"] += unpaid
+                items.append({
+                    "supplier": v.get("vendor_name", r["vendor_id"]), "vendor_id": r["vendor_id"],
+                    "pan": pan, "invoice_no": r["invoice_no"],
+                    "amount_due": unpaid, "due_since": str(accepted + timedelta(days=45)),
+                    "reason_for_delay": "to be confirmed by the company",
+                    "cite": cite,
+                })
+            else:
+                v3_buckets["outstanding_within_45_days"]["count"] += 1
+                v3_buckets["outstanding_within_45_days"]["amount"] += unpaid
+
+    return {
+        "form": "MSME-1",
+        "version": "V3 (MCA Amendment Order, 15 July 2024)",
+        "title": "Half-yearly return of dues to micro and small enterprises (mock filing)",
+        "period": f"{half_start} to {end}",
+        "due_by": str(deadline),
+        "late_at_review": bool(as_of and as_of > str(deadline)),
+        "filing_required": bool(items),
+        "items": items,
+        "total_due": sum(i["amount_due"] for i in items),
+        "late_paid_items": late_paid_items,
+        "v3_buckets": v3_buckets,
+        "not_included_held_invoices": held,
+    }

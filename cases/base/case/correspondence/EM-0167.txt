@@ -1,6 +1,6 @@
-From: sales@metro-wholesale-supplies.example
+From: sales@apex-polymers.example
 To: accounts@acme-components.example
-Date: 2026-11-20
+Date: 2026-05-18
 Subject: Season's greetings
 
 Dear Partners,

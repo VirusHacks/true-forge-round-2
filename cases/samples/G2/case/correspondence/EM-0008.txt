@@ -1,10 +1,10 @@
-From: sales@orbit-valves-and-traders.example
+From: sales@nimbus-facility-services.example
 To: accounts@acme-components.example
 Date: 2026-04-16
-Subject: Payment follow-up - invoice F1
+Subject: Statement of account
 
 Dear Accounts,
 
-Kindly arrange payment for invoice F1 at the earliest. Please share the UTR once released.
+Please find our statement of account for the quarter. Kindly confirm the balance.
 
 Regards

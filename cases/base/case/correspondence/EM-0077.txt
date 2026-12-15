@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@kavya-precision-tools.example
-Date: 2026-10-01
-Subject: Delivery schedule for next month
+From: sales@vikas-forgings.example
+To: accounts@acme-components.example
+Date: 2026-06-16
+Subject: Season's greetings
 
-Hi,
+Dear Partners,
 
-Sharing the tentative delivery schedule for next month. Please confirm capacity.
+Wishing you and your team a happy festive season.
 
-Thanks, Purchase
+Warm regards

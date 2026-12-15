@@ -1,10 +1,10 @@
 From: sales@vertex-logistics.example
 To: accounts@acme-components.example
-Date: 2026-11-03
-Subject: Price revision notice
+Date: 2027-03-05
+Subject: Payment follow-up - invoice K2
 
-Dear Customer,
+Dear Accounts,
 
-Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
+Kindly arrange payment for invoice K2 at the earliest. Please share the UTR once released.
 
-Regards, Sales
+Regards

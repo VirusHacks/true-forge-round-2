@@ -1,10 +1,11 @@
-From: sales@vikas-forgings.example
-To: accounts@acme-components.example
-Date: 2026-12-01
-Subject: Dispatch details - invoice V34/017
+From: accounts@acme-components.example
+To: sales@nashik-springs.example
+Date: 2026-05-04
+Subject: Quality rejection - invoice V19/001
 
-Dear Sir,
+Dear Sir/Madam,
 
-The material against invoice V34/017 has been dispatched by road. LR copy attached.
+The material received on 01/05/2026 against your invoice V19/001 (PO P-1901) has been inspected by our quality team. We found short supply of 40 units against the delivery challan. The consignment is not accepted and is held at our stores pending replacement or rectification.
 
-Regards, Logistics
+Regards,
+Stores and Quality, Acme Components

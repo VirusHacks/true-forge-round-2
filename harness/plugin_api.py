@@ -138,3 +138,32 @@ def plugin_ui_result(plugin: Any, result: dict, changed: list[dict], batch: dict
         return {"card": card, **plugin.ui_result(result), "findings_hash": findings_hash}
     records = plugin_records(plugin, result)
     return {"card": card, "records": records, "findings_hash": findings_hash}
+
+
+def plugin_entity_exposure(plugin: Any, case: CaseData, entity: str, domain: dict) -> dict:
+    """Financial exposure of one entity for audit-materiality routing (SA 320).
+
+    Uses ``plugin.entity_exposure(case, entity)`` when provided, otherwise sums the first positive integer
+    monetary column in the domain's primary records table so any finance domain gets materiality routing for free.
+    """
+    if hasattr(plugin, "entity_exposure"):
+        return dict(plugin.entity_exposure(case, entity))
+    rec_cfg = (domain.get("pack") or {}).get("records") or {}
+    table_name = rec_cfg.get("table")
+    ent_col = rec_cfg.get("entity_column")
+    where = rec_cfg.get("where") or {}
+    if not table_name or not ent_col:
+        return {"amount": 0, "at_risk_amount": 0, "case_total": 0, "share": 0.0}
+    tbl_spec = ((domain.get("input") or {}).get("tables") or {}).get(table_name) or {}
+    amt_cols = tbl_spec.get("positive_ints") or []
+    amt_col = amt_cols[0] if amt_cols else None
+    if not amt_col:
+        return {"amount": 0, "at_risk_amount": 0, "case_total": 0, "share": 0.0}
+    rows = [r for r in case.table(table_name) if all(r.get(k) == v for k, v in where.items())]
+    def _amt(r: dict) -> int:
+        v = str(r.get(amt_col) or "")
+        return int(v) if v.isdigit() else 0
+    case_total = sum(_amt(r) for r in rows)
+    ent_amount = sum(_amt(r) for r in rows if r.get(ent_col) == entity)
+    share = round(ent_amount / case_total, 4) if case_total > 0 else 0.0
+    return {"amount": ent_amount, "at_risk_amount": ent_amount, "case_total": case_total, "share": share}

@@ -1,10 +1,10 @@
-From: sales@sahyadri-logistics.example
-To: accounts@acme-components.example
-Date: 2026-05-03
-Subject: Payment follow-up - invoice V05/037
+From: accounts@acme-components.example
+To: sales@sakshi-housekeeping.example
+Date: 2027-01-23
+Subject: GRN posted - invoice V29/016
 
-Dear Accounts,
+Hi,
 
-Kindly arrange payment for invoice V05/037 at the earliest. Please share the UTR once released.
+Goods against invoice V29/016 are received and the GRN is posted. No issues observed.
 
-Regards
+Stores

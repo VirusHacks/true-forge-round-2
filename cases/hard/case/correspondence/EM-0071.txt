@@ -1,10 +1,10 @@
-From: sales@jai-hind-welding.example
-To: accounts@acme-components.example
-Date: 2026-05-13
-Subject: Statement of account
+From: accounts@acme-components.example
+To: sales@arya-wires-industries.example
+Date: 2026-08-06
+Subject: Delivery schedule for next month
 
-Dear Accounts,
+Hi,
 
-Please find our statement of account for the quarter. Kindly confirm the balance.
+Sharing the tentative delivery schedule for next month. Please confirm capacity.
 
-Regards
+Thanks, Purchase

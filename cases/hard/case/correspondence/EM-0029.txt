@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@sahyadri-logistics.example
-Date: 2026-12-12
-Subject: About SL22-004
+From: sales@saraswati-printers.example
+To: accounts@acme-components.example
+Date: 2026-12-23
+Subject: Dispatch details - invoice SP26/010
 
-Hello,
+Dear Sir,
 
-Reminder: the replacement you sent last year for an older order is still pending GRN. No action on SL22-004.
+The material against invoice SP26/010 has been dispatched by road. LR copy attached.
 
-Thanks
+Regards, Logistics

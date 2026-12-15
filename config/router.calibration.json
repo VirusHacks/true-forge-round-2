@@ -11,6 +11,7 @@
   "2": "cheapest reliable"
  },
  "ladder": [
+  "glm-5-3-flash",
   "deepseek-v4-1-flash",
   "claude-haiku-5-5",
   "claude-sonnet-5-5"
@@ -18,42 +19,62 @@
  "evidence": {
   "deepseek-v4-1-flash": {
    "1": {
-    "runs": 32,
-    "exact": 32,
+    "runs": 63,
+    "exact": 63,
     "unsafe": 0,
-    "cost": 0.30270474000000014
+    "cost": 0.5864666159999999
    },
    "0": {
-    "runs": 37,
-    "exact": 37,
+    "runs": 69,
+    "exact": 69,
     "unsafe": 0,
-    "cost": 0.15497690399999997
+    "cost": 0.29675188800000013
+   },
+   "2": {
+    "runs": 11,
+    "exact": 11,
+    "unsafe": 0,
+    "cost": 0.735939
+   }
+  },
+  "glm-5-3-flash": {
+   "0": {
+    "runs": 20,
+    "exact": 20,
+    "unsafe": 0,
+    "cost": 0.06105355
+   },
+   "1": {
+    "runs": 12,
+    "exact": 12,
+    "unsafe": 0,
+    "cost": 0.07963983
    },
    "2": {
     "runs": 3,
     "exact": 3,
     "unsafe": 0,
-    "cost": 0.26047697999999997
+    "cost": 0.13079799999999997
    }
   },
   "claude-haiku-5-5": {
    "0": {
-    "runs": 10,
-    "exact": 10,
+    "runs": 20,
+    "exact": 20,
     "unsafe": 0,
-    "cost": 0.09482969999999999
+    "cost": 0.23683899999999997
    },
    "1": {
-    "runs": 6,
-    "exact": 6,
+    "runs": 12,
+    "exact": 12,
     "unsafe": 0,
-    "cost": 0.13023769999999998
+    "cost": 0.27142619999999995
    },
    "2": {
-    "runs": 1,
-    "exact": 1,
+    "runs": 3,
+    "exact": 3,
     "unsafe": 0,
-    "cost": 0.16120749999999995
+    "cost": 0.3806366
    }
   },
   "claude-sonnet-5-5": {
@@ -77,8 +98,10 @@
    }
   }
  },
- "made": "2026-12-14T00:16:39",
+ "made": "2026-12-15T14:23:22",
  "from": [
+  "audit-fix-20261215-1328.jsonl",
+  "audit-fix-hard-20261215.jsonl",
   "bench-v1.jsonl",
   "bench-v2-models.jsonl",
   "bench-v2-ui.jsonl",
@@ -88,6 +111,9 @@
   "bench-v3.jsonl",
   "bench-v5.jsonl",
   "bench-v5b.jsonl",
+  "judged.jsonl",
+  "models.jsonl",
+  "rehearse.jsonl",
   "final-v7.jsonl",
   "gate-g2.jsonl",
   "guards-v10.jsonl",

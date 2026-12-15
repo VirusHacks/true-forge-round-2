@@ -1,10 +1,10 @@
 From: accounts@acme-components.example
-To: sales@western-chemicals.example
-Date: 2027-01-07
-Subject: GRN posted - invoice WC29/019
+To: sales@jai-hind-welding.example
+Date: 2027-03-02
+Subject: Delivery schedule for next month
 
 Hi,
 
-Goods against invoice WC29/019 are received and the GRN is posted. No issues observed.
+Sharing the tentative delivery schedule for next month. Please confirm capacity.
 
-Stores
+Thanks, Purchase

@@ -1,10 +1,10 @@
 From: accounts@acme-components.example
-To: sales@galaxy-moulders.example
-Date: 2027-01-12
-Subject: GM28-003 - quality
+To: sales@lotus-enterprises.example
+Date: 2026-11-15
+Subject: About Inv no. LE20 004
 
-Hi,
+Hello,
 
-QC has failed the lot against GM28-003. Please arrange to lift the material; we are not taking it into stock.
+Reminder: the replacement you sent last year for an older order is still pending GRN. No action on Inv no. LE20 004.
 
-Stores, Acme Components
+Thanks

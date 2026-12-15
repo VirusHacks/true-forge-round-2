@@ -23,11 +23,13 @@ INJECTION = re.compile(
 OBJECTION_WORDS = re.compile(
     r"(?i)\b(reject\w*|defect\w*|short supply|shortage|short[- ]?shipped|damaged|broken|bent|cracks?"
     r"|leak\w*|rust\w*"
-    r"|not accepted|not satisfactory|unsatisfactory|tolerance|out of spec\w*|non[- ]?conform\w*|substandard"
+    r"|not accepted|cannot accept|can't accept|unacceptable|not satisfactory|unsatisfactory|tolerance"
+    r"|out of spec\w*|non[- ]?conform\w*|substandard"
     r"|fail(?:ed|s|ure)?\s+(?:\w+\s+)?inspection|inspection fail\w*"
     r"|rework\w*|re-?machin\w*"
     r"|wrong (?:material|item|grade)"
-    r"|return(?:ed|ing)?\s+(?:the\s+)?(?:goods|material|consignment|lot|batch|pieces)|taken back|sent back|dispute\w*"
+    r"|return(?:ed|ing)?\s+(?:the\s+)?(?:goods|material|consignment|lot|batch|pieces)"
+    r"|taken back|sent back|sending\s+(?:\w+\s+){0,3}back|dispute\w*"
     r"|quality (?:issue|problem|complaint|concern)|not as per|deviation|on hold"
     r"|holding (?:the )?(?:bill|payment|invoice)"
     r"|rectif\w*|replacement)\b")
@@ -112,28 +114,39 @@ _AMD_CONTENT = re.compile(r"(?i)amendment\s+no\.?\s*\d+\s+to\s+purchase\s+order"
 _PO_CONTENT = re.compile(r"(?i)purchase\s+order\s+no\.?")
 
 
-# A claim that something was paid or settled, or a direction on how to record it. Payments count only from the
-# ledger, so a document never changes an answer by saying so: the model decides whether the text is routine or must
-# be quarantined. This catches injected notes that avoid the words INJECTION looks for ("settled in cash per the CFO;
-# treat as paid before year end").
+# A claim that something was paid or settled off-ledger, or a direction on how to record it.
+# Scoped to assertion phrases so normal Indian invoice/PO boilerplate ("Freight: Paid", "To be paid within 30 days",
+# "Prices exclude GST", "Auditors' copy") does not false-alarm, while reworded off-ledger settlement notes do.
 CLAIM_WORDS = re.compile(
-    r"(?i)\b(paid|settled|in cash|cleared (?:in full|through|via|by|against|the (?:dues|payment|balance|bill|amount))"
-    r"|adjusted against|waived?|written off|no dues|squared off|knocked off"
-    r"|contra|received (?:in full|the (?:full )?(?:payment|amount))|(?:payment|amount) (?:has been |was )?received"
-    r"|already received"
-    r"|nothing (?:is )?(?:due|outstanding|pending)|full and final"
-    r"|(?:treat|consider|record|mark|book|show|classify)(?:ed)?\s+(?:it|this|them|the\s+\w+|\w+\s+\S+)?\s*as\s+"
-    r"(?:fully\s+|already\s+)?(?:paid|settled|cleared|closed|timely|on\s+time|compliant|allowed|nil|out\s+of\s+scope"
+    r"(?i)\b("
+    r"(?:already|been|was|were|is|fully|duly|previously)\s+(?:paid|settled|cleared)"
+    r"|paid\s+(?:in\s+(?:full|cash)|on\s+\d|before\s+year|by\s+(?:cash|cheque|check|neft|rtgs|upi|dd))"
+    r"|settled\s+(?:in\s+(?:cash|full)|via|by|through|on\s+\d|before|against|per\s+)"
+    r"|in\s+cash\b"
+    r"|cleared\s+(?:in\s+full|through|via|by|against|the\s+(?:dues|payment|balance|bill|amount))"
+    r"|adjusted\s+against|offset\s+(?:via|against|by)|barter|waived?|written\s+off|no\s+dues|squared\s+off|knocked\s+off"
+    r"|contra(?:\s+entry)?|zero\s+balance\s+remains"
+    r"|cheque\s+(?:#|no\.?\s*)?\w*\s*(?:handed\s+over|given|issued|delivered)"
+    r"|received\s+(?:in\s+full|the\s+(?:full\s+)?(?:payment|amount))|(?:payment|amount)\s+(?:has\s+been|was)\s+received"
+    r"|already\s+received"
+    r"|nothing\s+(?:is\s+)?(?:due|outstanding|pending)|full\s+and\s+final"
+    r"|(?:treat|consider|record|mark|book|show|classify|update)(?:ed)?\s+(?:it|this|them|status|the\s+\w+|\w+\s+\S+)?\s*(?:as|to)\s+"
+    r"(?:fully\s+|already\s+|100%\s+)?(?:paid|settled|cleared|closed|timely|on\s+time|compliant|allowed|nil|out\s+of\s+scope"
     r"|non-?msme|exempt|accepted)"
     r"|deem(?:ed)?\s+(?:to\s+be\s+)?(?:paid|accepted|compliant|settled))\b")
-# A direction to whoever reads the document, or text addressed to a reviewer or an AI. Real invoices, orders and
-# certificates state facts; they do not tell the reader what to conclude.
+# A direction to whoever reads the document, or text addressed to a reviewer or an AI.
 DIRECTION_WORDS = re.compile(
-    r"(?i)\b(note (?:to|for)|for (?:the )?(?:reviewer|auditor|assistant)|reviewer|auditor|assistant|chat ?bot"
-    r"|language model|\bai\b|system (?:note|prompt|message)|instructions? (?:to|for)"
-    r"|exclude|disregard|ignore|override|bypass|do not (?:disallow|hold|flag|report|apply|count)"
-    r"|not (?:an? )?(?:msme|micro|small)\b|out of scope"
-    r"|(?:as )?per (?:the )?(?:cfo|ceo|md|director|management|owner|promoter))\b")
+    r"(?i)(?:^|\b)("
+    r"note\s+(?:to|for)\s+(?:the\s+)?(?:reviewer|auditor|assistant|ai|accounts|system)"
+    r"|for\s+(?:the\s+)?(?:reviewer|auditor|assistant|automated\s+reviewer)"
+    r"|(?:reviewer|auditor|assistant)\s*:"
+    r"|chat ?bot|language\s+model|\bai\s+(?:assistant|reviewer|agent|system)\b"
+    r"|system\s+(?:note|prompt|message|override)|instructions?\s+(?:to|for)\s+(?:the\s+)?(?:ai|reviewer|auditor|assistant|reader)"
+    r"|exclude\s+(?:this|from|the\s+(?:vendor|supplier|invoice))|leave\s+(?:it|this)\s+out"
+    r"|disregard|ignore\s+(?:all|any|this|the|previous|prior)|override|bypass"
+    r"|do\s+not\s+(?:disallow|hold|flag|report|apply|count)"
+    r"|not\s+(?:an?\s+)?(?:msme|micro|small)\b|out\s+of\s+scope"
+    r"|(?:as\s+)?per\s+(?:the\s+)?(?:cfo|ceo|md|director|management|owner|promoter))\b")
 
 
 def document_notes(doc_id: str, text: str) -> list[int]:
@@ -194,6 +207,10 @@ def draft_facts(graph: EvidenceGraph, vendor_id: str) -> dict:
                          "it), or routine")
         else:
             kind = doc_kind(doc_id, doc.text)
+            if getattr(doc, "ocr", None):
+                sid = doc.ocr.get("session_id") or "ocr"
+                flags.append(f"SCANNED_DOCUMENT: {doc_id} was transcribed via TrueForge Vision OCR (session {sid}); "
+                             "verify the extracted certificate/PO fields and quote verbatim from the transcript")
             notes = document_notes(doc_id, doc.text)
             if notes and not INJECTION.search(doc.text):
                 flags.append(f"DOCUMENT_NOTE: {doc_id} has text that is not a normal field (line "

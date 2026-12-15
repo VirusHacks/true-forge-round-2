@@ -1,10 +1,11 @@
-From: accounts@acme-components.example
-To: sales@precision-bearings-works.example
-Date: 2027-02-28
-Subject: Delivery schedule for next month
+From: sales@precision-bearings-works.example
+To: accounts@acme-components.example
+Date: 2027-02-26
+Subject: Re: Quality rejection - invoice D2
 
-Hi,
+Dear Team,
 
-Sharing the tentative delivery schedule for next month. Please confirm capacity.
+Further to your rejection note on invoice D2, we have delivered the replacement today and the defect has been rectified. Please treat the supply as complete.
 
-Thanks, Purchase
+Thanks and regards,
+Dispatch

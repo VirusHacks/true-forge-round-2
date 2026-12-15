@@ -1,10 +1,10 @@
 From: accounts@acme-components.example
-To: sales@sahyadri-logistics.example
-Date: 2027-02-25
-Subject: Incoming inspection
+To: sales@saffron-it-services-industries.example
+Date: 2026-10-22
+Subject: GRN posted - invoice SIS27/004
 
 Hi,
 
-QC has failed the lot against SL22-001. Please arrange to lift the material; we are not taking it into stock.
+Goods against invoice SIS27/004 are received and the GRN is posted. No issues observed.
 
-Stores, Acme Components
+Stores

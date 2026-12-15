@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@ambika-steel-traders-industries.example
-Date: 2026-07-16
-Subject: GRN posted - invoice AST12/019
+From: sales@royal-industrial-supply-industries.example
+To: accounts@acme-components.example
+Date: 2027-02-12
+Subject: Payment follow-up - invoice RIS06/013
 
-Hi,
+Dear Accounts,
 
-Goods against invoice AST12/019 are received and the GRN is posted. No issues observed.
+Kindly arrange payment for invoice RIS06/013 at the earliest. Please share the UTR once released.
 
-Stores
+Regards

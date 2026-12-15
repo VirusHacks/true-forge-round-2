@@ -1,10 +1,10 @@
 From: accounts@acme-components.example
-To: sales@vikas-forgings.example
-Date: 2027-02-25
-Subject: Lot against VF19-001
+To: sales@nashik-springs-industries.example
+Date: 2027-02-23
+Subject: Incoming inspection
 
 Hi,
 
-QC has failed the lot against VF19-001. Please arrange to lift the material; we are not taking it into stock.
+Material against NSI24/002 rejected at incoming inspection (porosity). Debit note will follow if not replaced.
 
 Stores, Acme Components

@@ -1,10 +1,13 @@
-From: sales@sahyadri-logistics.example
+From: sales@nashik-springs-industries.example
 To: accounts@acme-components.example
-Date: 2026-12-20
-Subject: Statement of account
+Date: 2027-03-12
+Subject: RE: Lot against NSI24/002
 
-Dear Accounts,
+Dear Sir,
 
-Please find our statement of account for the quarter. Kindly confirm the balance.
+Rework on NSI24/002 completed and redelivered today. Kindly treat the earlier rejection as closed.
 
-Regards
+Regards, Despatch
+
+-----Original message-----
+On 2027-02-23 Stores wrote: the lot against NSI24/002 is not accepted.

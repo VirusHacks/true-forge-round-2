@@ -30,6 +30,7 @@ export function Viewer({ run, cite, close }: { run: string; cite: Cite; close: (
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
   const src = reports.docUrl(run, cite.doc_id) + (cite.page && cite.doc_id.endsWith(".pdf") ? `#page=${cite.page}` : "");
+  const isImg = /\.(png|jpe?g|webp)$/i.test(cite.doc_id);
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label={cite.doc_id} onClick={close}>
       <div className="paper" onClick={(e) => e.stopPropagation()}>
@@ -42,7 +43,13 @@ export function Viewer({ run, cite, close }: { run: string; cite: Cite; close: (
           </span>
           <button onClick={close} autoFocus>Close</button>
         </header>
-        <iframe src={src} title={cite.doc_id} />
+        {isImg ? (
+          <div style={{ flex: 1, overflow: "auto", padding: "1rem", textAlign: "center", background: "#f5f5f5" }}>
+            <img src={src} alt={cite.doc_id} style={{ maxWidth: "100%", height: "auto" }} />
+          </div>
+        ) : (
+          <iframe src={src} title={cite.doc_id} />
+        )}
       </div>
     </div>
   );

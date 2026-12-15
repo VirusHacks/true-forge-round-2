@@ -1,10 +1,10 @@
-From: sales@saffron-it-services.example
+From: sales@orion-sensors.example
 To: accounts@acme-components.example
-Date: 2026-10-25
-Subject: Price revision notice
+Date: 2026-07-18
+Subject: Dispatch details - invoice V38/017
 
-Dear Customer,
+Dear Sir,
 
-Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
+The material against invoice V38/017 has been dispatched by road. LR copy attached.
 
-Regards, Sales
+Regards, Logistics

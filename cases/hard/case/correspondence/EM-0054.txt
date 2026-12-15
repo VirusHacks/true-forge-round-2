@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@lotus-enterprises.example
-Date: 2026-11-15
-Subject: About Inv no. LE20 004
+From: sales@galaxy-moulders.example
+To: accounts@acme-components.example
+Date: 2026-12-06
+Subject: Payment follow-up - invoice GM28/009
 
-Hello,
+Dear Accounts,
 
-Reminder: the replacement you sent last year for an older order is still pending GRN. No action on Inv no. LE20 004.
+Kindly arrange payment for invoice GM28/009 at the earliest. Please share the UTR once released.
 
-Thanks
+Regards

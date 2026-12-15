@@ -35,6 +35,7 @@ function Viewer({ cite, close }: { cite: Citation; close: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
   const src = api.docUrl(cite.doc_id) + (cite.page && cite.doc_id.endsWith(".pdf") ? `#page=${cite.page}` : "");
+  const isImg = /\.(png|jpe?g|webp)$/i.test(cite.doc_id);
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label={cite.doc_id} onClick={close}>
       <div className="paper" onClick={(e) => e.stopPropagation()}>
@@ -47,7 +48,13 @@ function Viewer({ cite, close }: { cite: Citation; close: () => void }) {
           </span>
           <button onClick={close} autoFocus>Close</button>
         </header>
-        <iframe src={src} title={cite.doc_id} />
+        {isImg ? (
+          <div style={{ flex: 1, overflow: "auto", padding: "1rem", textAlign: "center", background: "#f5f5f5" }}>
+            <img src={src} alt={cite.doc_id} style={{ maxWidth: "100%", height: "auto" }} />
+          </div>
+        ) : (
+          <iframe src={src} title={cite.doc_id} />
+        )}
       </div>
     </div>
   );
@@ -118,8 +125,16 @@ export default function Register({ caseKey, title }: { caseKey: string; title?: 
     <aside className="register" aria-label="Register">
       <h2>{title ?? run.case.replace(/\/case$/, "")}</h2>
 
+      {run.start_error && (
+        <p className="error" role="alert">Review turn failed: {run.start_error}</p>
+      )}
+
       {run.stage === "new" ? (
-        <p className="empty">Loaded. In the session, ask: “Run the year-end MSME review for this case.”</p>
+        <p className="empty">
+          {run.starting
+            ? "Starting TrueForge session and reading documents…"
+            : "Loaded. Click Start review, or in the session ask: “Run the year-end MSME review for this case.”"}
+        </p>
       ) : (
         <div className="progress" aria-live="polite">
           {run.flagged.length > 0 && (

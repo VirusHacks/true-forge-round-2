@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@nashik-springs-industries.example
-Date: 2027-02-23
-Subject: NSI24/002 - quality
+From: sales@raj-hydraulics.example
+To: accounts@acme-components.example
+Date: 2026-07-07
+Subject: Price revision notice
 
-Hi,
+Dear Customer,
 
-The work billed under NSI24/002 is not acceptable: the service report is incomplete. Please redo the job.
+Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
 
-Stores, Acme Components
+Regards, Sales

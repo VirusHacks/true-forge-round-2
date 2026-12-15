@@ -1,6 +1,6 @@
-From: sales@apex-polymers.example
+From: sales@galaxy-moulders.example
 To: accounts@acme-components.example
-Date: 2027-01-21
+Date: 2026-06-02
 Subject: Statement of account
 
 Dear Accounts,

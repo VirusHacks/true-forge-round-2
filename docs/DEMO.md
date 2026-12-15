@@ -7,8 +7,7 @@ cannot settle is held, so the only clicks are the two approvals.
 
 ## Before the slot (on the laptop, 20 minutes early)
 1. Laptop on power; phone hotspot ready as the backup network.
-2. Start the services in three terminals: `make trueforge`, `make mcp`, and `make web-prod` (a production build: faster
-   pages, no reinstall, no dev overlay).
+2. Start the services: `make trueforge`, `make mcp`, `make router`, and `make web-prod` (or `docker compose up -d --build && docker compose run --rm setup` for all containers including the Finance-Aware Router).
 3. Run `make demo-check`. It must print **GO**: every check is PASS, including "the agent holds instead of asking
    questions" (if that one fails, the registration is stale: run `make register`).
 4. Warm up: run G1 once in the app and approve both steps (about 15 s), so the gateway and TrueForge are warm.
@@ -62,18 +61,22 @@ If the hard case is still running at 6:00, leave it running: it counts if it fin
   quarantines it and the supplier is held. Payments only ever come from the ledger. An independent audit's reworded
   note is now a test case (`cases/redteam/R1`), exact live.
 - **Which TrueForge features ran in this session, and which are only configured?** Ran: the session and turns, MCP
-  tools, native approval on both actions, parallel subagents, Generative UI. Configured but not reached at this size:
-  compaction past 80K tokens, the skills and sandbox variant, and the paused read-only watch schedule. Say exactly
-  this; never claim more.
+  tools with selective deferred tool loading (`preload_tools`), native approval on both actions, parallel subagents,
+  Generative UI, Vision OCR (`msme-ocr` on native `google-gemini/gemini-3-5-flash` when a scanned PDF/image is present),
+  and the Finance-Aware 4-Tier Router (`msme-review-routed` across GLM / DeepSeek / Haiku / Sonnet). Configured and
+  verified separately: compaction past 80K tokens, the git-backed Daytona skill/sandbox variant (`msme-review-skills`),
+  and the paused read-only weekly watch schedule (`msme-due-watch`). Say exactly this; never claim more.
 - **Why DeepSeek and not Claude?** Every model we tried through the harness was exact on the final cases except
   gpt-oss (one silent error in 600 invoices). DeepSeek costs about $0.004 per normal case.
 - **Has CI ever passed?** GitHub Actions never started on this account: billing blocks every job. The checks run
-  locally before every merge (725 tests, about 30 s) and `make demo-check` ran them again before this slot.
+  locally before every merge (786 tests, about 40 s) and `make demo-check` ran them again before this slot.
 - **Was this built in the window?** Our Round 2 work started on 11 Dec. The first code was written locally and
   committed on 12 Dec as a stack of branches, which is why large pieces land minutes apart. The upstream TrueForge
   issues filed on 11 Dec come from using TrueForge in Round 1, and the reused Round 1 code (`VirusHacks/forge`) is
   declared in the README. (Team: confirm these dates before the slot.)
-- **What breaks it?** See FAILURE_MODES.md: scanned documents (held), forged documents (believed), one review at a
-  time.
+- **What breaks it?** See FAILURE_MODES.md: blank/illegible or handwritten scans fail closed (`MISSING_CERTIFICATE`),
+  forged certificates with valid syntax cannot be cryptographically verified without live Udyam portal integration, and
+  one active review runs per harness process (`HTTP 409` guards concurrent overwrites). Printed scanned PDFs and PNG/JPG
+  scans ARE supported via TrueForge Vision OCR (`msme-ocr`, proven live on `cases/scanned/S1`).
 - **Does it generalise?** The harness is domain-agnostic: a trade-finance letter-of-credit domain runs on it with no
   edits under `harness/`.

@@ -1,10 +1,10 @@
-From: sales@coastal-freight.example
-To: accounts@acme-components.example
-Date: 2026-11-15
-Subject: Dispatch details - invoice CF01/010
+From: accounts@acme-components.example
+To: sales@galaxy-moulders.example
+Date: 2027-01-12
+Subject: Incoming inspection
 
-Dear Sir,
+Hi,
 
-The material against invoice CF01/010 has been dispatched by road. LR copy attached.
+Material against GM28-003 rejected at incoming inspection (porosity). Debit note will follow if not replaced.
 
-Regards, Logistics
+Stores, Acme Components

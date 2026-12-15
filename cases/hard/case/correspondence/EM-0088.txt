@@ -1,10 +1,10 @@
 From: accounts@acme-components.example
-To: sales@arya-wires-industries.example
-Date: 2026-11-11
-Subject: About AWI18/004
+To: sales@neel-moulds.example
+Date: 2027-02-23
+Subject: NM25-002 - quality
 
-Hello,
+Hi,
 
-Good news - no rejection this time on AWI18/004, quality is fine. Please send the next lot on schedule.
+QC has failed the lot against NM25-002. Please arrange to lift the material; we are not taking it into stock.
 
-Thanks
+Stores, Acme Components

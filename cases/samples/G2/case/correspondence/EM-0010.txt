@@ -1,11 +1,10 @@
-From: accounts@acme-components.example
-To: sales@precision-bearings-works.example
-Date: 2027-03-05
-Subject: Quality rejection - invoice D1
+From: sales@precision-bearings-works.example
+To: accounts@acme-components.example
+Date: 2026-11-17
+Subject: Season's greetings
 
-Dear Sir/Madam,
+Dear Partners,
 
-The material received on 01/03/2027 against your invoice D1 (PO P-401) has been inspected by our quality team. We found the service report is incomplete and the work is not satisfactory. The consignment is not accepted and is held at our stores pending replacement or rectification.
+Wishing you and your team a happy festive season.
 
-Regards,
-Stores and Quality, Acme Components
+Warm regards

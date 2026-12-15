@@ -1,10 +1,10 @@
-From: sales@swift-tooling.example
-To: accounts@acme-components.example
-Date: 2027-02-24
-Subject: Season's greetings
+From: accounts@acme-components.example
+To: sales@nashik-springs.example
+Date: 2026-04-09
+Subject: GRN posted - invoice V19/006
 
-Dear Partners,
+Hi,
 
-Wishing you and your team a happy festive season.
+Goods against invoice V19/006 are received and the GRN is posted. No issues observed.
 
-Warm regards
+Stores

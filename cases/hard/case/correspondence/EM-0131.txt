@@ -1,10 +1,10 @@
 From: accounts@acme-components.example
-To: sales@sakshi-housekeeping.example
-Date: 2026-11-24
-Subject: Delivery schedule for next month
+To: sales@sahyadri-logistics.example
+Date: 2026-12-12
+Subject: About SL22-004
 
-Hi,
+Hello,
 
-Sharing the tentative delivery schedule for next month. Please confirm capacity.
+Reminder: the replacement you sent last year for an older order is still pending GRN. No action on SL22-004.
 
-Thanks, Purchase
+Thanks

@@ -200,7 +200,8 @@ during the year, while a `year_end_review` still has to come after the year ends
   separate access per client firm.
 - One inbound address for all clients, matched by sender: a sender that two clients both list is set aside, not
   placed.
-- No OCR: scanned PDFs and photos are reported, not read.
+- Printed scanned PDFs and `.png`/`.jpg`/`.jpeg` uploads/attachments are transcribed via TrueForge Vision OCR
+  (`msme-ocr`, SHA-256 cached); blank, illegible, or handwritten scans fail closed and are reported for follow-up.
 - One tax year per check (plus last year from April to October). A client's earlier years are reviewed through a
   snapshot.
 - The daily check does not call a model: an objection email moves no date until the year-end review reads it.

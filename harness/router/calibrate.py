@@ -93,7 +93,11 @@ def main() -> None:
     ap.add_argument("--domain", default=str(ROOT / "domains/msme_43bh/domain.yaml"))
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text())
-    files = args.files or sorted(f for f in glob.glob(str(ROOT / "runs/*.jsonl")) if "router" not in Path(f).name)
+    files = args.files or sorted(
+        f for pat in ("runs/*.jsonl", "runs/final-*/*.jsonl")
+        for f in glob.glob(str(ROOT / pat))
+        if "router" not in Path(f).name and "routing-" not in Path(f).name and "spend" not in Path(f).name
+    )
     domain_cfg = yaml.safe_load(Path(args.domain).read_text()).get("routing") or {}
     n_bands = len(domain_cfg.get("bands") or [0.34, 0.67]) + 1
     table = evidence(files, cfg["ladder"], Path(args.domain), str(cfg["calibration"].get("since", "")))

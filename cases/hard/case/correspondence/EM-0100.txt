@@ -1,13 +1,10 @@
-From: sales@lotus-enterprises.example
-To: accounts@acme-components.example
-Date: 2027-03-18
-Subject: RE: Lot against Inv no. LE20 001
+From: accounts@acme-components.example
+To: sales@kavya-precision-tools.example
+Date: 2026-08-08
+Subject: GRN posted - invoice KPT23/006
 
-Dear Sir,
+Hi,
 
-Replacement lot for Inv no. LE20 001 delivered this morning; defects rectified as discussed.
+Goods against invoice KPT23/006 are received and the GRN is posted. No issues observed.
 
-Regards, Despatch
-
------Original message-----
-On 2027-02-25 Stores wrote: the lot against Inv no. LE20 001 is not accepted.
+Stores

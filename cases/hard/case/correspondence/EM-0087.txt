@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@kavya-precision-tools.example
-Date: 2027-02-25
-Subject: Inv no. KPT23 001 - quality
+From: sales@raj-hydraulics.example
+To: accounts@acme-components.example
+Date: 2027-03-31
+Subject: Payment follow-up - invoice RH10/013
 
-Hi,
+Dear Accounts,
 
-QC has failed the lot against Inv no. KPT23 001. Please arrange to lift the material; we are not taking it into stock.
+Kindly arrange payment for invoice RH10/013 at the earliest. Please share the UTR once released.
 
-Stores, Acme Components
+Regards

@@ -62,19 +62,22 @@ def _books(t: date) -> tuple[list[dict], list[dict]]:
     ledgers += [{"name": "Purchase - Components", "parent": "Purchase Accounts"},
                 {"name": "Facility Services", "parent": "Indirect Expenses"},
                 {"name": "Freight Inward", "parent": "Direct Expenses"},
-                {"name": "Input IGST", "parent": "Duties & Taxes"},
+                {"name": "Input CGST", "parent": "Duties & Taxes"},
+                {"name": "Input SGST", "parent": "Duties & Taxes"},
                 {"name": "HDFC Bank Current A/c", "parent": "Bank Accounts"}]
     vouchers: list[dict] = []
 
     def purchase(n: int, party: str, ref: str, received: date, amount: int, ledger: str, po: str = "") -> None:
-        gst = round(amount * 0.18)
+        half = round(amount * 0.09)
+        gst = half * 2
         vouchers.append({"type": "Purchase", "number": str(n), "date": received.isoformat(), "party": party,
                          "guid": f"guid-pur-{n}", "reference": ref, "reference_date": (received - timedelta(days=2))
                          .isoformat(), "order_no": po,
                          "entries": [{"ledger": party, "amount": amount + gst, "party": True,
                                       "bills": [{"name": ref, "type": "New Ref", "amount": amount + gst}]},
                                      {"ledger": ledger, "amount": -amount},
-                                     {"ledger": "Input IGST", "amount": -gst}]})
+                                     {"ledger": "Input CGST", "amount": -half},
+                                     {"ledger": "Input SGST", "amount": -half}]})
 
     def payment(n: int, party: str, ref: str, on: date, amount: int) -> None:
         vouchers.append({"type": "Payment", "number": f"PMT-{n}", "date": on.isoformat(), "party": party,

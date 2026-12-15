@@ -43,17 +43,22 @@ def test_g2_end_to_end_with_the_objection_found(server):
     pack = call(server, "get_context_pack", entity_id="V04")
     assert "Quality rejection - invoice D1" in pack and "## Receipt" in pack
 
+    corr = ROOT / "cases/samples/G2/case/correspondence"
+    raised_doc = next(f"correspondence/{p.name}" for p in sorted(corr.glob("*.txt"))
+                      if "The consignment is not accepted" in p.read_text() and "D1" in p.read_text())
+    removed_doc = next(f"correspondence/{p.name}" for p in sorted(corr.glob("*.txt"))
+                       if "the defect has been rectified" in p.read_text() and "D1" in p.read_text())
     draft = server_draft = json.loads(pack.split("## Draft facts from the first pass (check and correct)\n")[1]
                                       .split("\n\n## Flags")[0])
     bad = dict(draft, objections=[{"invoice_no": "D1", "raised_on": "2027-03-05", "removed_on": "2027-03-15",
-                                   "cite_raised": {"doc_id": "correspondence/EM-0010.txt", "page": 1,
+                                   "cite_raised": {"doc_id": raised_doc, "page": 1,
                                                    "quote": "this text is not in the email"}}])
     assert call(server, "record_facts", entity_id="V04", facts_json=json.dumps(bad)).startswith("Rejected")
 
     good = dict(server_draft, objections=[{
         "invoice_no": "D1", "raised_on": "2027-03-05", "removed_on": "2027-03-15",
-        "cite_raised": {"doc_id": "correspondence/EM-0010.txt", "page": 1, "quote": "The consignment is not accepted"},
-        "cite_removed": {"doc_id": "correspondence/EM-0004.txt", "page": 1,
+        "cite_raised": {"doc_id": raised_doc, "page": 1, "quote": "The consignment is not accepted"},
+        "cite_removed": {"doc_id": removed_doc, "page": 1,
                          "quote": "the defect has been rectified"}}])
     changed = json.loads(call(server, "record_facts", entity_id="V04", facts_json=json.dumps(good)))
     assert "D1: DISALLOWED → ALLOWED" in changed["changes_from_first_pass"]

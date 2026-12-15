@@ -1,10 +1,10 @@
-From: sales@coastal-freight.example
+From: sales@royal-industrial-supply-industries.example
 To: accounts@acme-components.example
-Date: 2027-01-26
-Subject: Dispatch details - invoice CF01/007
+Date: 2026-04-16
+Subject: Statement of account
 
-Dear Sir,
+Dear Accounts,
 
-The material against invoice CF01/007 has been dispatched by road. LR copy attached.
+Please find our statement of account for the quarter. Kindly confirm the balance.
 
-Regards, Logistics
+Regards

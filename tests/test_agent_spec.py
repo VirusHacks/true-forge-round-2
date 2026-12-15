@@ -1,6 +1,25 @@
 """Unit tests for TrueForge agent manifests (approval gates, deferred loading, read-only watcher)."""
 
-from agent.register import CORE_PRELOAD_TOOLS, spec, watch_spec
+from agent.register import APPROVAL_PRELOAD_TOOLS, CORE_PRELOAD_TOOLS, ocr_spec, spec, watch_spec
+
+
+def test_ocr_spec_is_vision_only_no_tools():
+    m = ocr_spec("google-gemini/gemini-3-5-flash")
+    assert m["model"]["name"] == "google-gemini/gemini-3-5-flash"
+    assert m["model"]["params"]["temperature"] == 0.0
+    assert m["mcp_servers"] == []
+    assert m["config"]["dynamic_sub_agents"]["enabled"] is False
+    assert m["config"]["sandbox"]["enabled"] is False
+
+
+def test_selective_deferred_keeps_approval_tools_preloaded():
+    m = spec("harness/harness-router", deferred=True, preload_tools=APPROVAL_PRELOAD_TOOLS)
+    mcp = m["mcp_servers"][0]
+    assert mcp["preload"] is False
+    assert "release_payment_batch" in mcp["preload_tools"]
+    assert "file_return" in mcp["preload_tools"]
+    assert "expand" not in mcp["preload_tools"]
+    assert "trace_figure" not in mcp["preload_tools"]
 
 
 def test_default_review_spec_gates_payment_by_name():

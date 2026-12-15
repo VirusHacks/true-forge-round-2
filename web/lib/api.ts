@@ -51,6 +51,8 @@ export type RunState = {
   result: { card: EvidenceCard | null; invoices: InvoiceRow[]; findings_hash: string } | null;
   filed?: { filed: boolean; form: string; at: string } | null;
   usage?: { session_id: string; seconds: number; input_tokens: number; cost_usd: number } | null;
+  starting?: boolean;
+  start_error?: string | null;
 };
 
 async function json<T>(res: Response): Promise<T> {
@@ -130,8 +132,10 @@ export type Report = RunSummary & {
   batch: { items: { invoice_no: string; vendor_id: string; amount: number; due_date: string }[]; total: number;
     tax_audit_schedule?: { section: string; disallowed_invoices: number; disallowed_total: number; tax_effect: number;
       s16_interest_memo: number } };
-  filing: { form: string; title: string; period: string; due_by: string; late_at_review: boolean; total_due: number;
-    not_included_held_invoices: number; items: { supplier: string; vendor_id: string; pan: string | null;
+  filing: { form: string; version?: string; title: string; period: string; due_by: string; late_at_review: boolean;
+    filing_required?: boolean; total_due: number; not_included_held_invoices: number;
+    v3_buckets?: Record<string, { count: number; total_amount: number }>;
+    items: { supplier: string; vendor_id: string; pan: string | null;
       invoice_no: string; amount_due: number; due_since: string }[] } | null;
   ledger: { action: string; at: string; hash: string; total?: number; form?: string }[];
   facts: Record<string, Facts>;
@@ -141,8 +145,10 @@ export type Report = RunSummary & {
 };
 
 export type RouteDecision = {
-  at: string; thread: "main" | "subagent"; entity: string | null; difficulty: number | null; band: number | null;
-  tier: number; model: string; served_by: string | null; refusals: number; reasons: string[]; attempts: string[];
+  at: string; thread: "main" | "subagent" | "vision"; entity: string | null; difficulty: number | null; band: number | null;
+  tier: number; model: string; provider?: string | null; risk_class?: string; materiality?: string;
+  exposure_amount?: number | null; requires_vision?: boolean;
+  served_by: string | null; refusals: number; reasons: string[]; attempts: string[];
   prompt_tokens: number | null; completion_tokens: number | null; cost_usd: number | null; seconds: number;
 };
 

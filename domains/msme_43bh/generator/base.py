@@ -46,12 +46,17 @@ MFG_NIC = ["25910", "25920", "28140", "22220", "27320", "29301", "25110"]
 SVC_NIC = ["62011", "81210", "71200", "33121", "49231", "96090"]
 
 
+_STATES = [("27", "MH"), ("27", "MH"), ("27", "MH"), ("24", "GJ"), ("29", "KA"), ("33", "TN"), ("07", "DL")]
+
+
 def _gstin(n: int) -> str:
-    return f"27AABC{chr(65 + n % 26)}{1000 + n:04d}{chr(65 + n // 26)}1Z{n % 10}"
+    st_code, _ = _STATES[n % len(_STATES)]
+    return f"{st_code}AABC{chr(65 + n % 26)}{1000 + n:04d}{chr(65 + (n // 26) % 26)}1Z{n % 10}"
 
 
 def _udyam(n: int) -> str:
-    return f"UDYAM-MH-{18 + n % 9:02d}-{1_000_000 + n * 7919 % 9_000_000:07d}"
+    _, st_alpha = _STATES[n % len(_STATES)]
+    return f"UDYAM-{st_alpha}-{18 + n % 9:02d}-{1_000_000 + n * 7919 % 9_000_000:07d}"
 
 
 def _set_payment(payments: list, pay_by_inv: dict, vendor: str, inv_no: str, when: date, amount: int) -> None:
@@ -84,7 +89,7 @@ def build_base_card(seed: int = 7) -> dict:
                        {"msme_flag": "Y", "category": category, "udyam_number": udyam}),
             "certificate": None if large else {
                 "udyam_number": udyam, "category": category,
-                "registered_on": date(2016, 1, 1) + timedelta(days=rng.randint(0, 3200)), "nic_codes": nic},
+                "registered_on": date(2020, 7, 1) + timedelta(days=rng.randint(0, 3200) % 1750), "nic_codes": nic},
             "pos": [{"po_no": f"P-{n:02d}01", "credit_days": rng.choice([30, 45, 45, 60, 90]),
                      "signed": large or rng.random() > 0.15}],
         }
@@ -125,7 +130,8 @@ def build_base_card(seed: int = 7) -> dict:
         for k in range(count):
             inv_no = f"{v['id']}/{k + 1:03d}"
             received = day(0, 364)
-            inv = {"invoice_no": inv_no, "vendor": v["id"], "date": received,
+            inv_date = max(START, received - timedelta(days=1 + (n + k) % 3)) if v["id"] != "V13" else received
+            inv = {"invoice_no": inv_no, "vendor": v["id"], "date": inv_date,
                    "amount": rng.randint(10, 800) * 1000, "po_no": po["po_no"], "received_on": received}
             if v["id"] == "V12":                                   # straddle the ambiguous date
                 received = date(2027, 2, 4) + timedelta(days=k % 20)

@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@coastal-freight.example
-Date: 2026-12-19
-Subject: GRN posted - invoice CF01/016
+From: sales@neel-moulds.example
+To: accounts@acme-components.example
+Date: 2026-07-29
+Subject: Payment follow-up - invoice NM25/012
 
-Hi,
+Dear Accounts,
 
-Goods against invoice CF01/016 are received and the GRN is posted. No issues observed.
+Kindly arrange payment for invoice NM25/012 at the earliest. Please share the UTR once released.
 
-Stores
+Regards

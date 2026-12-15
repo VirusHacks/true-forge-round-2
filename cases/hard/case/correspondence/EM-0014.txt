@@ -1,10 +1,10 @@
-From: sales@vikas-forgings.example
-To: accounts@acme-components.example
-Date: 2026-05-05
-Subject: Statement of account
+From: accounts@acme-components.example
+To: sales@arya-wires-industries.example
+Date: 2027-02-25
+Subject: Incoming inspection
 
-Dear Accounts,
+Hi,
 
-Please find our statement of account for the quarter. Kindly confirm the balance.
+We cannot accept the consignment received against AWI18/001 - 38 pieces are out of drawing. Returning it.
 
-Regards
+Stores, Acme Components

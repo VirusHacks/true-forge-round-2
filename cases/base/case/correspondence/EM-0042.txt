@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@ambika-steel-traders.example
-Date: 2026-11-16
-Subject: Delivery schedule for next month
+From: sales@sunrise-packaging.example
+To: accounts@acme-components.example
+Date: 2027-01-27
+Subject: Payment follow-up - invoice V46/007
 
-Hi,
+Dear Accounts,
 
-Sharing the tentative delivery schedule for next month. Please confirm capacity.
+Kindly arrange payment for invoice V46/007 at the earliest. Please share the UTR once released.
 
-Thanks, Purchase
+Regards

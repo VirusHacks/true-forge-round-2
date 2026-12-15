@@ -1,13 +1,10 @@
-From: sales@saraswati-printers.example
-To: accounts@acme-components.example
-Date: 2027-03-12
-Subject: RE: Lot against Inv no. SP26 002
+From: accounts@acme-components.example
+To: sales@orbit-valves-and-traders-industries.example
+Date: 2027-02-25
+Subject: Lot against OVA21/001
 
-Dear Sir,
+Hi,
 
-Rework on Inv no. SP26 002 completed and redelivered today. Kindly treat the earlier rejection as closed.
+The work billed under OVA21/001 is not acceptable: the service report is incomplete. Please redo the job.
 
-Regards, Despatch
-
------Original message-----
-On 2027-02-26 Stores wrote: the lot against Inv no. SP26 002 is not accepted.
+Stores, Acme Components

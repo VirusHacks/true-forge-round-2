@@ -28,7 +28,7 @@ mcp:      ## start the harness MCP server on :8765 (reads MCP_TOKEN from .env)
 	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m harness.mcp.server --port 8765
 
 router:   ## our model router on :8780 (TrueForge model harness/harness-router); reads config/router.yaml
-	uv run python -m harness.router.server
+	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m harness.router.server
 
 calibrate: ## rebuild the router's calibration (config/router.calibration.json) from our live runs
 	uv run python -m harness.router.calibrate
@@ -55,8 +55,8 @@ fake-tally: ## a stand-in TallyPrime on :9000 serving the demo client's books (E
 web:      ## start MSME Close Desk on :3000 (development server; installs packages only the first time)
 	cd web && ([ -d node_modules ] || npm install) && npm run dev
 
-web-prod: ## the demo build of MSME Close Desk on :3000: faster pages, no reinstall, no dev overlay
-	cd web && ([ -d node_modules ] || npm install) && npm run build && npm run start
+web-prod: ## the demo build of MSME Close Desk on :3000: standalone production server, no dev overlay
+	cd web && ([ -d node_modules ] || npm install) && npm run build && cp -r .next/static .next/standalone/.next/ && ([ ! -d public ] || cp -r public .next/standalone/) && PORT=3000 HOSTNAME=127.0.0.1 node .next/standalone/server.js
 
 up:       ## everything in docker, then configure TrueForge
 	docker compose up -d --build && docker compose run --rm setup
@@ -89,9 +89,8 @@ report:           ## tables for EVALUATION.md, e.g. make report FILES="runs/rele
 testset:          ## the test set: 15 cases with expected answers, run live by the agent, then the score
 	$(BENCH) $(addsuffix :1,$(SMALL)) --out runs/testset-$(STAMP).jsonl && uv run python -m harness.eval.report runs/testset-$(STAMP).jsonl
 
-configure:        ## once TrueForge and the harness are running: model provider (TFY_API_KEY), MCP server, agents
-	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m agent.setup_trueforge && \
-	uv run python -m agent.register --with-watch
+configure:        ## once TrueForge and the harness are running: model providers, MCP server, all agents (review, routed, ocr, watch)
+	set -a; [ -f .env ] && . ./.env; set +a; uv run python -m agent.setup_trueforge --with-watch --deferred
 
 rehearse:         ## judge simulator: a random normal + hard input (SEED=n), run live and scored, e.g. make rehearse SEED=7
 	uv run python -m domains.msme_43bh.generator rehearse --seed $(SEED) && \

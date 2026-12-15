@@ -125,11 +125,13 @@ def build_pack(graph: EvidenceGraph, domain: dict, entity: str) -> dict:
             receipt["gaps"].append(f"no {kind['name']} found for {entity}")
         for d in mine:
             others = ", ".join(e for e in entity_shared.get(d, []) if e != entity)
-            tag = f" [SHARED with {others}]" if others else ""
+            ocr_info = getattr(case.documents[d], "ocr", None)
+            ocr_tag = f" [Vision OCR: session {ocr_info.get('session_id')}]" if ocr_info else ""
+            tag = (f" [SHARED with {others}]" if others else "") + ocr_tag
             for page_no, text in enumerate(case.documents[d].pages, 1):
                 doc_blocks.append((d, page_no, f"### [{d} p{page_no}] {kind['name']}{tag}",
                                    text.strip(), bool(kind.get("expected"))))
-            receipt["included"].append({"doc_id": d, "why": kind["name"]})
+            receipt["included"].append({"doc_id": d, "why": kind["name"] + (" (Vision OCR)" if ocr_info else "")})
     if entity_shared:
         receipt["shared_documents"] = entity_shared
     other = [d for d in pdfs if d not in assigned]

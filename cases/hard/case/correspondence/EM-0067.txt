@@ -1,10 +1,10 @@
-From: sales@saffron-it-services-industries.example
+From: sales@sai-fabricators.example
 To: accounts@acme-components.example
-Date: 2027-03-17
-Subject: Dispatch details - invoice SIS27/008
+Date: 2027-03-22
+Subject: Season's greetings
 
-Dear Sir,
+Dear Partners,
 
-The material against invoice SIS27/008 has been dispatched by road. LR copy attached.
+Wishing you and your team a happy festive season.
 
-Regards, Logistics
+Warm regards

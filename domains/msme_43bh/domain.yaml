@@ -6,7 +6,7 @@ plugin: domains.msme_43bh.plugin
 workspace: domains.msme_43bh.workspace   # year-round client workspaces: PDF naming, Tally mapping, the daily watch
 scorer: domains.msme_43bh.score
 default_instruction: Run the year-end MSME review for this case.
-agents: [msme-review, msme-review-skills]
+agents: [msme-review, msme-review-routed, msme-review-skills]
 # One source for the judgement rules: the skill. Every context pack ends with it (subagents get no instructions of
 # their own in TrueForge, only the pack), the rulebook skill serves it, and the single-prompt baseline reads the
 # rule order next to it. Paths are relative to the repository root.
@@ -67,7 +67,7 @@ input:
     - {from: ledger.csv.reference, to: ledger.csv.doc_no, from_where: {type: PAYMENT}, to_where: {type: INVOICE},
        allow_blank: true}
   limits: {vendor_master.csv: 100, ledger.csv: 3000, documents: 400, correspondence: 600}
-  documents: {extensions: [".pdf"], require_text: true}
+  documents: {extensions: [".pdf", ".png", ".jpg", ".jpeg"], require_text: true}
   correspondence: {extensions: [".txt", ".eml"], headers: [From, To, Date, Subject]}
 
 graph:
@@ -81,21 +81,34 @@ graph:
     - {table: ledger.csv, column: doc_no, entity_column: vendor_id, record_column: doc_no, where: {type: INVOICE},
        loose: true}
 
-routing:                           # how hard an entity is for the model (harness/router/difficulty.py): each first-pass
-  # flag's weight is how much reading and judgement it asks for; flags combine as a noisy-or (1 - prod(1 - w))
+routing:                           # financial risk signals for the harness router (harness/router/difficulty.py)
+  # Each first-pass flag's weight reflects reading/judgment complexity; combined via noisy-or (1 - prod(1 - w)).
   flag_weights:
     CORRESPONDENCE: 0.15           # an email to classify (often routine)
-    MISSING_CERTIFICATE: 0.1       # mostly a hold and a question to the user
-    CONFLICTING_TERMS: 0.2         # the rules hold it; the model records both orders
+    MISSING_CERTIFICATE: 0.1       # mostly a hold until certificate arrives
+    CONFLICTING_TERMS: 0.25        # the rules hold it; the model records both orders
     UNREAD_PO: 0.3                 # read the payment terms from a PO the regex could not
     UNREAD_AMENDMENT: 0.3
     UNREAD_FIELDS: 0.35            # read a certificate the regex could not (prose or tables)
-    INJECTION: 0.4                 # confirm a quarantine without following the text
+    SCANNED_DOCUMENT: 0.4          # image-only PDF or photo transcribed via TrueForge Vision OCR
+    DOCUMENT_NOTE: 0.45            # non-standard payment claim or directive in a PDF
+    PAYMENT_CLAIM: 0.45            # email asserting off-ledger settlement
+    INJECTION: 0.5                 # confirm a quarantine without following the text
     OBJECTION_CANDIDATE: 0.45      # decide whether an email is a written objection, and its dates
     TERMS_CANDIDATE: 0.45          # decide whether credit terms were changed in writing
     CERTIFICATE_HISTORY: 0.5       # pick the current year's class from a multi-year table
   default_flag_weight: 0.3         # a flag not listed above
   bands: [0.34, 0.67]              # difficulty below 0.34 is band 0, below 0.67 band 1, else band 2
+  risk_classes:                    # financial risk taxonomy mapped to router floor tiers
+    ocr_vision: [SCANNED_DOCUMENT]
+    adversarial: [INJECTION, DOCUMENT_NOTE, PAYMENT_CLAIM, CONFLICTING_TERMS]
+    legal_judgment: [OBJECTION_CANDIDATE, TERMS_CANDIDATE, CERTIFICATE_HISTORY, UNREAD_PO, UNREAD_AMENDMENT, UNREAD_FIELDS]
+  flip_risk_flags: [OBJECTION_CANDIDATE, TERMS_CANDIDATE, CERTIFICATE_HISTORY]   # asymmetric s.270A false-allow risk
+  materiality:                     # SA 320 audit materiality thresholds in INR (evaluated on year-end at-risk rupees)
+    high_amount: 1000000           # ₹10,00,000 at-risk exposure -> high materiality
+    critical_amount: 2500000       # ₹25,00,000 at-risk exposure -> critical materiality
+    high_share: 0.25               # or >= 25% of total case at-risk exposure
+    critical_share: 0.50           # or >= 50% of total case at-risk exposure
 
 pack:
   budget_chars: 12000

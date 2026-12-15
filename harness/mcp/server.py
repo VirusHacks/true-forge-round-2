@@ -74,11 +74,15 @@ class Run:
             self.pack_cache: dict[str, str] = {}
             self.timings: dict[str, int] = {}
             self.last_activity = 0.0
+            self.starting = False
+            self.start_error: str | None = None
 
     active_case: str = ""
 
     def busy(self, idle_after: float = 600) -> bool:
-        """A review is in progress (started, not released) and was active in the last ``idle_after`` seconds."""
+        """A review is in progress (starting, or started and not released) within the last ``idle_after`` seconds."""
+        if getattr(self, "starting", False):
+            return True
         return self.stage in ("started", "computed", "verified") and time.time() - self.last_activity < idle_after
 
     def facts(self) -> dict[str, dict]:

@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@gomti-engineering.example
-Date: 2026-08-16
-Subject: Delivery schedule for next month
+From: sales@ambika-steel-traders-industries.example
+To: accounts@acme-components.example
+Date: 2026-11-19
+Subject: Dispatch details - invoice AST12/002
 
-Hi,
+Dear Sir,
 
-Sharing the tentative delivery schedule for next month. Please confirm capacity.
+The material against invoice AST12/002 has been dispatched by road. LR copy attached.
 
-Thanks, Purchase
+Regards, Logistics

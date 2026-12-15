@@ -1,6 +1,6 @@
-From: sales@unity-automotive.example
+From: sales@om-electricals.example
 To: accounts@acme-components.example
-Date: 2026-05-01
+Date: 2026-12-20
 Subject: Season's greetings
 
 Dear Partners,

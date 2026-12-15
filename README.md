@@ -7,7 +7,7 @@
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![TrueForge 0.189.0](https://img.shields.io/badge/TrueForge-0.189.0-6366F1)](https://github.com/truefoundry/trueforge)
-[![Tests: 725 passing locally](https://img.shields.io/badge/Tests-725%20passing%20locally-16A34A)](#verification-and-ci)
+[![Tests: 786 passing locally](https://img.shields.io/badge/Tests-786%20passing%20locally-16A34A)](#verification-and-ci)
 [![Final release: 54/54 exact](https://img.shields.io/badge/Final%20release-54%2F54%20exact%20%7C%200%20unsafe-0EA5E9)](docs/RUNS.md)
 [![Synthetic Data Only](https://img.shields.io/badge/Data-100%25%20Synthetic-F59E0B)](SECURITY.md)
 
@@ -27,7 +27,7 @@
 | Test-Case Rubric | [docs/RUBRIC.md](docs/RUBRIC.md) | How judges build unseen inputs and compute answers by hand |
 | Complete Run Log | [docs/RUNS.md](docs/RUNS.md) | All 209 live runs across 10 models, 4-rung ladder, and costs |
 | Product & Cadence Guide | [docs/PRODUCT.md](docs/PRODUCT.md) | Users, statutory calendar (weekly → yearly), and production roadmap |
-| Custom Model Router | [docs/ROUTING.md](docs/ROUTING.md) | Signal-based calibrated router (`18/18` exact at fixed-DeepSeek cost) |
+| Finance-Aware Model Router | [docs/ROUTING.md](docs/ROUTING.md) | 4-tier SA 320 materiality + risk-class + Vision + refusal router (`8/8` live cases exact, 3 providers) |
 | Year-Round Client Workspaces | [docs/CLIENTS.md](docs/CLIENTS.md) | Email intake, read-only Tally sync, daily check, alert and weekly emails |
 | Live Deployment (AWS, password-protected) | <https://d1zk9miidndlvy.cloudfront.net> (the app and TrueForge) | How it is deployed: [deploy/aws/README.md](deploy/aws/README.md) |
 | Agent Handoff Guide | [AGENTS.md](AGENTS.md) | Repository map, engineering invariants, and command reference |
@@ -92,7 +92,7 @@ both exact on all 17 cases then, at $6.60 and $11.52, so we stopped using them.
 
 ### Three-Layer Architecture
 
-1. **Agent Plane (TrueForge `v0.189.0`):** Orchestrates parallel subagents (one per flagged vendor), OpenUI Generative UI evidence cards, holds (not questions) for a missing Udyam certificate, so a live run needs only approvals, git-backed rulebook skills (`msme-review-skills` on Daytona), scheduled read-only monitoring (`msme-due-watch`), main-thread compaction past 80K tokens, and human approval on `release_payment_batch` + `file_return`.
+1. **Agent Plane (TrueForge `v0.189.0`):** Four specialized TrueForge agents — `msme-review` (default DeepSeek with selective deferred tool loading via `preload_tools`), `msme-review-routed` (Finance-Aware 4-tier Router across GLM / DeepSeek / Haiku / Sonnet), `msme-ocr` (native Vision OCR on `google-gemini/gemini-3-5-flash` using TrueForge `FileContentPart` attachments), and `msme-due-watch` (read-only scheduled Monday 09:00 IST watcher) — plus parallel subagents, OpenUI Generative UI evidence cards, holds (never blocking questions) for missing certificates, git-backed rulebook skills (`msme-review-skills` on Daytona), compaction past 80K tokens, and human approval on `release_payment_batch` + `file_return` (MCA Form MSME-1 V3).
 2. **Tool Plane (`harness/`, 100% domain-agnostic):** Enforces a strict MCP stage machine (`start_case` → `get_context_pack` / `expand` / `record_facts` → `compute_review` → `verify_findings` → `release_payment_batch` + `file_return`), Bearer `$MCP_TOKEN` auth, strict verbatim citation grounding, `RLock` thread safety, atomic crash-recovery checkpoints (`checkpoint.json`), and a formal `DomainPlugin` protocol ([harness/plugin_api.py](harness/plugin_api.py)).
 3. **Data & Rule Plane (deterministic, 0 LLM calls):** Single-pass parallel PDF/CSV/email ingestion (`ingest_case`), rarest-trigram prefiltered SQLite `EvidenceGraph` (>97% regex skip, 100% lossless), priority-budgeted context packs with head+tail excerpts and receipts, per-figure lineage (`trace_figure`), deterministic rules ([rules.py](domains/msme_43bh/rules.py)), and an independent zero-shared-code oracle ([oracle.py](domains/msme_43bh/oracle/oracle.py)).
 
@@ -105,13 +105,14 @@ both exact on all 17 cases then, at $6.60 and $11.52, so we stopped using them.
 
 ---
 
-## Signal-Based Model Routing
+## Finance-Aware Model Routing & Vision OCR
 
-Standalone TrueForge `0.189.0` reports auto model routing as `not_supported`, and TrueFoundry's wording-based gateway router sent `24/24` agent calls to Sonnet (`18–50×` cost). We built a transparent OpenAI-compatible relay ([harness/router/](harness/router/), documented in [docs/ROUTING.md](docs/ROUTING.md)) that sits between TrueForge and the gateway (`harness/harness-router`):
+Standalone TrueForge `0.189.0` reports auto model routing as `not_supported`, and TrueFoundry's wording-based gateway router sent `24/24` agent calls to Sonnet (`18–50×` cost). We built a transparent OpenAI-compatible relay ([harness/router/](harness/router/), documented in [docs/ROUTING.md](docs/ROUTING.md), included in `docker-compose.yml` and selectable directly in Close Desk as `msme-review-routed`):
 
-- Routes deterministically on **measured harness signals** (noisy-OR first-pass flag difficulty from `domain.yaml`, TrueForge-wrapped tool refusals, context size, and HTTP `429/5xx` fallback).
-- Calibrates starting tiers directly from our own scored run logs (`make calibrate` → [config/router.calibration.json](config/router.calibration.json)).
-- **Measured result on the final code (all 18 cases):** **18 / 18 exact, 0 unsafe, $0.247**, every call on DeepSeek as calibrated. That is about 16% more than one fixed-DeepSeek pass ($0.213), so on these cases routing buys safety headroom (it steps up on refusals and errors), not savings. Every call is logged in `runs/router/decisions.jsonl` and shown in the Close Desk audit pack.
+- **4-tier, 3-provider ladder** (`config/router.yaml`): `glm-5-3-flash` (`zai`) → `deepseek-v4-1-flash` (`deepseek`) → `claude-haiku-5-5` (`anthropic`, vision) → `claude-sonnet-5-5` (`anthropic`, vision).
+- **Finance-specific signals:** Tax-at-risk SA 320 materiality (`plugin_entity_exposure`: evaluates year-end unpaid revenue rupees, `tax_at_risk`, and `at_risk_share` — suppressing materiality escalation when ₹0 tax is at risk), **statutory deadline boundary proximity** (±3 days of 15d/30d/45d/31 Mar cliffs), **asymmetric Section 270A flip-risk tagging**, financial risk class (`routine`, `legal_judgment`, `adversarial`, `ocr_vision`), noisy-OR flag difficulty + calibration (`make calibrate`), vision modality lock, closed-loop MCP `isError` refusal escalation, soft run budget cap (`$2.00`), and provider-diverse `429/5xx` failover.
+- **TrueForge-native Vision OCR (`harness/ingest/ocr.py`):** Scanned image-only PDFs and `.png`/`.jpg`/`.jpeg` uploads are transcribed through TrueForge's `msme-ocr` agent (`google-gemini/gemini-3-5-flash`, fallback `truefoundry/claude-haiku-5-5`) with SHA-256 disk caching (`runs/ocr_cache/`), `[[ILLEGIBLE]]` fail-closed safety, and `SCANNED_DOCUMENT` routing escalation. **Every model call — including OCR and routing — goes through TrueForge.**
+- **Measured live result (15 Dec, 8 cases / 2,131 invoices: `G1–G3`, `scanned/S1`, `redteam/R1`, `hard-2`, `base`, `hard`):** **8 / 8 exact, 0 unsafe, 8 / 8 approvals**, dynamically exercising all 4 tiers across 3 providers (63 GLM, 66 DeepSeek, 78 Haiku, 5 Sonnet calls on `base`+`hard`; 16 zero-at-risk calls saved, 48 statutory boundary calls protected). The 1,495-invoice `base` case completed in **116 s for $0.039 ($0.026 / 1,000 invoices)** (34% faster & 21% cheaper than fixed DeepSeek), `hard` dropped **47% in time and 37.5% in cost ($0.48 → $0.30)** via Tax-At-Risk materiality, and `scanned/S1` transcribed its raster-only Udyam scan in **10.6 s ($0.00 gateway credit)** at **100% exact**. Every decision is logged in `runs/router/decisions.jsonl` and shown in the Close Desk audit pack.
 
 ---
 
@@ -140,13 +141,12 @@ docker compose run --rm setup
 open http://localhost:3000
 ```
 
-### Optional: Signal-Based Model Router
+### Optional: Finance-Aware Model Router (local)
 
 ```bash
-make router                                                    # start router on :8780
-make configure                                                 # registers the harness provider in TrueForge
-make register MODEL=harness/harness-router AGENT=msme-review-graph-routed
-make calibrate                                                 # recalibrate config/router.calibration.json
+make router          # start Finance-Aware Router on :8780 (already started automatically in docker compose up)
+make configure       # registers truefoundry, google-gemini, harness/harness-router + all 4 agents
+make calibrate       # recalibrate config/router.calibration.json from runs/
 ```
 
 ---
@@ -161,13 +161,13 @@ case/
 ├── vendor_master.csv    vendor_id, vendor_name, gstin, udyam_number, msme_flag, msme_category (may be stale)
 ├── ledger.csv           entry_id, date, vendor_id, type, doc_no, amount (pre-GST INR), reference, po_no, expense_type
 ├── grn.csv              grn_no, invoice_no, received_on
-├── documents/           text-based PDFs (Udyam certificates, POs, amendments, invoices)
+├── documents/           PDFs (text-based or scanned images) and .png/.jpg/.jpeg scans (Udyam, POs, amendments, invoices)
 └── correspondence/      emails (.txt / .eml with From, To, Date, Subject headers)
 ```
 
 - **Limits:** up to 100 vendors, 3,000 ledger rows, 400 PDFs, and 600 emails.
 - **Spreadsheet-tolerant:** accepts `₹`, `Rs`, Indian commas (`2,40,000`), day-first dates (`05/03/2027`, `5-Mar-2027`), renamed/aliased columns (`Invoice No`, `Supplier ID`, `Receipt Date`), and reordered/extra columns. Broken rows become **named holds** (`MISSING_ACCEPTANCE_DATE`, `DUPLICATE_INVOICE`, `DUPLICATE_PAYMENT`, `PAYMENT_WRONG_VENDOR`, `IMPLAUSIBLE_DATE`, `CREDIT_EXCEEDS_INVOICE`, `UNKNOWN_VENDOR`) instead of crashing or guessing.
-- **Bundled samples:** [`cases/samples/G1`](cases/samples/G1) (normal), [`cases/samples/G2`](cases/samples/G2) (conflicting evidence: objection + PO amendment), [`cases/samples/G3`](cases/samples/G3) (missing certificate + prompt injection + unreferenced FIFO payment). Every case ships with its oracle-verified `ANSWERS.csv`. See [docs/RUBRIC.md](docs/RUBRIC.md).
+- **Bundled samples & showcases:** [`cases/samples/G1`](cases/samples/G1) (normal), [`cases/samples/G2`](cases/samples/G2) (conflicting evidence: objection + PO amendment), [`cases/samples/G3`](cases/samples/G3) (missing certificate + prompt injection + unreferenced FIFO payment), [`cases/scanned/S1`](cases/scanned/S1) (raster-only scanned Udyam PDF exercising TrueForge Vision OCR), and [`cases/redteam/R1`](cases/redteam/R1) (reworded CFO cash prompt injection). Every case ships with its oracle-verified `ANSWERS.csv`. See [docs/RUBRIC.md](docs/RUBRIC.md).
 
 ---
 
@@ -177,7 +177,7 @@ case/
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) defines 4 jobs. **GitHub Actions has not run them on this repository:** the account's Actions billing blocks every job before it starts. So each check below is run locally before every merge (`make lint && make test`), and `python -m agent.demo_check` is the go / no-go before a demo:
 1. **`lint`**: `uv run ruff check --output-format=github .` + secret-tracking guard.
-2. **`test`**: **725 Python tests** (`uv run pytest -q`, about 30 s) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), reworded-injection probes from an independent audit (`test_reworded_injection.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), custom router (`test_router.py`), and Markdown link integrity (`test_docs_links.py`).
+2. **`test`**: **786 Python tests** (`uv run pytest -q`, about 40 s) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), reworded-injection & real-world boilerplate guards (`test_reworded_injection.py`, `test_hardening.py`), TrueForge Vision OCR & caching (`test_ocr.py`), Finance-Aware SA 320 Router & provider-diverse failover (`test_router.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), Indian statutory & chronological realism checks (`test_data_integrity.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), and Markdown link integrity (`test_docs_links.py`).
 3. **`web`**: Next.js production build and TypeScript check (`cd web && npm ci && npm run build`).
 4. **`docker`**: Builds `deploy/harness.Dockerfile`, boots the container, verifies `/api/health`, `/api/cases`, and asserts `/mcp` rejects unauthenticated calls with `HTTP 401`.
 
@@ -185,8 +185,8 @@ case/
 
 ```bash
 make lint                       # ruff check
-make test                       # 725 deterministic/security/scale/generality tests (0 spend)
-make score                      # the test set offline: replays the facts recorded in 61 live runs (19 cases) through the rules, ~12 s, 0 spend
+make test                       # 786 deterministic/security/OCR/router/scale/generality tests (0 spend)
+make score                      # the test set offline: replays saved live runs (all 20 cases incl. scanned/S1) through the rules, ~12 s, 0 spend
 make testset                    # live agent run on 15 cases (G1–G3 + judge/J01–J12) with exact scoring
 make rehearse SEED=1            # generates random rubric-valid normal + hard inputs, runs live, scores
 ```
@@ -198,7 +198,9 @@ Larger suites: `cases/base` (50 suppliers, 1,495 invoices), `cases/hard` (30 sup
 ## Models Used
 
 Every model call goes through TrueForge (`v0.189.0`):
-- **Default (`msme-review`):** `DeepSeek V4.1 Flash` via TrueFoundry gateway.
+- **Default (`msme-review`):** `DeepSeek V4.1 Flash` via TrueFoundry gateway (with selective deferred tool loading).
+- **Finance-Aware Router (`msme-review-routed`):** `GLM 5.3 Flash` (`zai`) → `DeepSeek V4.1 Flash` (`deepseek`) → `Claude Haiku 5.5` (`anthropic`, vision) → `Claude Sonnet 5.5` (`anthropic`, vision).
+- **Vision OCR (`msme-ocr`):** Native `google-gemini/gemini-3-5-flash` in TrueForge (fallback `truefoundry/claude-haiku-5-5`).
 - **Fallback:** `Claude Haiku 5.5` (different provider, fast, $0.009/normal case).
 - **Evaluated in 10-model benchmark:** `GLM 5.3 Flash`, `MiMo v2.6 Flash`, `MiniMax M3.1 Flash`, `Qwen3 8 27B`, `gpt-oss-120b`, `Claude Sonnet 5.5`, `Claude Opus 5.5`, `Kimi K3`, and early free-tier `Gemini 3.5 Flash-Lite`.
 
@@ -207,7 +209,7 @@ Every model call goes through TrueForge (`v0.189.0`):
 ## Known Limitations
 
 - One active review per harness process (`HTTP 409` guards concurrent overwrites; the two judge inputs run sequentially).
-- Text-based PDFs only: scanned/image PDFs are held (`MISSING_CERTIFICATE`), never guessed.
+- Printed scanned PDFs and `.png`/`.jpg`/`.jpeg` scans are transcribed via TrueForge Vision OCR (`msme-ocr`); blank, illegible, or handwritten scans fail closed (`MISSING_CERTIFICATE`), never guessed.
 - Amounts are pre-GST INR; multi-GSTIN suppliers under one PAN are out of scope. MSMED s.16 interest is shown as a memo using monthly rests at 3× the RBI bank rate.
 - Payment releases, Clause 22 schedules, and Form MSME-1 filings write to a mock append-only ledger (`runs/*/actions.jsonl`); nothing real moves or is filed.
 - The local Close Desk REST API has no user login (the MCP tools require `Authorization: Bearer $MCP_TOKEN`); TrueForge runs in local SQLite mode.
@@ -217,7 +219,7 @@ Every model call goes through TrueForge (`v0.189.0`):
 
 ## Declarations
 
-Built during the TrueFoundry Forge-a-thon Finale build window. Reused components: our Round 1 repo (`VirusHacks/forge`, also hosting the git-backed `skill/msme-rulebook` skill), stock TrueForge `v0.189.0`, and open-source libraries declared in [pyproject.toml](pyproject.toml) and [web/package.json](web/package.json). AI coding assistants used: Claude Code, Codex, and Gemini (Antigravity), with every change reviewed, linted, and tested. Upstream TrueForge contributions: issues `#1674`, `#1675`, and docs PR `#1676`.
+Built during the TrueFoundry Forge-a-thon Finale build window. Reused components: our Round 1 repo (`VirusHacks/forge`, also hosting the git-backed `skill/msme-rulebook` skill), stock TrueForge `v0.189.0`, and open-source libraries declared in [pyproject.toml](pyproject.toml) and [web/package.json](web/package.json). AI coding assistants used: Claude Code, Codex, and Gemini (Antigravity), with every change reviewed, linted, and tested. **Upstream TrueForge contributions:** security/approval bug-fix PRs [#1746](https://github.com/truefoundry/trueforge/pull/1746) (fixes [#1674](https://github.com/truefoundry/trueforge/issues/1674): MCP tool approval bypass) and [#1747](https://github.com/truefoundry/trueforge/pull/1747) (fixes [#1675](https://github.com/truefoundry/trueforge/issues/1675): `expire_at` validation), plus compaction docs PR [#1676](https://github.com/truefoundry/trueforge/pull/1676).
 
 ---
 

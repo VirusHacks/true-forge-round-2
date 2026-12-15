@@ -21,7 +21,7 @@ NO_AGREEMENT_DAYS = 15        # MSMED s.2(b): appointed day without an agreement
 OBJECTION_WINDOW_DAYS = 15    # MSMED s.2(b) Explanation: written objection within 15 days
 IN_SCOPE_CATEGORIES = {"Micro", "Small"}
 TRADE_DIVISIONS = {"45", "46", "47"}           # NIC 2008, section G (convention: NIC 2008)
-NON_TRADE_EXCEPTIONS = {"45200"}               # vehicle repair is a service
+NON_TRADE_EXCEPTIONS = {"45200", "45403"}      # motor vehicle & motorcycle maintenance/repair are services
 
 
 @dataclass(frozen=True)
@@ -133,6 +133,7 @@ def review(case: Case) -> Review:
     """Apply the rulebook to every invoice dated inside the tax year."""
     tax_year = TaxYear(case.tax_year_start, TaxYear.starting(case.tax_year_start.year).end)
     vendors = {v.id: v for v in case.vendors}
+    prior_invoices = [i for i in case.invoices if i.date < tax_year.start]
     invoices = [i for i in case.invoices if tax_year.contains(i.date)]
 
     net = {i.no: i.amount for i in invoices}
@@ -144,6 +145,11 @@ def review(case: Case) -> Review:
     paid_on: dict[str, list[tuple[date, int]]] = {i.no: [] for i in invoices}
     paid_by: dict[str, list[tuple[str, date, int]]] = {i.no: [] for i in invoices}
     warnings: list[str] = []
+    if prior_invoices:
+        warnings.append(
+            f"{len(prior_invoices)} prior-year invoice(s) dated before {tax_year.start} were excluded from "
+            "current-year disallowance (check prior-year s.37(2)(g)/s.43B(h) payment reversals separately)"
+        )
     for vendor_id in vendors:
         debts = [Debt(i.no, (i.date, i.no), net[i.no]) for i in invoices if i.vendor_id == vendor_id]
         pays = [p for p in case.payments if p.vendor_id == vendor_id and p.date <= case.as_of]

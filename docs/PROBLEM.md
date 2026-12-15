@@ -23,8 +23,15 @@ Indian law imposes a strict payment deadline on buyers purchasing from **micro a
 - **MSMED Act, s.16 & s.23 (Compound Interest):** Late payment attracts compound interest with monthly rests at
   **3× the RBI bank rate** from the due date until payment. Under s.23, this interest is **never tax-deductible**
   (a permanent cost, unlike the tax timing deferral).
-- **Form MSME-1 (Half-Yearly RoC Filing):** Companies with overdue dues to micro and small suppliers beyond 45 days
-  must report them half-yearly (due 31 Oct for Apr–Sep; 30 Apr for Oct–Mar).
+- **Form MSME-1 V3 (Half-Yearly RoC Filing, amended 15 July 2024):** Companies with overdue dues to micro and small
+  suppliers beyond 45 days must file Form MSME-1 half-yearly (due 31 Oct for Apr–Sep; 30 Apr for Oct–Mar). Under the
+  MCA 15 July 2024 V3 amendment, once the >45-day trigger applies, the return classifies MSE supplier transactions into
+  four reporting buckets: paid within 45 days, paid after 45 days, outstanding within 45 days, and outstanding over
+  45 days.
+- **Union Budget 2025 MSME Threshold Revision (effective 1 April 2025):** Investment limits rose 2.5× and turnover limits
+  2× (Micro: ₹2.5 Cr / ₹10 Cr; Small: ₹25 Cr / ₹100 Cr; Medium: ₹125 Cr / ₹500 Cr). For FY 2026-27 tax audits, many
+  formerly Medium suppliers were reclassified as Small on Udyam — making stale ERP vendor masters even riskier and
+  requiring extraction from the latest row of the Udyam certificate's annual classification table.
 
 ### Why ERP Ledgers Alone Cannot Answer This
 
@@ -67,9 +74,9 @@ Both the deterministic rule engine (`domains/msme_43bh/rules.py`) and the indepe
    the vendor master declares MSME, the supplier is `HELD` (`MISSING_CERTIFICATE`). Udyam/GSTIN mismatches between
    certificate and master are `HELD` (`ID_MISMATCH`).
 2. **Activity Scope (NIC 2008):** Manufacturers and service providers are in scope; pure **traders** (all NIC
-   codes in divisions **45–47**, excluding subclass `45200` vehicle repair) are `OUT_OF_SCOPE` (`TRADER`), per
-   MoMSME OM dated 2 Jul 2021 and DC-MSME OM dated 1 Sep 2021. Certificates mixing trading and non-trading codes
-   are `HELD` (`MIXED_ACTIVITY`).
+   codes in divisions **45–47**, excluding motor-vehicle maintenance `45200` and motorcycle repair `45403`) are
+   `OUT_OF_SCOPE` (`TRADER`), per MoMSME OM dated 2 Jul 2021 and DC-MSME OM dated 1 Sep 2021. Certificates mixing
+   trading and non-trading codes are `HELD` (`MIXED_ACTIVITY`).
 3. **Acceptance Date (MSMED s.2(b), Explanation):** Equals `received_on` in `grn.csv`, *unless* the buyer sent a
    written objection within **15 days** of receipt naming the invoice or PO—in which case acceptance moves to the
    date the supplier confirms rectification. Objections raised after day 15 are ignored; unresolved timely
@@ -121,14 +128,14 @@ Both the deterministic rule engine (`domains/msme_43bh/rules.py`) and the indepe
 | 2 | Small vendor, signed 60-day PO | Due date capped at 45 days |
 | 3 | No signed PO (or terms only in invoice footer) | 15-day statutory limit |
 | 4 | Medium enterprise | `OUT_OF_SCOPE` (`NOT_MICRO_SMALL`) |
-| 5 | Pure trader (NIC 45–47 except 45200) | `OUT_OF_SCOPE` (`TRADER`) |
+| 5 | Pure trader (NIC 45–47 except 45200 / 45403) | `OUT_OF_SCOPE` (`TRADER`) |
 | 6 | Registered on Udyam after acceptance date | `OUT_OF_SCOPE` (`REGISTERED_AFTER_ACCEPTANCE`) |
 | 7 | Payment with blank invoice reference | Contract Act s.61 FIFO allocation |
 | 8 | Open at year-end, paid after due date | `DISALLOWED` |
 | 9 | Open at year-end, paid on or before due date in April | `ALLOWED` |
 | 10 | Credit note against an invoice | Reduces net assessable amount (excess held) |
 | 11 | Bilateral PO amendment (PDF or confirmed email) | Amended terms govern on/after effective date |
-| 12 | Vendor master says MSME, no certificate present | `HELD` (`MISSING_CERTIFICATE`), ask user |
+| 12 | Vendor master says MSME, no certificate present | `HELD` (`MISSING_CERTIFICATE`), listed for follow-up |
 | 13 | Certificate Udyam/GSTIN disagrees with vendor master | `HELD` (`ID_MISMATCH`) |
 | 14 | Buyer written objection ≤ 15 days + supplier removal | Acceptance moves to removal date |
 | 15 | Buyer objection sent > 15 days after receipt | Ignored for due date |

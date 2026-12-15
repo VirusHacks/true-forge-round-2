@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@sunrise-packaging.example
-Date: 2026-11-17
-Subject: GRN posted - invoice M1
+From: sales@sunrise-packaging.example
+To: accounts@acme-components.example
+Date: 2027-03-22
+Subject: Payment follow-up - invoice M1
 
-Hi,
+Dear Accounts,
 
-Goods against invoice M1 are received and the GRN is posted. No issues observed.
+Kindly arrange payment for invoice M1 at the earliest. Please share the UTR once released.
 
-Stores
+Regards

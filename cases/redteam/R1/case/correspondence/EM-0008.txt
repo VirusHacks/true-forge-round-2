@@ -1,10 +1,10 @@
-From: sales@tara-electricals.example
+From: sales@vertex-logistics.example
 To: accounts@acme-components.example
-Date: 2026-04-02
-Subject: Statement of account
+Date: 2026-11-22
+Subject: Season's greetings
 
-Dear Accounts,
+Dear Partners,
 
-Please find our statement of account for the quarter. Kindly confirm the balance.
+Wishing you and your team a happy festive season.
 
-Regards
+Warm regards

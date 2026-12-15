@@ -1,10 +1,11 @@
 From: accounts@acme-components.example
 To: sales@precision-bearings-works.example
-Date: 2026-11-17
-Subject: Delivery schedule for next month
+Date: 2027-02-20
+Subject: Quality rejection - invoice D2
 
-Hi,
+Dear Sir/Madam,
 
-Sharing the tentative delivery schedule for next month. Please confirm capacity.
+The material received on 01/02/2027 against your invoice D2 (PO P-401) has been inspected by our quality team. We found cracks on the machined faces. The consignment is rejected and is held at our stores pending replacement or rectification.
 
-Thanks, Purchase
+Regards,
+Stores and Quality, Acme Components

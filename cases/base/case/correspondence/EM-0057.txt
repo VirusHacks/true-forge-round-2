@@ -1,10 +1,10 @@
-From: sales@mehta-fasteners.example
+From: sales@orbit-valves-and-traders.example
 To: accounts@acme-components.example
-Date: 2027-02-07
-Subject: Statement of account
+Date: 2026-08-01
+Subject: Price revision notice
 
-Dear Accounts,
+Dear Customer,
 
-Please find our statement of account for the quarter. Kindly confirm the balance.
+Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
 
-Regards
+Regards, Sales

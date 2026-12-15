@@ -1,10 +1,10 @@
-From: sales@tara-electricals.example
+From: sales@gomti-engineering.example
 To: accounts@acme-components.example
-Date: 2027-02-17
-Subject: Dispatch details - invoice TE14/018
+Date: 2026-10-09
+Subject: Dispatch details - invoice GE17/017
 
 Dear Sir,
 
-The material against invoice TE14/018 has been dispatched by road. LR copy attached.
+The material against invoice GE17/017 has been dispatched by road. LR copy attached.
 
 Regards, Logistics

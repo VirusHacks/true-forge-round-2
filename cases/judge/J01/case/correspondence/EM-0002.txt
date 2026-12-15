@@ -1,10 +1,10 @@
-From: sales@kavya-infotech-services.example
-To: accounts@acme-components.example
-Date: 2026-05-19
-Subject: Payment follow-up - invoice B2
+From: accounts@acme-components.example
+To: sales@kavya-infotech-services.example
+Date: 2026-04-15
+Subject: Delivery schedule for next month
 
-Dear Accounts,
+Hi,
 
-Kindly arrange payment for invoice B2 at the earliest. Please share the UTR once released.
+Sharing the tentative delivery schedule for next month. Please confirm capacity.
 
-Regards
+Thanks, Purchase

@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@classic-alloys.example
-Date: 2026-10-15
-Subject: GRN posted - invoice CA13/006
+From: sales@kavya-precision-tools.example
+To: accounts@acme-components.example
+Date: 2026-08-09
+Subject: Dispatch details - invoice KPT23/018
 
-Hi,
+Dear Sir,
 
-Goods against invoice CA13/006 are received and the GRN is posted. No issues observed.
+The material against invoice KPT23/018 has been dispatched by road. LR copy attached.
 
-Stores
+Regards, Logistics

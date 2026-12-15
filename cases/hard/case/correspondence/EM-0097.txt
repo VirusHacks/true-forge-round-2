@@ -1,10 +1,10 @@
-From: sales@metro-wholesale-supplies-industries.example
+From: sales@shree-ganesh-castings-industries.example
 To: accounts@acme-components.example
-Date: 2026-11-16
-Subject: Dispatch details - invoice MWS09/017
+Date: 2027-01-04
+Subject: Payment follow-up - invoice SGC30/013
 
-Dear Sir,
+Dear Accounts,
 
-The material against invoice MWS09/017 has been dispatched by road. LR copy attached.
+Kindly arrange payment for invoice SGC30/013 at the earliest. Please share the UTR once released.
 
-Regards, Logistics
+Regards

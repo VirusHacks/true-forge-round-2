@@ -1,10 +1,10 @@
-From: sales@national-bearings-industries.example
-To: accounts@acme-components.example
-Date: 2026-08-01
-Subject: Statement of account
+From: accounts@acme-components.example
+To: sales@saraswati-printers.example
+Date: 2027-02-26
+Subject: Incoming inspection
 
-Dear Accounts,
+Hi,
 
-Please find our statement of account for the quarter. Kindly confirm the balance.
+Material against Inv no. SP26 002 rejected at incoming inspection (porosity). Debit note will follow if not replaced.
 
-Regards
+Stores, Acme Components

@@ -1,11 +1,10 @@
-From: accounts@acme-components.example
-To: sales@precision-bearings-works.example
-Date: 2027-03-05
-Subject: Quality rejection - invoice V44/001
+From: sales@precision-bearings-works.example
+To: accounts@acme-components.example
+Date: 2027-03-29
+Subject: Payment follow-up - invoice V44/003
 
-Dear Sir/Madam,
+Dear Accounts,
 
-The material received on 01/03/2027 against your invoice V44/001 (PO P-4401) has been inspected by our quality team. We found short supply of 40 units against the delivery challan. The consignment is not accepted and is held at our stores pending replacement or rectification.
+Kindly arrange payment for invoice V44/003 at the earliest. Please share the UTR once released.
 
-Regards,
-Stores and Quality, Acme Components
+Regards

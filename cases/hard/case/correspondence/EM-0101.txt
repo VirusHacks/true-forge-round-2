@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@arya-wires-industries.example
-Date: 2027-02-25
-Subject: Incoming inspection
+From: sales@sakshi-housekeeping.example
+To: accounts@acme-components.example
+Date: 2026-07-10
+Subject: Season's greetings
 
-Hi,
+Dear Partners,
 
-Material against AWI18/001 rejected at incoming inspection (porosity). Debit note will follow if not replaced.
+Wishing you and your team a happy festive season.
 
-Stores, Acme Components
+Warm regards

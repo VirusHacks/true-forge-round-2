@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@vikas-forgings.example
-Date: 2027-03-18
-Subject: About VF19-004
+From: sales@lotus-enterprises.example
+To: accounts@acme-components.example
+Date: 2026-05-14
+Subject: Statement of account
 
-Hello,
+Dear Accounts,
 
-Reminder: the replacement you sent last year for an older order is still pending GRN. No action on VF19-004.
+Please find our statement of account for the quarter. Kindly confirm the balance.
 
-Thanks
+Regards

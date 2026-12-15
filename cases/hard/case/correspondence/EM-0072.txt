@@ -1,10 +1,10 @@
 From: accounts@acme-components.example
-To: sales@saraswati-printers.example
-Date: 2027-02-26
-Subject: Incoming inspection
+To: sales@jai-hind-welding.example
+Date: 2027-01-08
+Subject: Delivery schedule for next month
 
 Hi,
 
-QC has failed the lot against Inv no. SP26 002. Please arrange to lift the material; we are not taking it into stock.
+Sharing the tentative delivery schedule for next month. Please confirm capacity.
 
-Stores, Acme Components
+Thanks, Purchase

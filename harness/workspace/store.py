@@ -133,8 +133,15 @@ def check_settings(s: dict) -> list[str]:
     if a.get("weekly_day") not in WEEKDAYS:
         errors.append(f"the weekly summary day must be one of {WEEKDAYS}")
     t = s["tally"]
-    if t.get("enabled") and not re.match(r"^https?://[^\s/]+(:\d+)?/?$", str(t.get("url", ""))):
-        errors.append("the Tally address must look like http://host:9000")
+    if t.get("enabled"):
+        if not re.match(r"^https?://[^\s/]+(:\d+)?/?$", str(t.get("url", ""))):
+            errors.append("the Tally address must look like http://host:9000")
+        else:
+            from harness.workspace.tally import TallyError, validate_tally_url
+            try:
+                validate_tally_url(str(t.get("url", "")))
+            except TallyError as e:
+                errors.append(str(e))
     if not (isinstance(t.get("every_hours"), int) and 1 <= t["every_hours"] <= 168):
         errors.append("Tally sync interval must be 1 to 168 hours")
     if t.get("receipt_date_from") not in ("voucher_date", "none"):
@@ -360,9 +367,11 @@ class Workspace:
         result = self.merge_rows(name, rows, ingest_id)
         return {"table": name, "file": filename, **result, "notes": notes}
 
-    def add_document(self, data: bytes, filename: str, ingest_id: str, prefix: str = "DOC") -> tuple[str, bool]:
-        """Store a PDF in live/documents. Returns (path in the case, already_had_it). Never overwrites."""
+    def add_document(self, data: bytes, filename: str, ingest_id: str, prefix: str = "DOC",
+                     ext: str = ".pdf") -> tuple[str, bool]:
+        """Store a PDF or scanned image in live/documents. Returns (path in the case, already_had_it)."""
         digest = sha256(data)
+        suffix = ext if ext.startswith(".") else f".{ext}"
         with self.lock():
             prov = self.provenance()
             for rel, meta in (prov.get("docs") or {}).items():
@@ -370,7 +379,7 @@ class Workspace:
                     return rel, True
             stem = safe_name(filename)
             stem = stem[len(prefix) + 1:] if stem.upper().startswith(prefix + "_") else stem
-            rel = f"documents/{prefix}_{stem or 'file'}_{digest[:8]}.pdf"
+            rel = f"documents/{prefix}_{stem or 'file'}_{digest[:8]}{suffix}"
             (self.live / rel).write_bytes(data)
             prov.setdefault("docs", {})[rel] = {"ingest": ingest_id, "sha256": digest, "original": filename}
             self._save_provenance(prov)

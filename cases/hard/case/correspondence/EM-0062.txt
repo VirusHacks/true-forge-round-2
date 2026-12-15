@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@saffron-it-services-industries.example
-Date: 2026-10-31
-Subject: About SIS27/004
+From: sales@tara-electricals.example
+To: accounts@acme-components.example
+Date: 2027-01-01
+Subject: Dispatch details - invoice TE14/013
 
-Hello,
+Dear Sir,
 
-Inspection of SIS27/004 found minor burrs on a few pieces, within tolerance. Material accepted; no action needed.
+The material against invoice TE14/013 has been dispatched by road. LR copy attached.
 
-Thanks
+Regards, Logistics

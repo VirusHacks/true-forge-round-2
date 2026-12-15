@@ -114,14 +114,15 @@ failure so the subagent corrects itself immediately):
 | Capability | Provided by TrueForge | Added by Our Harness |
 |---|---|---|
 | Agent loop, streaming, retries, compaction | ✅ | Main-thread compaction threshold (>80K tokens) & headless eval runner |
-| MCP tool calling & header auth | ✅ | 9 workflow tools, Bearer `$MCP_TOKEN` middleware, typed Pydantic schemas |
+| MCP tool calling, header auth & deferred tools | ✅ | 9 workflow tools, Bearer `$MCP_TOKEN` middleware, selective `preload_tools` (core + approval tools preloaded; `expand`/`trace_figure` deferred) |
 | Parallel subagents (isolated context) | ✅ | Self-contained 12K context pack + evidence rules per flagged entity |
 | Named-tool human approval | ✅ | Canonical SHA-256 `findings_hash` binding verified output to `release_payment_batch` & `file_return` |
-| Ask-user interaction | ✅ | Strict scope: used only for `MISSING_CERTIFICATE`, never for data-anomaly holds |
-| Generative UI (OpenUI) | ✅ | Pre-computed 5-KPI evidence card (disallowance, tax, s.16 memo, Clause 22, MSME-1) |
+| Non-blocking holds (`ask_user_questions: false`) | ✅ | Missing certificates and data anomalies become named `HELD` items so judged runs require only the two approvals |
+| Multimodal `FileContentPart` Vision OCR | ✅ | Dedicated `msme-ocr` agent (`google-gemini/gemini-3-5-flash` + Haiku fallback), SHA-256 cached, `[[ILLEGIBLE]]` fail-closed |
+| Generative UI (OpenUI) | ✅ | Pre-computed 5-KPI evidence card (disallowance, tax, s.16 memo, Clause 22, Form MSME-1 V3) |
 | Git-backed skills & sandbox | ✅ (Daytona) | Rulebook skill on `msme-review-skills` agent |
 | Scheduled background execution | ✅ | Read-only `msme-due-watch` agent on a paused weekly schedule |
-| Model gateway & Sessions API | ✅ | Optional signal-based calibrated router (`harness/router`), 10-model benchmark |
+| Model gateway & Sessions API | ✅ | Finance-Aware 4-Tier Router (`harness/router`, Tax-At-Risk SA 320 + ±3d boundary + 3-provider failover), 10-model benchmark |
 | **Evidence graph & lineage graph** | — | ✅ `harness/graph/store.py` & `trace_figure` |
 | **Budgeted context packs with receipts** | — | ✅ `harness/context/pack.py` |
 | **Workflow stage machine & crash checkpoints** | — | ✅ `harness/mcp/server.py` & `harness/state.py` |

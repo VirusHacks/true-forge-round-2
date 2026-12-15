@@ -3,9 +3,11 @@
 > **Core safety rule:** *Return the exact statutory answer, or a named hold explaining what evidence resolves it.
 > Never produce a silent wrong figure, a negative total, or an uncaught crash.*
 >
-> Every tested row below is enforced continuously in CI (`tests/test_breakit.py`, `tests/test_redteam.py`,
-> `tests/test_mutation.py`, `tests/test_graph_engineering.py`, `tests/test_scale_and_recovery.py`,
-> `tests/test_app_api.py`, `tests/test_judge_anomalies.py`, `tests/test_judge_set.py`, and `tests/test_mcp_workflow.py`).
+> Every tested row below is verified locally via `make lint && make test` and `make demo-check` (GitHub Actions billing
+> is disabled on this account; suites include `tests/test_breakit.py`, `tests/test_redteam.py`, `tests/test_reworded_injection.py`,
+> `tests/test_hardening.py`, `tests/test_ocr.py`, `tests/test_router.py`, `tests/test_mutation.py`,
+> `tests/test_graph_engineering.py`, `tests/test_scale_and_recovery.py`, `tests/test_app_api.py`,
+> `tests/test_judge_anomalies.py`, `tests/test_judge_set.py`, and `tests/test_mcp_workflow.py`).
 
 ---
 
@@ -24,14 +26,14 @@ crash the review or corrupt unrelated invoices—only affected invoices are held
 | Whitespace padding, lowercase enums (`invoice`, `y`), CRLF, UTF-8 BOM | Normalized cleanly and reported | Verified (`test_breakit.py`) |
 | Blank or invalid receipt date, missing GRN row | Holds only that invoice | `MISSING_ACCEPTANCE_DATE` |
 | Duplicate invoice number or duplicate GRN row | Holds only the affected invoice | `DUPLICATE_INVOICE` / `DUPLICATE_RECEIPT` |
-| Duplicate payment row (same vendor + `doc_no`, or identical `(vendor, date, amount, ref)`) | Keyed by unique `entry_id`; affected vendor/invoice held | `DUPLICATE_PAYMENT` |
+| Duplicate payment row (including Excel copy-paste rows sharing the exact same `entry_id`, same vendor + `doc_no`, or identical `(vendor, date, amount, ref)`) | Rows indexed as lists (never overwritten by dict key); checked before per-row problem filtering; affected vendor/invoice held | `DUPLICATE_PAYMENT` (`test_hardening.py`) |
 | Payment or credit note referencing another known vendor's invoice | Refused from allocation; vendor held | `PAYMENT_WRONG_VENDOR` |
 | Unknown supplier on an invoice | Holds only that invoice | `UNKNOWN_VENDOR` |
 | Invalid or negative payment row | Holds named invoice (`PAYMENT_ROW_INVALID`) or vendor (`PAYMENT_UNPLACEABLE`) | Verified (`test_breakit.py`) |
 | Payment or credit note dated after `as_of` | Ignored with warning (engine & oracle aligned) | Verified (`test_oracle_agreement.py`) |
 | Credit notes exceeding their invoice amount | Held; net payable never goes negative | `CREDIT_EXCEEDS_INVOICE` |
 | Two signed amendments on the same effective date | Held instead of last-one-wins | `CONFLICTING_TERMS` |
-| Corrupt or scanned (image-only) Udyam PDF | Reported without crashing; supplier held asking for a readable copy | `MISSING_CERTIFICATE` |
+| Scanned (image-only) PDF or `.png`/`.jpg` scan | Transcribed via TrueForge Vision OCR (`msme-ocr`, SHA-256 cached) and flagged `SCANNED_DOCUMENT` for Vision-tier verification; blank/illegible/corrupt PDFs fail closed without guessing | `SCANNED_DOCUMENT` / `MISSING_CERTIFICATE` (`test_ocr.py`) |
 | Renamed PDFs without `UDYAM_`/`PO_`/`AMD_` prefixes | Classified by content regex, extracted, and guarded | Verified (`test_graph_engineering.py`) |
 | Shared PDF referencing multiple suppliers | Tagged `[SHARED with ...]` in context pack & audited in `graph.stats()` | Verified (`test_graph_engineering.py`) |
 | Flat ZIP upload (files at ZIP root) or back-to-back uploads within 1 s | Staged via `_raw` + UUID suffix; both flat & nested ZIPs work | Verified (`test_app_api.py`) |
@@ -56,7 +58,7 @@ tools (`isError` returned so the subagent corrects itself).
 | Unverified or stale-hash action release | Strict MCP stage machine + canonical SHA-256 `findings_hash`; any new fact invalidates the hash | `test_mcp_workflow.py` |
 | Post-release mutation or duplicate payment/filing | Review closes on release; both `release_payment_batch` and `file_return` are idempotent (one ledger row each) | `test_mcp_workflow.py` |
 | Direct MCP bypass without TrueForge approval | `/mcp` requires `Authorization: Bearer $MCP_TOKEN` (`HTTP 401` without it); Docker Compose keeps harness internal-only | `test_mcp_workflow.py` |
-| Path traversal (`../`) or ZIP bomb | Strict containment inside active case folder; uploads capped at 50 MB compressed / 200 MB unpacked / 2,000 files | `test_redteam.py`, `test_app_api.py` |
+| Path traversal (`../`), ZIP bomb, or Tally SSRF URL (`169.254.169.254`, metadata hosts, internal TrueForge/MCP/router ports) | Strict containment inside active case folder; uploads capped at 50 MB / 200 MB / 2,000 files; `validate_tally_url()` rejects metadata, link-local, and internal harness ports while permitting Tally `:9000` | `test_redteam.py`, `test_app_api.py`, `test_hardening.py` |
 | Model arithmetic errors | Models never compute rupees or dates; all calculations run in `rules.py`, cross-checked against zero-shared-code `oracle.py` (405 differential cases + 10/10 planted-bug mutation suite) | `test_oracle_agreement.py`, `test_mutation.py` |
 
 ---
@@ -65,7 +67,7 @@ tools (`isError` returned so the subagent corrects itself).
 
 | Risk | Mitigation | Verification |
 |---|---|---|
-| Concurrent case overwrite | Loading a new case returns `HTTP 409` while a review is active (idle timeout 10 min; explicit reset required) | `test_app_api.py` |
+| Concurrent case overwrite or double-clicked `/api/start-review` | Loading a new case returns `HTTP 409` while active; `run.starting` under `run.lock` prevents duplicate TrueForge sessions on rapid double-clicks and surfaces background turn errors on `/api/run` | `test_app_api.py`, `test_hardening.py` |
 | Parallel subagent race conditions | `threading.RLock` serializes all `Run` state mutations and `trace.jsonl` appends | `test_scale_and_recovery.py` |
 | Server restart mid-review | Atomic `checkpoint.json` (`os.replace`) written on every state transition; `Run.restore()` resumes with zero lost subagent facts | `test_scale_and_recovery.py` |
 | Oversized entity pack dropping emails or Gaps | Priority-ordered section budgeting with 65% head / 25% tail excerpting preserves Master, top Correspondence, and Gaps | `test_scale_and_recovery.py` |
@@ -77,9 +79,9 @@ tools (`isError` returned so the subagent corrects itself).
 
 | Boundary / Risk | Impact & Handling |
 |---|---|
-| **Model provider throttling or outage (429/5xx)** | TrueForge retries automatically; switching to fallback `Claude Haiku 5.5` is one command (`make register MODEL=...`); the optional router (`harness/router`) steps up the ladder automatically on 429/5xx. |
+| **Model provider throttling or outage (429/5xx)** | TrueForge retries automatically; switching to fallback `Claude Haiku 5.5` is one command (`make register MODEL=...`); the Finance-Aware Router (`harness/router`) executes **provider-diverse failover** (e.g., `zai` → `deepseek` → `anthropic`) while respecting vision requirements. |
 | **Forged supplier documents** | Cryptographic document authenticity / registry verification against the live Udyam portal is out of scope; every source PDF is linked in the UI and evidence card for human review. |
-| **Scanned / image-only PDFs** | OCR is not performed; scanned certificates are safely held (`MISSING_CERTIFICATE`) rather than guessed. |
+| **Handwritten or degraded scans** | Printed scanned PDFs and images (`.png`/`.jpg`/`.jpeg`) are transcribed via TrueForge Vision OCR (`msme-ocr`, `cases/scanned/S1`); blank or illegible scans return `[[ILLEGIBLE]]` and fail closed to `MISSING_CERTIFICATE` rather than guessing. |
 | **Multi-GSTIN suppliers under one PAN & GST-inclusive ledgers** | Out of scope by stated rubric convention ([RUBRIC.md](RUBRIC.md) §6); invoice amounts are pre-GST INR. |
 | **Scale beyond 30 concurrent subagents** | Tested up to 30 parallel subagents (case limit is 100 suppliers); main-thread compaction triggers past 80K tokens. |
 | **Novel prompt-injection phrasing** | Guarded in depth: broadened scanner + buyer-sender domain check + verbatim grounding + entity ownership + deterministic rules + dual human approval. |

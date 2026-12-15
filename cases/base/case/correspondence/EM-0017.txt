@@ -1,10 +1,10 @@
-From: sales@sakshi-housekeeping.example
+From: sales@western-chemicals.example
 To: accounts@acme-components.example
-Date: 2027-01-26
-Subject: Statement of account
+Date: 2026-11-04
+Subject: Payment follow-up - invoice V04/015
 
 Dear Accounts,
 
-Please find our statement of account for the quarter. Kindly confirm the balance.
+Kindly arrange payment for invoice V04/015 at the earliest. Please share the UTR once released.
 
 Regards

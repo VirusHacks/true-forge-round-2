@@ -1,10 +1,11 @@
-From: sales@national-bearings.example
-To: accounts@acme-components.example
-Date: 2026-09-08
-Subject: Price revision notice
+From: accounts@acme-components.example
+To: sales@tirupati-components.example
+Date: 2027-02-20
+Subject: Quality rejection - invoice V45/001
 
-Dear Customer,
+Dear Sir/Madam,
 
-Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
+The material received on 01/02/2027 against your invoice V45/001 (PO P-4501) has been inspected by our quality team. We found cracks on the machined faces. The consignment is rejected and is held at our stores pending replacement or rectification.
 
-Regards, Sales
+Regards,
+Stores and Quality, Acme Components

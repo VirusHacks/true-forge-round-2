@@ -1,10 +1,10 @@
 From: accounts@acme-components.example
-To: sales@metro-wholesale-supplies.example
-Date: 2027-02-27
-Subject: Delivery schedule for next month
+To: sales@tara-electricals.example
+Date: 2027-03-26
+Subject: GRN posted - invoice H1
 
 Hi,
 
-Sharing the tentative delivery schedule for next month. Please confirm capacity.
+Goods against invoice H1 are received and the GRN is posted. No issues observed.
 
-Thanks, Purchase
+Stores

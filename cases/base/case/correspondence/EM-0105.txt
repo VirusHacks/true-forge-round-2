@@ -1,10 +1,10 @@
-From: sales@tara-electricals.example
-To: accounts@acme-components.example
-Date: 2026-12-16
-Subject: Statement of account
+From: accounts@acme-components.example
+To: sales@zenith-pumps.example
+Date: 2026-08-11
+Subject: GRN posted - invoice V32/002
 
-Dear Accounts,
+Hi,
 
-Please find our statement of account for the quarter. Kindly confirm the balance.
+Goods against invoice V32/002 are received and the GRN is posted. No issues observed.
 
-Regards
+Stores

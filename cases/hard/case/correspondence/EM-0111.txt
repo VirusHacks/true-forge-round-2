@@ -1,13 +1,10 @@
-From: sales@nashik-springs-industries.example
+From: sales@nimbus-facility-services.example
 To: accounts@acme-components.example
-Date: 2027-03-12
-Subject: RE: Lot against NSI24/002
+Date: 2027-03-14
+Subject: Payment follow-up - invoice NFS07/003
 
-Dear Sir,
+Dear Accounts,
 
-Replacement lot for NSI24/002 delivered this morning; defects rectified as discussed.
+Kindly arrange payment for invoice NFS07/003 at the earliest. Please share the UTR once released.
 
-Regards, Despatch
-
------Original message-----
-On 2027-02-23 Stores wrote: the lot against NSI24/002 is not accepted.
+Regards

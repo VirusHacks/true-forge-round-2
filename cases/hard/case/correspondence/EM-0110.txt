@@ -1,10 +1,10 @@
-From: sales@royal-industrial-supply-industries.example
+From: sales@arya-wires-industries.example
 To: accounts@acme-components.example
-Date: 2026-05-26
-Subject: Payment follow-up - invoice RIS06/013
+Date: 2026-12-28
+Subject: Statement of account
 
 Dear Accounts,
 
-Kindly arrange payment for invoice RIS06/013 at the earliest. Please share the UTR once released.
+Please find our statement of account for the quarter. Kindly confirm the balance.
 
 Regards

@@ -1,10 +1,13 @@
-From: sales@kavya-precision-tools.example
+From: sales@saraswati-printers.example
 To: accounts@acme-components.example
-Date: 2026-11-13
-Subject: Dispatch details - invoice KPT23/017
+Date: 2027-03-12
+Subject: RE: Lot against Inv no. SP26 002
 
 Dear Sir,
 
-The material against invoice KPT23/017 has been dispatched by road. LR copy attached.
+Replacement lot for Inv no. SP26 002 delivered this morning; defects rectified as discussed.
 
-Regards, Logistics
+Regards, Despatch
+
+-----Original message-----
+On 2027-02-26 Stores wrote: the lot against Inv no. SP26 002 is not accepted.

@@ -3,46 +3,87 @@
 services:
   trueforge:
     build: { context: ., dockerfile: deploy/trueforge.Dockerfile }
+    restart: unless-stopped
     ports: ["8790:8790"]
     environment:
-      OUTBOUND_URL_ALLOWED_HOSTS: '["harness","localhost","127.0.0.1"]'
+      OUTBOUND_URL_ALLOWED_HOSTS: '["harness","router","localhost","127.0.0.1"]'
       MODEL_HTTP_MAX_RETRIES: "6"
       MODEL_HTTP_BODY_TIMEOUT_MS: "900000"
       MODEL_HTTP_HEADERS_TIMEOUT_MS: "900000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8790/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
     volumes: [trueforge-data:/data]
 
-  harness:     # not published: only TrueForge (with the token) and the web app reach it, inside this network
+  router:      # finance-aware multi-signal model router (SA 320 materiality, risk class, vision, refusals)
     build: { context: ., dockerfile: deploy/harness.Dockerfile }
+    restart: unless-stopped
+    command: ["python", "-m", "harness.router.server", "--host", "0.0.0.0"]
+    env_file: .env
+    environment:
+      HARNESS_URL: http://harness:8765
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8780/', timeout=3)"]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+    volumes: [runs:/app/runs]
+    depends_on:
+      harness: { condition: service_healthy }
+
+  harness:     # not published: only TrueForge (with the token), router, and the web app reach it inside this network
+    build: { context: ., dockerfile: deploy/harness.Dockerfile }
+    restart: unless-stopped
     environment:
       MCP_TOKEN: "${MCP_TOKEN:?set MCP_TOKEN in .env}"
-      TRUEFORGE_BASE_URL: http://trueforge:8790        # the app's Start review opens sessions here
+      TRUEFORGE_BASE_URL: http://trueforge:8790        # Start review + Vision OCR (msme-ocr) open sessions here
       INTAKE_ADDRESS: "${INTAKE_ADDRESS:-}"             # each client's address is shown in the app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/health', timeout=3)"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
     volumes: [uploads:/app/cases/uploads, runs:/app/runs, workspaces:/app/cases/workspaces]
 
   watch:       # the year-round loop (docs/CLIENTS.md): intake mailbox, Tally sync, daily check, alert emails
     build: { context: ., dockerfile: deploy/harness.Dockerfile }
+    restart: unless-stopped
     command: ["python", "-m", "harness.workspace.daemon"]
     env_file: .env                                      # INTAKE_ADDRESS, IMAP_*, SMTP_*, APP_URL (all optional)
-    volumes: [workspaces:/app/cases/workspaces]
-    depends_on: [harness]
+    environment:
+      TRUEFORGE_BASE_URL: http://trueforge:8790        # Vision OCR for emailed/uploaded scanned PDFs
+    volumes: [workspaces:/app/cases/workspaces, runs:/app/runs]
+    depends_on:
+      harness: { condition: service_healthy }
+      trueforge: { condition: service_healthy }
 
   web:
     build:
       context: .
       dockerfile: deploy/web.Dockerfile
       args: { NEXT_PUBLIC_TRUEFORGE_URL: "http://${PUBLIC_HOST:-localhost}:8790" }
+    restart: unless-stopped
     ports: ["3000:3000"]
-    depends_on: [harness, trueforge]
+    depends_on:
+      harness: { condition: service_healthy }
+      trueforge: { condition: service_healthy }
 
-  setup:  # one-off: model provider (TFY_API_KEY from .env), MCP server and agent
+  setup:  # one-off: model providers (TFY_API_KEY + optional GEMINI_API_KEYS), MCP server, and all 4 agents
     build: { context: ., dockerfile: deploy/harness.Dockerfile }
     profiles: ["setup"]
     env_file: .env
     environment:
       TRUEFORGE_BASE_URL: http://trueforge:8790
       MCP_URL: http://harness:8765/mcp
+      ROUTER_URL: http://router:8780
       MCP_TOKEN: "${MCP_TOKEN:?set MCP_TOKEN in .env}"
-    command: ["python", "-m", "agent.setup_trueforge"]
-    depends_on: [trueforge, harness]
+    command: ["python", "-m", "agent.setup_trueforge", "--with-watch", "--deferred"]
+    depends_on:
+      trueforge: { condition: service_healthy }
+      harness: { condition: service_healthy }
+      router: { condition: service_healthy }
 
 volumes: { trueforge-data: {}, uploads: {}, runs: {}, workspaces: {} }

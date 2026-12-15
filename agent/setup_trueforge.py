@@ -1,7 +1,11 @@
-"""Configure a fresh TrueForge for this project: the TrueFoundry gateway as a model provider (key from the
-environment, never from the repo), then the MCP server and the agent (agent/register.py). Idempotent.
+"""Configure a fresh TrueForge for this project:
+1. TrueFoundry gateway provider (`truefoundry`) — DeepSeek, GLM, Claude Haiku/Sonnet/Opus, gpt-oss.
+2. Google Gemini native provider (`google-gemini`, optional when GEMINI_API_KEYS/GEMINI_API_KEY is set) — Vision OCR.
+3. Finance-aware model router (`harness/harness-router`) — SA 320 materiality + risk-class + vision routing.
+4. MCP server (`msme-harness` with Bearer auth), primary agent (`msme-review`), finance-routed agent
+   (`msme-review-routed`), Vision OCR agent (`msme-ocr`), and read-only scheduled watcher (`msme-due-watch`).
 
-  TFY_API_KEY=... python -m agent.setup_trueforge [--mcp-url http://harness:8765/mcp]
+Idempotent. Run:  TFY_API_KEY=... python -m agent.setup_trueforge [--mcp-url http://harness:8765/mcp]
 """
 
 import argparse
@@ -18,14 +22,16 @@ MODELS = {  # name in TrueForge -> gateway model id
     "claude-opus-5-5": "tfy-managed/claude-opus-5-5",
     "glm-5-3-flash": "tfy-managed/glm-5.3-flash",
     "gpt-oss-120b": "tfy-managed/gpt-oss-120b",
-    # TrueFoundry gateway virtual model (auto routing), set up for our team on 13 Dec: simple -> DeepSeek V4.1 Flash,
-    # medium -> Haiku 5.5, hard -> Sonnet 5.5. It exists only on our tenant.
     "msme-review-router": "msme-review-router/msme-review-router",
 }
-# Auto model routing: TrueForge 0.189.0 standalone reports its own auto_model_routing as "not_supported", but the
-# gateway's virtual model works as an ordinary model name: `make register MODEL=truefoundry/msme-review-router
-# AGENT=msme-review-routed` (4 of 4 exact on 13 Dec). The judged agent stays on DeepSeek V4.1 Flash: the router sent
-# every agent call to Sonnet (24 of 24 measured; it routes on the task, which is multi-step), about $0.3 a case.
+
+
+def _first_gemini_key() -> str:
+    raw = os.environ.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEYS") or ""
+    for part in raw.split(","):
+        if part.strip():
+            return part.strip()
+    return ""
 
 
 def main() -> None:
@@ -35,7 +41,8 @@ def main() -> None:
     key = os.environ.get("TFY_API_KEY")
     if not key:
         sys.exit("Set TFY_API_KEY (a TrueFoundry key) in .env first.")
-    # Keep models already configured (agents may use them: TrueForge refuses to remove a model in use), add ours.
+
+    # 1. TrueFoundry gateway provider (keep any models already configured so active agents aren't broken).
     providers = api("GET", "/api/v1/settings/model-providers").get("data", [])
     existing = next((p["manifest"].get("models", []) for p in providers
                      if p.get("manifest", {}).get("name") == "truefoundry"), [])
@@ -48,16 +55,54 @@ def main() -> None:
         "base_url": os.environ.get("TFY_GATEWAY_BASE_URL", "https://gateway.truefoundry.ai"),
         "auth": {"api_key": key}, "models": list(models.values())}})
     print(f"model provider truefoundry: {len(models)} models ({', '.join(MODELS)} included)")
-    # Our own router (harness/router): TrueForge sees one model, harness/harness-router; the router picks the gateway
-    # model per call from the harness's signals and our calibration, and forwards it with this same key.
+
+    # 2. Optional native Google Gemini provider inside TrueForge (used by msme-ocr for fast native Vision OCR).
+    gemini_key = _first_gemini_key()
+    ocr_model = os.environ.get("HARNESS_OCR_MODEL")
+    existing_gemini = next((p["manifest"].get("models", []) for p in providers
+                            if p.get("manifest", {}).get("type") == "google-gemini"), None)
+    if existing_gemini:
+        names = [m["name"] for m in existing_gemini]
+        preferred = next((c for c in ("gemini-3-5-flash", "gemini-flash-latest", "gemini-2-5-flash")
+                          if c in names), names[0])
+        print(f"model provider google-gemini: already configured ({len(names)} models; msme-ocr -> {preferred})")
+        ocr_model = ocr_model or f"google-gemini/{preferred}"
+    elif gemini_key:
+        try:
+            api("PUT", "/api/v1/settings/model-providers", {"manifest": {
+                "type": "google-gemini",
+                "auth": {"api_key": gemini_key},
+                "models": [
+                    {"model_id": "gemini-3.5-flash", "name": "gemini-3-5-flash",
+                     "properties": {"context_length": 1048576, "max_output_tokens": 65536}},
+                    {"model_id": "gemini-flash-latest", "name": "gemini-flash-latest",
+                     "properties": {"context_length": 1048576, "max_output_tokens": 65536}},
+                ]}})
+            print("model provider google-gemini: configured (gemini-3-5-flash available for msme-ocr)")
+            ocr_model = ocr_model or "google-gemini/gemini-3-5-flash"
+        except Exception as e:  # noqa: BLE001 - fall back cleanly to TrueFoundry Claude Haiku vision
+            print(f"model provider google-gemini skipped ({e}); msme-ocr will use truefoundry/claude-haiku-5-5")
+    ocr_model = ocr_model or "truefoundry/claude-haiku-5-5"
+
+    # 3. Finance-aware model router (harness/router): TrueForge sees harness/harness-router;
+    #    the router selects per call from SA 320 materiality, risk class, vision modality, and tool refusals.
     api("PUT", "/api/v1/settings/model-providers", {"manifest": {
         "type": "custom", "name": "harness",
         "base_url": os.environ.get("ROUTER_URL", "http://127.0.0.1:8780"),
         "auth": {"api_key": key},
         "models": [{"model_id": "harness-router", "name": "harness-router",
-                    "properties": {"context_length": 1000000, "max_output_tokens": 16384}}]}})
+                    "properties": {"context_length": 200000, "max_output_tokens": 16384}}]}})
     print("model provider harness: harness-router (start it with make router)")
-    sys.argv = [sys.argv[0], "--mcp-url", args.mcp_url, *rest]
+
+    # 4. Register MCP connector and all agents (msme-review, msme-review-routed, msme-ocr, msme-due-watch).
+    extra = list(rest)
+    if "--ocr-model" not in extra:
+        extra += ["--ocr-model", ocr_model]
+    if "--with-routed" not in extra:
+        extra.append("--with-routed")
+    if "--with-ocr" not in extra:
+        extra.append("--with-ocr")
+    sys.argv = [sys.argv[0], "--mcp-url", args.mcp_url, *extra]
     register()
 
 

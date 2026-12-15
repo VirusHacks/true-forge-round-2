@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@ved-plastics.example
-Date: 2026-08-01
-Subject: Delivery schedule for next month
+From: sales@national-bearings.example
+To: accounts@acme-components.example
+Date: 2026-05-01
+Subject: Price revision notice
 
-Hi,
+Dear Customer,
 
-Sharing the tentative delivery schedule for next month. Please confirm capacity.
+Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
 
-Thanks, Purchase
+Regards, Sales

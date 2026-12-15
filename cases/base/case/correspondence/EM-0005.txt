@@ -1,10 +1,10 @@
-From: sales@mehta-fasteners.example
+From: sales@ambika-steel-traders.example
 To: accounts@acme-components.example
-Date: 2026-08-23
-Subject: Dispatch details - invoice V13/001
+Date: 2027-03-12
+Subject: Payment follow-up - invoice V35/018
 
-Dear Sir,
+Dear Accounts,
 
-The material against invoice V13/001 has been dispatched by road. LR copy attached.
+Kindly arrange payment for invoice V35/018 at the earliest. Please share the UTR once released.
 
-Regards, Logistics
+Regards

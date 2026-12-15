@@ -1,11 +1,10 @@
-From: sales@precision-bearings-works.example
+From: sales@nimbus-facility-services.example
 To: accounts@acme-components.example
-Date: 2027-02-26
-Subject: Re: Quality rejection - invoice D2
+Date: 2026-10-17
+Subject: Season's greetings
 
-Dear Team,
+Dear Partners,
 
-Further to your rejection note on invoice D2, we have delivered the replacement today and the defect has been rectified. Please treat the supply as complete.
+Wishing you and your team a happy festive season.
 
-Thanks and regards,
-Dispatch
+Warm regards

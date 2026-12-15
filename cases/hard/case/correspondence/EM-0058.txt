@@ -1,10 +1,10 @@
-From: sales@lotus-enterprises.example
+From: sales@metro-wholesale-supplies-industries.example
 To: accounts@acme-components.example
-Date: 2027-03-27
-Subject: Season's greetings
+Date: 2026-12-09
+Subject: Dispatch details - invoice MWS09/016
 
-Dear Partners,
+Dear Sir,
 
-Wishing you and your team a happy festive season.
+The material against invoice MWS09/016 has been dispatched by road. LR copy attached.
 
-Warm regards
+Regards, Logistics

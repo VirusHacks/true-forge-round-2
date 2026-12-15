@@ -1,10 +1,10 @@
-From: sales@classic-alloys.example
-To: accounts@acme-components.example
-Date: 2027-02-13
-Subject: Dispatch details - invoice CA13/015
+From: accounts@acme-components.example
+To: sales@saraswati-printers.example
+Date: 2026-11-19
+Subject: Delivery schedule for next month
 
-Dear Sir,
+Hi,
 
-The material against invoice CA13/015 has been dispatched by road. LR copy attached.
+Sharing the tentative delivery schedule for next month. Please confirm capacity.
 
-Regards, Logistics
+Thanks, Purchase

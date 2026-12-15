@@ -1,10 +1,10 @@
-From: sales@nashik-springs.example
+From: sales@sahyadri-logistics.example
 To: accounts@acme-components.example
-Date: 2027-03-21
-Subject: Price revision notice
+Date: 2027-01-12
+Subject: Statement of account
 
-Dear Customer,
+Dear Accounts,
 
-Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
+Please find our statement of account for the quarter. Kindly confirm the balance.
 
-Regards, Sales
+Regards

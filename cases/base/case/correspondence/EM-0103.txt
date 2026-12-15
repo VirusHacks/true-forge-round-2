@@ -1,11 +1,10 @@
-From: sales@precision-bearings-works.example
+From: sales@tirupati-components.example
 To: accounts@acme-components.example
-Date: 2027-03-15
-Subject: Re: Quality rejection - invoice V44/001
+Date: 2026-10-25
+Subject: Statement of account
 
-Dear Team,
+Dear Accounts,
 
-Further to your rejection note on invoice V44/001, we have delivered the replacement today and the defect has been rectified. Please treat the supply as complete.
+Please find our statement of account for the quarter. Kindly confirm the balance.
 
-Thanks and regards,
-Dispatch
+Regards

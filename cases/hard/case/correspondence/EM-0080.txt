@@ -1,10 +1,13 @@
-From: sales@nimbus-facility-services.example
+From: sales@vikas-forgings.example
 To: accounts@acme-components.example
-Date: 2026-05-05
-Subject: Season's greetings
+Date: 2027-03-18
+Subject: RE: Lot against VF19-001
 
-Dear Partners,
+Dear Sir,
 
-Wishing you and your team a happy festive season.
+Rework on VF19-001 completed and redelivered today. Kindly treat the earlier rejection as closed.
 
-Warm regards
+Regards, Despatch
+
+-----Original message-----
+On 2027-02-25 Stores wrote: the lot against VF19-001 is not accepted.

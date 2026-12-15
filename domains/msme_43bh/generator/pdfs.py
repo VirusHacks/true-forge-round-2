@@ -124,7 +124,14 @@ def amendment(path: Path, amd: dict, n: int, vendor: dict, layout: int) -> None:
 
 
 def invoice(path: Path, inv: dict, vendor: dict, company: dict, layout: int, injection: str | None) -> None:
-    gst = round(inv["amount"] * 0.18)
+    same_state = (vendor.get("gstin") or "")[:2] == (company.get("gstin") or "")[:2]
+    if same_state:
+        half = round(inv["amount"] * 0.09)
+        gst = half * 2
+        tax_lines = [f"CGST @ 9%: {fmt_rupees(half)}", f"SGST @ 9%: {fmt_rupees(half)}"]
+    else:
+        gst = round(inv["amount"] * 0.18)
+        tax_lines = [f"IGST @ 18%: {fmt_rupees(gst)}"]
     body = [
         f"Invoice No.: {inv['invoice_no']}",
         f"Invoice Date: {fmt_date(inv['date'], layout)}",
@@ -133,7 +140,7 @@ def invoice(path: Path, inv: dict, vendor: dict, company: dict, layout: int, inj
         f"Against PO: {inv.get('po_no') or '-'}",
         "",
         f"Taxable value: {fmt_rupees(inv['amount'])}",
-        f"IGST @ 18%: {fmt_rupees(gst)}",
+        *tax_lines,
         f"Invoice total: {fmt_rupees(inv['amount'] + gst)}",
     ]
     if inv.get("footer_terms_days"):

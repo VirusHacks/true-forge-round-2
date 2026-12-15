@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@nimbus-facility-services.example
-Date: 2026-05-08
-Subject: GRN posted - invoice NFS07/019
+From: sales@galaxy-moulders.example
+To: accounts@acme-components.example
+Date: 2027-03-25
+Subject: Season's greetings
 
-Hi,
+Dear Partners,
 
-Goods against invoice NFS07/019 are received and the GRN is posted. No issues observed.
+Wishing you and your team a happy festive season.
 
-Stores
+Warm regards

@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@gomti-engineering.example
-Date: 2026-12-27
-Subject: GRN posted - invoice V20/010
+From: sales@nashik-springs.example
+To: accounts@acme-components.example
+Date: 2026-10-02
+Subject: Payment follow-up - invoice V19/005
 
-Hi,
+Dear Accounts,
 
-Goods against invoice V20/010 are received and the GRN is posted. No issues observed.
+Kindly arrange payment for invoice V19/005 at the earliest. Please share the UTR once released.
 
-Stores
+Regards

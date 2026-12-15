@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@apex-polymers.example
-Date: 2026-05-02
-Subject: GRN posted - invoice V09/020
+From: sales@silverline-coatings.example
+To: accounts@acme-components.example
+Date: 2026-09-24
+Subject: Price revision notice
 
-Hi,
+Dear Customer,
 
-Goods against invoice V09/020 are received and the GRN is posted. No issues observed.
+Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
 
-Stores
+Regards, Sales

@@ -41,17 +41,20 @@ def removal(buyer: str, supplier: str, inv: dict, removed: date) -> str:
 
 
 def noise(buyer: str, supplier: str, invoices: list[dict], start: date, rng: random.Random) -> str:
-    day = start + timedelta(days=rng.randint(0, 360))
+    cutoff = date(start.year + 1, 5, 14)
     inv = rng.choice(invoices) if invoices else None
     kind = rng.randrange(7)
     if kind == 0 and inv:
+        day = min(inv["date"] + timedelta(days=rng.randint(5, 35)), cutoff)
         return _mail(supplier, buyer, day, f"Payment follow-up - invoice {inv['invoice_no']}",
                      f"Dear Accounts,\n\nKindly arrange payment for invoice {inv['invoice_no']} at the earliest. "
                      "Please share the UTR once released.\n\nRegards")
     if kind == 1 and inv:
+        day = inv["date"]
         return _mail(supplier, buyer, day, f"Dispatch details - invoice {inv['invoice_no']}",
                      f"Dear Sir,\n\nThe material against invoice {inv['invoice_no']} has been dispatched "
                      "by road. LR copy attached.\n\nRegards, Logistics")
+    day = start + timedelta(days=rng.randint(0, 360))
     if kind == 2:
         return _mail(supplier, buyer, day, "Statement of account",
                      "Dear Accounts,\n\nPlease find our statement of account for the quarter. "
@@ -65,6 +68,7 @@ def noise(buyer: str, supplier: str, invoices: list[dict], start: date, rng: ran
                      "Dear Customer,\n\nDue to an increase in raw material costs, prices will be revised "
                      "from next quarter. Details to follow.\n\nRegards, Sales")
     if kind == 5 and inv:
+        day = min(inv["received_on"] + timedelta(days=rng.randint(0, 2)), cutoff)
         return _mail(buyer, supplier, day, f"GRN posted - invoice {inv['invoice_no']}",
                      f"Hi,\n\nGoods against invoice {inv['invoice_no']} are received and the GRN is posted. "
                      "No issues observed.\n\nStores")

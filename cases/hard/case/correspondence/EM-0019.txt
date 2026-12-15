@@ -1,6 +1,6 @@
-From: sales@kavya-precision-tools.example
+From: sales@sahyadri-logistics.example
 To: accounts@acme-components.example
-Date: 2026-04-06
+Date: 2027-02-02
 Subject: Statement of account
 
 Dear Accounts,

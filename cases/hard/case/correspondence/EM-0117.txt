@@ -1,10 +1,10 @@
-From: sales@nashik-springs-industries.example
-To: accounts@acme-components.example
-Date: 2026-07-19
-Subject: Dispatch details - invoice NSI24/014
+From: accounts@acme-components.example
+To: sales@vikas-forgings.example
+Date: 2027-02-25
+Subject: Lot against VF19-001
 
-Dear Sir,
+Hi,
 
-The material against invoice NSI24/014 has been dispatched by road. LR copy attached.
+Material against VF19-001 rejected at incoming inspection (porosity). Debit note will follow if not replaced.
 
-Regards, Logistics
+Stores, Acme Components

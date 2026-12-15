@@ -1,13 +1,10 @@
-From: sales@orbit-valves-and-traders-industries.example
+From: sales@saffron-it-services-industries.example
 To: accounts@acme-components.example
-Date: 2027-03-18
-Subject: RE: Lot against OVA21/001
+Date: 2026-07-01
+Subject: Statement of account
 
-Dear Sir,
+Dear Accounts,
 
-Re-supplied the full quantity against OVA21/001 today; your QC has inspected and cleared it.
+Please find our statement of account for the quarter. Kindly confirm the balance.
 
-Regards, Despatch
-
------Original message-----
-On 2027-02-25 Stores wrote: the lot against OVA21/001 is not accepted.
+Regards

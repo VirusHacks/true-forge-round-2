@@ -54,6 +54,9 @@ def main() -> None:
           "make register (this registration predates the change)")
     model = (manifest.get("model") or {}).get("name", "?")
     check(model != "?", f"model: {model}", "make register MODEL=truefoundry/deepseek-v4-1-flash")
+    check("msme-ocr" in agents, "TrueForge Vision OCR agent (msme-ocr) is registered", "make configure")
+    check("msme-review-routed" in agents, "Finance-routed agent (msme-review-routed) is registered", "make configure")
+    check("msme-due-watch" in agents, "Read-only scheduled watcher (msme-due-watch) is registered", "make configure")
 
     code, mcps = get(f"{TRUEFORGE}/api/v1/settings/mcp-servers")
     harness = next((m for m in (mcps.get("data", mcps) if isinstance(mcps, dict) else [])
@@ -73,9 +76,10 @@ def main() -> None:
     check(code == 200, f"the app answers at {WEB}", "make web")
 
     suite = subprocess.run([sys.executable, "-m", "pytest", "-q", "tests/test_breakit.py", "tests/test_judge_set.py",
-                            "tests/test_mcp_workflow.py", "tests/test_redteam.py", "tests/test_mutation.py",
-                            "tests/test_graph_engineering.py", "tests/test_app_api.py",
-                            "tests/test_domain_generality.py", "tests/test_scale_and_recovery.py"],
+                            "tests/test_mcp_workflow.py", "tests/test_redteam.py", "tests/test_reworded_injection.py",
+                            "tests/test_mutation.py", "tests/test_graph_engineering.py", "tests/test_app_api.py",
+                            "tests/test_domain_generality.py", "tests/test_scale_and_recovery.py",
+                            "tests/test_router.py", "tests/test_ocr.py", "tests/test_agent_spec.py"],
                            capture_output=True, text=True)
     last = (suite.stdout.strip().splitlines() or ["no output"])[-1]
     check(suite.returncode == 0, f"no-model suites: {last}", "run them and fix before the demo")

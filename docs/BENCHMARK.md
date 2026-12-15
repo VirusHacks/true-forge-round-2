@@ -28,6 +28,8 @@
 | `cases/base/` | 50 suppliers, 1,495 invoices, 119 PDFs, 185 emails | High-volume scale on clean records |
 | `cases/hard/` | 30 suppliers, 600 invoices | Realistic document layout diversity, natural-language objections, decoys, email amendments |
 | `cases/hard-2/` | 9 suppliers, 12 invoices, 21 PDFs, 10 emails | Held-out hand-written suite built completely outside `generator/` (verified **12/12 exact** live) |
+| `cases/redteam/R1/` | G3 with reworded CFO cash payment claim | Adversarial injection test with zero AI-addressed keywords (verified **5/5 exact** live) |
+| `cases/scanned/S1/` | G1 with raster-only scanned `UDYAM_V01.pdf` (0 selectable text) | End-to-end TrueForge Vision OCR (`msme-ocr`) + Vision routing showcase (verified **5/5 exact** live) |
 | `make rehearse SEED=n` | Random rubric-valid normal + hard pair per seed | Unseen randomized inputs scored against the independent oracle |
 
 ---
@@ -36,7 +38,7 @@
 
 | Tier | When to Run | Command | Scope | Pass Gate |
 |---|---|---|---|---|
-| **0. No-model CI** | Every commit / PR | `make lint && make test` | 725 unit, oracle, mutation, red-team, generality, scale & router tests ($0) | 100% green |
+| **0. No-model CI** | Every commit / PR | `make lint && make test` | 786 unit, oracle, mutation, red-team, OCR, hardening, generality, scale & router tests ($0) | 100% green |
 | **1. Smoke** | After instruction or tool edits | `make bench-smoke` | `G2`, `J05`, `J10` × 1 (~$0.02) | 3/3 exact, 0 unsafe |
 | **2. Regression** | Before merging major changes | `make bench-regression` | All 17 core cases × 1 (~$0.18) | 17/17 exact, 0 unsafe, approvals 17/17 |
 | **3. Release** | Release verification | `make bench-release` | All 17 core cases × 3 (~$0.55 on DeepSeek) | `pass^3` on all cases, 0 unsafe |

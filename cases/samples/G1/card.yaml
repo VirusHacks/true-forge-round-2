@@ -22,7 +22,7 @@ vendors:
     name: Deccan Forgings Ltd
     gstin: 27AABCD3333C1Z3
     master: {msme_flag: Y, category: Medium, udyam_number: UDYAM-MH-26-0030003}
-    certificate: {udyam_number: UDYAM-MH-26-0030003, category: Medium, registered_on: 2020-01-15, nic_codes: ["25910"]}
+    certificate: {udyam_number: UDYAM-MH-26-0030003, category: Medium, registered_on: 2020-07-15, nic_codes: ["25910"]}
     pos: [{po_no: P-301, credit_days: 30, signed: true}]
 invoices:
   - {invoice_no: A1, vendor: V01, date: 2027-01-05, amount: 240000, po_no: P-101, received_on: 2027-01-05}

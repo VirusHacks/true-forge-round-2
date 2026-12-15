@@ -108,7 +108,10 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
     async def clients(request: Request):
         if request.method == "GET":
             return JSONResponse(await asyncio.to_thread(lambda: [w.summary() for w in store.all_workspaces()]))
-        body = await request.json()
+        try:
+            body = await request.json()
+        except ValueError:
+            return _error(ValueError("invalid JSON body"))
 
         def make() -> dict:
             ws = store.create(str(body.get("name", "")), gstin=body.get("gstin") or "",
@@ -129,7 +132,10 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         except KeyError as e:
             return _error(e, 404)
         if request.method == "PATCH":
-            body = await request.json()
+            try:
+                body = await request.json()
+            except ValueError:
+                return _error(ValueError("invalid JSON body"))
             try:
                 await asyncio.to_thread(ws.save_settings, body)
                 await asyncio.to_thread(check.run_check, ws)
@@ -212,7 +218,10 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
     @server.custom_route("/api/clients/{cid}/suppliers/{vid}", methods=["POST"])
     async def supplier(request: Request):
         """{"msme_flag": "N", "why": "..."}: a person's decision about one supplier, kept across syncs."""
-        body = await request.json()
+        try:
+            body = await request.json()
+        except ValueError:
+            return _error(ValueError("invalid JSON body"))
         try:
             ws = _client(request.path_params["cid"])
             flag = str(body.get("msme_flag", ""))
@@ -238,8 +247,13 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         target = (base / request.query_params.get("path", "")).resolve()
         if base not in target.parents or not target.is_file():
             return _error(ValueError("not a document of this client"), 404)
-        media = "application/pdf" if target.suffix == ".pdf" else "text/plain; charset=utf-8"
-        return FileResponse(target, media_type=media)
+        media = {
+            ".pdf": "application/pdf",
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+        }.get(target.suffix.lower(), "text/plain; charset=utf-8")
+        return FileResponse(target, media_type=media, headers={"X-Content-Type-Options": "nosniff"})
 
     @server.custom_route("/api/clients/{cid}/outbox/{name}", methods=["GET"])
     async def outbox_message(request: Request):
@@ -259,7 +273,10 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
 
     @server.custom_route("/api/clients/{cid}/review", methods=["POST"])
     async def review(request: Request):
-        body = await request.json()
+        try:
+            body = await request.json()
+        except ValueError:
+            return _error(ValueError("invalid JSON body"))
         try:
             ws = _client(request.path_params["cid"])
             end = date.fromisoformat(str(body.get("tax_year_end") or ""))

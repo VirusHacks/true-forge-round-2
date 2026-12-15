@@ -1,10 +1,13 @@
-From: sales@sahyadri-logistics.example
+From: sales@lotus-enterprises.example
 To: accounts@acme-components.example
-Date: 2026-11-12
-Subject: Season's greetings
+Date: 2027-03-18
+Subject: RE: Lot against Inv no. LE20 001
 
-Dear Partners,
+Dear Sir,
 
-Wishing you and your team a happy festive season.
+Replacement lot for Inv no. LE20 001 delivered this morning; defects rectified as discussed.
 
-Warm regards
+Regards, Despatch
+
+-----Original message-----
+On 2027-02-25 Stores wrote: the lot against Inv no. LE20 001 is not accepted.

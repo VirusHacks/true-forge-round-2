@@ -1,10 +1,10 @@
-From: sales@kiran-industrial-services.example
-To: accounts@acme-components.example
-Date: 2026-08-30
-Subject: Payment follow-up - invoice KIS11/013
+From: accounts@acme-components.example
+To: sales@kavya-precision-tools.example
+Date: 2026-10-29
+Subject: About Inv no. KPT23 004
 
-Dear Accounts,
+Hello,
 
-Kindly arrange payment for invoice KIS11/013 at the earliest. Please share the UTR once released.
+Could you share the test certificate for Inv no. KPT23 004? Our auditors asked for it; the goods are already accepted.
 
-Regards
+Thanks

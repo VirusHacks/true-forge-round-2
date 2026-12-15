@@ -1,10 +1,10 @@
-From: sales@national-bearings-industries.example
+From: sales@nashik-springs-industries.example
 To: accounts@acme-components.example
-Date: 2026-11-28
-Subject: RE: Revised payment terms - PO PO-15-26
+Date: 2027-03-06
+Subject: Dispatch details - invoice NSI24/006
 
 Dear Sir,
 
-Confirmed - we agree to 45 days on PO PO-15-26 from 1st December 2026.
+The material against invoice NSI24/006 has been dispatched by road. LR copy attached.
 
-Regards
+Regards, Logistics

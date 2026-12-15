@@ -1,10 +1,10 @@
 From: accounts@acme-components.example
-To: sales@sahyadri-logistics.example
-Date: 2027-03-22
-Subject: Delivery schedule for next month
+To: sales@vikas-forgings.example
+Date: 2027-03-18
+Subject: About VF19-004
 
-Hi,
+Hello,
 
-Sharing the tentative delivery schedule for next month. Please confirm capacity.
+Good news - no rejection this time on VF19-004, quality is fine. Please send the next lot on schedule.
 
-Thanks, Purchase
+Thanks

@@ -1,10 +1,10 @@
-From: sales@deccan-cement.example
-To: accounts@acme-components.example
-Date: 2026-05-31
-Subject: Dispatch details - invoice DC08/005
+From: accounts@acme-components.example
+To: sales@mehta-fasteners.example
+Date: 2026-11-27
+Subject: Revised payment terms - PO PO-16-26
 
-Dear Sir,
+Dear Mehta Fasteners,
 
-The material against invoice DC08/005 has been dispatched by road. LR copy attached.
+Further to our meeting, we propose to revise the payment terms on PO PO-16-26 to 45 days from acceptance, with effect from 1st December 2026. Please confirm.
 
-Regards, Logistics
+Purchase, Acme Components

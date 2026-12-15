@@ -161,25 +161,64 @@ def ingest_case(
         if count > limit:
             add(name, None, f"{count} items exceeds the limit of {limit}")
 
+    from harness.ingest.ocr import IMAGE_MIMES, ocr_file
+
     docs_spec = spec.get("documents", {})
+    allowed_doc_exts = [e.lower() for e in docs_spec.get("extensions", [".pdf"])]
     documents: dict[str, Document] = {}
     pdf_files: list[Path] = []
+    image_files: list[Path] = []
     if (case / "documents").is_dir():
         for f in sorted((case / "documents").glob("*")):
-            if f.suffix.lower() not in docs_spec.get("extensions", [f.suffix]):
+            ext = f.suffix.lower()
+            if ext not in allowed_doc_exts:
                 add(f"documents/{f.name}", None, f"unsupported file type (expected {docs_spec['extensions']})")
-            elif f.suffix.lower() == ".pdf":
+            elif ext == ".pdf":
                 pdf_files.append(f)
+            elif ext in IMAGE_MIMES:
+                image_files.append(f)
 
+    ocr_docs = 0
     pdf_results, used_parallel = load_pdfs(pdf_files)
     for f, pages, err in pdf_results:
         rel = f"documents/{f.name}"
+        ocr_meta = None
         if err is not None:
             if docs_spec.get("require_text"):
                 add(rel, None, f"unreadable PDF ({err})")
-        elif docs_spec.get("require_text") and not "".join(pages).strip():
-            add(rel, None, "no selectable text (scanned PDFs are out of scope)")
-        documents[rel] = Document(rel, "pdf", pages)
+        elif not "".join(pages).strip():
+            ocr_res = ocr_file(f)
+            if ocr_res:
+                pages = ocr_res["pages"]
+                ocr_meta = {k: v for k, v in ocr_res.items() if k != "pages"}
+                ocr_docs += 1
+                problems.append(Problem(
+                    rel, None,
+                    f"transcribed via TrueForge Vision OCR (session {ocr_meta.get('session_id')}, "
+                    f"model {ocr_meta.get('model')})",
+                    fatal=False,
+                ))
+            elif docs_spec.get("require_text"):
+                add(rel, None, "no selectable text (scanned PDF could not be transcribed; held)")
+        documents[rel] = Document(rel, "pdf", pages, ocr=ocr_meta)
+
+    for f in image_files:
+        rel = f"documents/{f.name}"
+        ocr_res = ocr_file(f)
+        if ocr_res:
+            ocr_meta = {k: v for k, v in ocr_res.items() if k != "pages"}
+            ocr_docs += 1
+            documents[rel] = Document(rel, "pdf", ocr_res["pages"], ocr=ocr_meta)
+            problems.append(Problem(
+                rel, None,
+                f"image transcribed via TrueForge Vision OCR (session {ocr_meta.get('session_id')}, "
+                f"model {ocr_meta.get('model')})",
+                fatal=False,
+            ))
+        else:
+            documents[rel] = Document(rel, "pdf", [""])
+            if docs_spec.get("require_text"):
+                add(rel, None, "image could not be transcribed via Vision OCR; held")
 
     mail_spec = spec.get("correspondence", {})
     email_count = 0
@@ -202,6 +241,8 @@ def ingest_case(
         "tables": len(tables),
         "rows": sum(len(r) for r in tables.values()),
         "pdfs": len(pdf_files),
+        "images": len(image_files),
+        "ocr_docs": ocr_docs,
         "emails": email_count,
         "parallel_pdfs": int(used_parallel),
         "ingest_ms": round((time.perf_counter() - t0) * 1000),

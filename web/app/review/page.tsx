@@ -7,8 +7,9 @@ import Shelf from "@/components/Shelf";
 import { api, type CaseInfo } from "@/lib/api";
 
 const AGENTS = [
-  ["msme-review", "Standard"],
-  ["msme-review-skills", "With the rulebook skill (sandbox, slower)"],
+  ["msme-review", "Standard (DeepSeek V4.1 Flash)"],
+  ["msme-review-routed", "Finance Router (SA 320 Multi-Model)"],
+  ["msme-review-skills", "With the rulebook skill (Daytona sandbox)"],
 ] as const;
 
 export default function ReviewDesk() {
@@ -33,7 +34,7 @@ export default function ReviewDesk() {
 
   return (
     <main className="desk">
-      <Shelf onLoaded={(c) => { setLoaded(c); setSessionId(null); }} />
+      <Shelf onLoaded={(c) => { setLoaded(c); setSessionId(null); setError(null); }} />
       <section className="session" aria-label="Review session">
         <div className="hint">
           {!loaded ? "Load a case on the left first." : sessionId ? (

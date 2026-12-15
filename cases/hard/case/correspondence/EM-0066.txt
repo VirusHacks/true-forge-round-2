@@ -1,6 +1,6 @@
 From: accounts@acme-components.example
-To: sales@sai-fabricators.example
-Date: 2027-01-30
+To: sales@national-bearings-industries.example
+Date: 2026-04-25
 Subject: Delivery schedule for next month
 
 Hi,

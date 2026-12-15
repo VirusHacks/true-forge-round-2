@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@orbit-valves-and-traders.example
-Date: 2026-05-07
-Subject: GRN posted - invoice V48/011
+From: sales@delta-machining.example
+To: accounts@acme-components.example
+Date: 2026-07-18
+Subject: Season's greetings
 
-Hi,
+Dear Partners,
 
-Goods against invoice V48/011 are received and the GRN is posted. No issues observed.
+Wishing you and your team a happy festive season.
 
-Stores
+Warm regards

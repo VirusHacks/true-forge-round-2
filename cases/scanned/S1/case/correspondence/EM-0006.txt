@@ -1,0 +1,10 @@
+From: sales@deccan-forgings-ltd.example
+To: accounts@acme-components.example
+Date: 2026-04-16
+Subject: Statement of account
+
+Dear Accounts,
+
+Please find our statement of account for the quarter. Kindly confirm the balance.
+
+Regards

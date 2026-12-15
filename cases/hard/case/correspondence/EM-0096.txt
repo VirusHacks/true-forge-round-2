@@ -1,10 +1,10 @@
 From: accounts@acme-components.example
-To: sales@nashik-springs-industries.example
-Date: 2027-02-16
-Subject: About NSI24/004
+To: sales@vikas-forgings.example
+Date: 2026-10-01
+Subject: Delivery schedule for next month
 
-Hello,
+Hi,
 
-Could you share the test certificate for NSI24/004? Our auditors asked for it; the goods are already accepted.
+Sharing the tentative delivery schedule for next month. Please confirm capacity.
 
-Thanks
+Thanks, Purchase

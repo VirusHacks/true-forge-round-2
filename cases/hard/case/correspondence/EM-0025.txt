@@ -1,10 +1,10 @@
-From: sales@ved-plastics-industries.example
-To: accounts@acme-components.example
-Date: 2026-12-27
-Subject: Payment follow-up - invoice VPI03/003
+From: accounts@acme-components.example
+To: sales@neel-moulds.example
+Date: 2026-04-24
+Subject: About NM25-004
 
-Dear Accounts,
+Hello,
 
-Kindly arrange payment for invoice VPI03/003 at the earliest. Please share the UTR once released.
+Could you share the test certificate for NM25-004? Our auditors asked for it; the goods are already accepted.
 
-Regards
+Thanks

@@ -1,10 +1,13 @@
-From: sales@nimbus-facility-services.example
+From: sales@neel-moulds.example
 To: accounts@acme-components.example
-Date: 2027-03-17
-Subject: Dispatch details - invoice NFS07/001
+Date: 2027-03-12
+Subject: RE: Lot against NM25-002
 
 Dear Sir,
 
-The material against invoice NFS07/001 has been dispatched by road. LR copy attached.
+Re-supplied the full quantity against NM25-002 today; your QC has inspected and cleared it.
 
-Regards, Logistics
+Regards, Despatch
+
+-----Original message-----
+On 2027-02-23 Stores wrote: the lot against NM25-002 is not accepted.

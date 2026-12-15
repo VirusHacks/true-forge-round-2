@@ -1,10 +1,10 @@
-From: sales@coastal-freight.example
+From: sales@neel-moulds.example
 To: accounts@acme-components.example
-Date: 2027-02-09
-Subject: Payment follow-up - invoice CF01/006
+Date: 2026-10-15
+Subject: Dispatch details - invoice NM25/010
 
-Dear Accounts,
+Dear Sir,
 
-Kindly arrange payment for invoice CF01/006 at the earliest. Please share the UTR once released.
+The material against invoice NM25/010 has been dispatched by road. LR copy attached.
 
-Regards
+Regards, Logistics

@@ -42,7 +42,7 @@ MSMED Act, or the expense is disallowed for the year. The answer is not in the l
 acceptance date. Teams read this by hand at year end; mistakes cost tax and statutory interest.</p>
 <p><b>Output:</b> each invoice's status and disallowed amount, the tax effect, the s.16 interest owed to suppliers (a
 memo, never deductible), the held invoices with the document that would resolve each, a tax-audit schedule, a
-payment batch and the half-yearly Form MSME-1 return, every figure linked to its file, page or row, and a person approving the action.</p>
+payment batch and the half-yearly Form MSME-1 V3 (July 2024 4-bucket) return, every figure linked to its file, page or row, and a person approving the action.</p>
 
 <h2>How it works on TrueForge</h2>
 <p class="flow"><b>start_case</b> validates the case (tolerant to spreadsheet edits; bad rows are held, never guessed),
@@ -53,10 +53,14 @@ evidence, or a dropped purchase order → deterministic <b>rules</b> compute eve
 oracle) → <b>verify_findings</b> hashes the findings and returns a <b>Generative UI</b> evidence card →
 <b>release_payment_batch</b> and <b>file_return</b> (Form MSME-1) each wait for a person's <b>tool approval</b> in TrueForge. <b>trace_figure</b> explains any
 figure as a cited chain (evidence → fact → rule → figure).</p>
-<p><b>TrueForge features used:</b> MCP connector with header auth and named-tool approval (two actions); parallel subagents;
-holds instead of questions (a judged run needs only the two approvals); Generative UI; git-backed skill (Daytona sandbox) on a second agent; read-only
-watch agent on a (paused) weekly schedule; main-thread compaction; gateway models; sessions API; optional calibrated
-model router (<code>harness/router</code>, 18/18 exact on the final code, about 16% above fixed DeepSeek).</p>
+<p><b>TrueForge features used:</b> 4 specialized agents (<code>msme-review</code>, <code>msme-review-routed</code>,
+<code>msme-ocr</code>, <code>msme-due-watch</code>); MCP connector with header auth, selective deferred tool loading
+(<code>preload_tools</code>), and named-tool approval (two actions); parallel subagents; holds instead of questions;
+<b>native Vision OCR</b> (<code>msme-ocr</code> on <code>google-gemini/gemini-3-5-flash</code> via TrueForge
+<code>FileContentPart</code>, SHA-256 cached); Generative UI; git-backed Daytona skill; paused read-only weekly
+schedule; 80K compaction; sessions API; <b>Finance-Aware 4-Tier Router</b> (<code>harness/harness-router</code> across
+GLM/DeepSeek/Haiku/Sonnet using Tax-At-Risk SA 320 materiality, ±3d statutory boundary proximity, risk class, vision &amp;
+MCP refusal escalation: 8/8 live cases exact, 1,495-invoice base in 116 s for $0.039, hard 47% faster &amp; 37.5% cheaper).</p>
 </div>
 
 <div>
@@ -75,13 +79,12 @@ caught, 40+ break-it &amp; red-team probes, 2nd-domain Trade Finance LC generali
 <h2>Known limitations</h2>
 <ul>
   <li>One review at a time per harness process (the judges' two inputs run one after the other).</li>
-  <li>Text PDFs only; a scanned document is held. Amounts are before GST; one PAN with several GSTINs is not modelled.</li>
+  <li>Printed scanned PDFs &amp; images are transcribed via TrueForge Vision OCR (<code>msme-ocr</code>); blank/handwritten scans fail closed. Pre-GST INR; one PAN with multiple GSTINs not modelled.</li>
   <li>The s.16 interest is a memo with a stated method (monthly rests, 3 × the RBI bank rate as a case parameter).</li>
   <li>Actions go to a mock ledger; the app API has no login (the MCP tools need a bearer token).</li>
   <li>Synthetic data; the legal reading is ours, not a CA's opinion.</li>
 </ul>
-<p class="foot">Reused and declared: our Round 1 work (VirusHacks/forge), TrueForge 0.189.0, open-source libraries; AI coding
-tools Claude Code, Codex and Gemini (Antigravity). All data is synthetic.</p>
+<p class="foot">Upstream TrueForge PRs: #1746 (#1674 approval bypass), #1747 (#1675 expire_at), #1676 (docs). Reused: Round 1 (VirusHacks/forge), TrueForge 0.189.0, OSS libs; AI assistants: Claude Code, Codex, Gemini. 100% synthetic data.</p>
 </div>
 </div>
 </body>

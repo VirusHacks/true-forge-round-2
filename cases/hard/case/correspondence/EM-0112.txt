@@ -1,10 +1,10 @@
-From: sales@galaxy-moulders.example
+From: sales@gomti-engineering.example
 To: accounts@acme-components.example
-Date: 2026-06-21
-Subject: Season's greetings
+Date: 2026-05-08
+Subject: Price revision notice
 
-Dear Partners,
+Dear Customer,
 
-Wishing you and your team a happy festive season.
+Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
 
-Warm regards
+Regards, Sales

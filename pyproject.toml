@@ -11,7 +11,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-docs = ["reportlab>=4.2", "pypdf>=5.0"]
+docs = ["reportlab>=4.2", "pypdf>=5.0", "pillow>=10.0"]
 
 [dependency-groups]
 dev = ["pytest>=8.3", "ruff>=0.8"]

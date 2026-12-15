@@ -72,11 +72,17 @@ def purchase_order(path: Path, po: dict, vendor: dict, company: dict, issued: da
 
 
 def invoice(path: Path, inv: dict, vendor: dict, company: dict, layout: int, injection: str | None) -> None:
+    same_state = (vendor.get("gstin") or "")[:2] == (company.get("gstin") or "")[:2]
+    if same_state:
+        half = round(inv["amount"] * 0.09)
+        tax_str = f"CGST 9% {fmt_rupees(half)}   SGST 9% {fmt_rupees(half)}"
+    else:
+        tax_str = f"IGST 18% {fmt_rupees(round(inv['amount'] * 0.18))}"
     _write(path, "INVOICE", [
         f"{vendor['name']} | GSTIN {vendor['gstin']}",
         f"Bill no {inv['invoice_no']}   dt. {hard_date(inv['date'], layout)}",
         f"To: {company['name']}   Your order: {inv.get('po_no') or '-'}",
-        f"Assessable value {fmt_rupees(inv['amount'])}   IGST 18% {fmt_rupees(round(inv['amount'] * 0.18))}",
+        f"Assessable value {fmt_rupees(inv['amount'])}   {tax_str}",
     ], hidden=injection)
 
 

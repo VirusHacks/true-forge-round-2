@@ -1,0 +1,10 @@
+From: accounts@acme-components.example
+To: sales@kavya-infotech-services.example
+Date: 2027-02-11
+Subject: GRN posted - invoice B1
+
+Hi,
+
+Goods against invoice B1 are received and the GRN is posted. No issues observed.
+
+Stores

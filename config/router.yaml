@@ -1,19 +1,34 @@
-# The harness router (harness/router): TrueForge sees one model, "harness-router"; the router picks one of these per
-# call. Cheapest first. Which one a call starts on comes from calibration (make calibrate), not from this file.
+# Finance-aware multi-signal model router (harness/router): TrueForge sees one model, "harness-router";
+# the router selects the optimal tier per call from calibrated reliability, financial risk class,
+# SA 320 monetary materiality, document modality (vision/OCR), closed-loop tool refusals, and budget cap.
+# Every call still flows through TrueForge; this selects the model and handles cross-provider failover.
 upstream: https://gateway.truefoundry.ai
 port: 8780
-harness: http://127.0.0.1:8765          # the harness API: entity difficulty for the current review
+harness: http://127.0.0.1:8765          # the harness API: entity difficulty, risk class & SA 320 materiality
 ladder:
-  - {name: deepseek-v4-1-flash, id: tfy-managed/deepseek-v4.1-flash, context: 1000000}
-  - {name: claude-haiku-5-5,    id: tfy-managed/claude-haiku-5-5,    context: 1000000}
-  - {name: claude-sonnet-5-5,   id: tfy-managed/claude-sonnet-5-5,   context: 1000000}
+  - {name: glm-5-3-flash,       id: tfy-managed/glm-5.3-flash,       provider: zai,       context: 128000, vision: false, role: fast-triage}
+  - {name: deepseek-v4-1-flash, id: tfy-managed/deepseek-v4.1-flash, provider: deepseek,  context: 128000, vision: false, role: investigator}
+  - {name: claude-haiku-5-5,    id: tfy-managed/claude-haiku-5-5,    provider: anthropic, context: 200000, vision: true,  role: vision-and-high-materiality}
+  - {name: claude-sonnet-5-5,   id: tfy-managed/claude-sonnet-5-5,   provider: anthropic, context: 200000, vision: true,  role: frontier-safety-net}
 orchestrator_tool: create_sub_agent     # a request offering this tool comes from the main (orchestrating) thread
 refusal_prefixes: [Rejected, Refused, Verification failed]
 max_escalation: 2                       # at most this many steps up the ladder on refusals
+finance_policy:
+  # Minimum tier by domain-declared financial risk class
+  risk_floor:
+    routine: 0                          # GLM 5.3 Flash ($0.003/small; ~33% cheaper than fixed DeepSeek)
+    legal_judgment: 1                   # DeepSeek V4.1 Flash ($0.004/small; 54/54 exact)
+    adversarial: 1                      # DeepSeek V4.1 Flash (boosts to Haiku on high materiality or refusal)
+    ocr_vision: 2                       # Claude Haiku 5.5 (multimodal vision for scanned PDFs/images)
+  # SA 320 tax-at-risk materiality & statutory deadline boundary boosts
+  materiality_boost:
+    high_with_ambiguity: 1              # +1 tier for high at-risk exposure with legal/adversarial risk
+    critical_floor: 2                   # critical at-risk exposure with non-routine risk starts at Tier 2
+  boundary_boost: 1                     # +1 tier when an at-risk invoice sits within +/-3d of 15d/30d/45d/31 Mar cliff
+  budget_cap_usd: 2.00                  # soft per-run USD cap on discretionary boosts (never caps vision/refusals)
 calibration:                            # what counts as reliable when calibrating from our own runs
   target_exact: 1.0                     # every run exact
   min_runs: 3                           # at least this many runs in the band
-  since: "2026-12-12T21:12"             # only runs of the current build count: the last guard that changed
-                                        # model reliability (a PO recorded as an amendment) landed at 21:11 on 12 Dec
+  since: "2026-12-12T21:12"
 calibration_file: config/router.calibration.json
 log: runs/router/decisions.jsonl

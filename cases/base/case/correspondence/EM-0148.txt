@@ -1,10 +1,10 @@
-From: sales@shree-ganesh-castings.example
+From: sales@nimbus-facility-services.example
 To: accounts@acme-components.example
-Date: 2026-11-16
-Subject: Price revision notice
+Date: 2026-04-14
+Subject: Payment follow-up - invoice V50/013
 
-Dear Customer,
+Dear Accounts,
 
-Due to an increase in raw material costs, prices will be revised from next quarter. Details to follow.
+Kindly arrange payment for invoice V50/013 at the earliest. Please share the UTR once released.
 
-Regards, Sales
+Regards

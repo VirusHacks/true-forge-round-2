@@ -1,13 +1,10 @@
-From: sales@neel-moulds.example
-To: accounts@acme-components.example
-Date: 2027-03-12
-Subject: RE: Lot against NM25-002
+From: accounts@acme-components.example
+To: sales@gomti-engineering.example
+Date: 2026-11-21
+Subject: Revised payment terms - PO PO-17-26
 
-Dear Sir,
+Dear Gomti Engineering,
 
-Re-supplied the full quantity against NM25-002 today; your QC has inspected and cleared it.
+Further to our meeting, we propose to revise the payment terms on PO PO-17-26 to 45 days from acceptance, with effect from 1st December 2026. Please confirm.
 
-Regards, Despatch
-
------Original message-----
-On 2027-02-23 Stores wrote: the lot against NM25-002 is not accepted.
+Purchase, Acme Components

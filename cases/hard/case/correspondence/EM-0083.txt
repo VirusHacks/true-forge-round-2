@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@orbit-valves-and-traders-industries.example
-Date: 2027-02-25
-Subject: Lot against OVA21/001
+From: sales@deccan-cement.example
+To: accounts@acme-components.example
+Date: 2026-05-31
+Subject: Season's greetings
 
-Hi,
+Dear Partners,
 
-The work billed under OVA21/001 is not acceptable: the service report is incomplete. Please redo the job.
+Wishing you and your team a happy festive season.
 
-Stores, Acme Components
+Warm regards

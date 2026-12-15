@@ -180,14 +180,19 @@ def _draft_from_pack(server, entity_id: str) -> dict:
 
 
 def _g2_ground_truth_facts(server) -> dict[str, dict]:
+    corr = ROOT / "cases/samples/G2/case/correspondence"
+    raised_doc = next(f"correspondence/{p.name}" for p in sorted(corr.glob("*.txt"))
+                      if "The consignment is not accepted" in p.read_text() and "D1" in p.read_text())
+    removed_doc = next(f"correspondence/{p.name}" for p in sorted(corr.glob("*.txt"))
+                       if "the defect has been rectified" in p.read_text() and "D1" in p.read_text())
     v04 = _draft_from_pack(server, "V04")
     v04["objections"] = [{
         "invoice_no": "D1",
         "raised_on": "2027-03-05",
         "removed_on": "2027-03-15",
-        "cite_raised": {"doc_id": "correspondence/EM-0010.txt", "page": 1,
+        "cite_raised": {"doc_id": raised_doc, "page": 1,
                         "quote": "The consignment is not accepted"},
-        "cite_removed": {"doc_id": "correspondence/EM-0004.txt", "page": 1,
+        "cite_removed": {"doc_id": removed_doc, "page": 1,
                          "quote": "the defect has been rectified"},
     }]
     return {

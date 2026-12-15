@@ -1,10 +1,13 @@
-From: accounts@acme-components.example
-To: sales@arya-wires-industries.example
-Date: 2026-10-03
-Subject: Delivery schedule for next month
+From: sales@sahyadri-logistics.example
+To: accounts@acme-components.example
+Date: 2027-03-18
+Subject: RE: Lot against SL22-001
 
-Hi,
+Dear Sir,
 
-Sharing the tentative delivery schedule for next month. Please confirm capacity.
+Rework on SL22-001 completed and redelivered today. Kindly treat the earlier rejection as closed.
 
-Thanks, Purchase
+Regards, Despatch
+
+-----Original message-----
+On 2027-02-25 Stores wrote: the lot against SL22-001 is not accepted.

@@ -1,10 +1,10 @@
-From: accounts@acme-components.example
-To: sales@nashik-springs-industries.example
-Date: 2026-06-09
-Subject: Delivery schedule for next month
+From: sales@arya-wires-industries.example
+To: accounts@acme-components.example
+Date: 2027-01-21
+Subject: Payment follow-up - invoice AWI18/003
 
-Hi,
+Dear Accounts,
 
-Sharing the tentative delivery schedule for next month. Please confirm capacity.
+Kindly arrange payment for invoice AWI18/003 at the earliest. Please share the UTR once released.
 
-Thanks, Purchase
+Regards

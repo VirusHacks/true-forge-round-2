@@ -1,10 +1,10 @@
-From: sales@orbit-valves-and-traders.example
-To: accounts@acme-components.example
-Date: 2027-01-28
-Subject: Statement of account
+From: accounts@acme-components.example
+To: sales@orbit-valves-and-traders.example
+Date: 2027-03-19
+Subject: GRN posted - invoice F1
 
-Dear Accounts,
+Hi,
 
-Please find our statement of account for the quarter. Kindly confirm the balance.
+Goods against invoice F1 are received and the GRN is posted. No issues observed.
 
-Regards
+Stores

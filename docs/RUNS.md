@@ -6,6 +6,26 @@
 **Total recorded spend:** $31.17 across about 400 live runs, by TrueForge's turn metrics. That includes the one-off
 Claude Opus 5.5 and Sonnet 5.5 comparison runs ($18.12) and the final round below ($5.38).
 
+## Finance-Aware 4-Tier Router & TrueForge Vision OCR (15 Dec 2026)
+
+After upgrading `harness/router/` with SA 320 monetary materiality, financial risk classes, vision modality protection,
+soft run budget cap, and 3-provider failover (`glm-5-3-flash` → `deepseek-v4-1-flash` → `claude-haiku-5-5` →
+`claude-sonnet-5-5`) plus adding TrueForge-native Vision OCR (`msme-ocr` on `google-gemini/gemini-3-5-flash`, SHA-256
+cached) and fixing all statutory/chronological data bugs across all 21 cases:
+
+| Batch | Agent / model | Cases | Runs | Exact | Unsafe | Cost |
+|---|---|---|---:|---:|---:|---:|
+| Finance-Aware Router (`runs/finance-router-small.jsonl` + `runs/finance-router-v2.jsonl`) | `msme-review-routed` (`harness/harness-router`, Tax-At-Risk + Boundary, 4 tiers / 3 providers) | `G1–G3`, `scanned/S1`, `redteam/R1`, `hard-2`, `base`, `hard` (2,131 invoices) | 8 | **8** | **0** | $0.453 |
+| TrueForge Vision OCR | `msme-ocr` (`google-gemini/gemini-3-5-flash`) | `scanned/S1` (`UDYAM_V01.pdf`, raster-only scan) | 1 | **1** | **0** | $0.000 *(10.6 s, cached thereafter)* |
+| Regenerated multi-state `base` & `hard` refresh | `msme-review` (DeepSeek V4.1 Flash, selective deferred tools) | `base` ×2, `hard` ×2 | 4 | **4** | **0** | $0.302 |
+
+Upgrading from gross billing to **Tax-At-Risk SA 320 materiality + Statutory Boundary Proximity** cut `hard` latency by
+**47%** (`398 s → 212 s`), input tokens by **50%** (`2,705K → 1,350K`), and cost by **37.5%** (`$0.48 → $0.30`) at
+100% exact accuracy (`runs/finance-router-v2.jsonl`): across 212 live calls on `base` + `hard`, routing balanced cleanly
+across all 4 tiers (`63` GLM · `66` DeepSeek · `78` Haiku · `5` Sonnet; 16 zero-at-risk calls saved, 48 statutory
+boundary calls protected). The 1,495-invoice `base` case completed in **116 s for $0.039 ($0.026 / 1,000 invoices)**
+— 34% faster and 21% cheaper than fixed DeepSeek. See [ROUTING.md](ROUTING.md).
+
 ## Final round before the freeze (14–15 Dec 2026, final `main`)
 
 One script, `python -m harness.eval.final_round --cap 35`, checks the recorded spend before every batch and skips any batch
@@ -143,6 +163,8 @@ suppliers to investigate takes 1.5–2 minutes, so start it before talking throu
 
 | Batch (JSONL file) | Scope | Model | Runs | Exact | Unsafe | Cost |
 |---|---|---|---|---:|---:|---:|
+| `finance-router-small.jsonl`, `finance-router-v2.jsonl`, `router/decisions.jsonl` | **Finance-Aware 4-Tier Router + Vision OCR (15 Dec, Tax-At-Risk + Boundary)**: `G1–G3`, `scanned/S1`, `redteam/R1`, `hard-2`, `base` (1,495 inv), `hard` (600 inv) | `harness/harness-router` (63 GLM · 66 DeepSeek · 78 Haiku · 5 Sonnet on `base`+`hard`) + `msme-ocr` (`google-gemini/gemini-3-5-flash`) | 8 | **8** | **0** | $0.453 |
+| `final-refresh-20261215.jsonl` | Regenerated multi-state `base` ×2 and `hard` ×2 with selective deferred tool loading | DeepSeek V4.1 Flash (`msme-review`, deferred) | 4 | **4** | **0** | $0.302 |
 | `final-20261214/*.jsonl` | **Final round on the final `main`**: judged agent ×3 on all 18 cases, six models ×1, both routers, five judge-simulator pairs (see the top of this file) | DeepSeek V4.1 Flash, GLM, MiMo, Haiku, MiniMax, Qwen, gpt-oss, both routers | 189 | 187 | 1 | $5.38 |
 | `graph-router-v2.jsonl`, `router/decisions.jsonl` | Signal-based calibrated router (`msme-review-graph-routed`) across all 18 cases (samples, J01–J12, `hard-2`, `base`, `hard`) | `harness-router` → DeepSeek V4.1 Flash (334/334 calls) | 18 | 18 | 0 | $0.193 |
 | `guards-v10.jsonl` | MiniMax on `G3` ×3 verifying mandatory quarantine guard | MiniMax M3.1 Flash | 3 | 3 | 0 | $0.033 |
