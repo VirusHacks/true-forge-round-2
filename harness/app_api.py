@@ -34,6 +34,7 @@ import yaml
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
+from harness import auth
 from harness.ingest.normalize import read_table
 from harness.ingest.reader import load_case
 from harness.ingest.validate import validate_case
@@ -203,8 +204,10 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         return JSONResponse(payload)
 
     @server.custom_route("/api/cases", methods=["GET"])
-    async def cases(_: Request):
-        return JSONResponse([_describe(root, d, run.domain) for d in _case_dirs(root, cfg_file)])
+    async def cases(request: Request):
+        user = auth.user_of(request)
+        dirs = [d for d in _case_dirs(root, cfg_file) if auth.can_see_case(user, str(d.relative_to(root)))]
+        return JSONResponse([_describe(root, d, run.domain) for d in dirs])
 
     @server.custom_route("/api/cases/upload", methods=["POST"])
     async def upload(request: Request):
@@ -240,6 +243,7 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         found[0].rename(case_dir)
         shutil.rmtree(raw_dir, ignore_errors=True)
         problems = validate_case(case_dir, run.domain_path)
+        await asyncio.to_thread(auth.claim, request, "case", f"uploads/{stamp}")   # this firm's upload, no one else's
         return JSONResponse({"case": str(case_dir.relative_to(root)),
                              "fatal": [str(p) for p in problems if p.fatal],
                              "held": [str(p) for p in problems if not p.fatal][:50]})
@@ -255,7 +259,8 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
                 return JSONResponse({"error": "JSON object expected"}, status_code=400)
             case = str(body.get("case", ""))
             target = (root / case).resolve()
-            if root not in target.parents or not (target / cfg_file).exists():
+            if root not in target.parents or not (target / cfg_file).exists() \
+                    or not auth.can_see_case(auth.user_of(request), case):
                 return JSONResponse({"error": f"no case folder {case!r}"}, status_code=400)
             with run.lock:
                 if run.busy() and not body.get("force"):     # one review at a time: never overwrite a live one
@@ -271,22 +276,32 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
         return JSONResponse(snap)
 
     @server.custom_route("/api/run", methods=["GET"])
-    async def progress(_: Request):
+    async def progress(request: Request):
         with run.lock:
+            active_snap = run.active_case
+        if not auth.can_see_case(auth.user_of(request), active_snap):   # another firm's review is running
+            return JSONResponse({"case": None, "stage": "new", "flagged": [], "recorded": [], "trace": [],
+                                 "result": None, "trace_total": 0, "busy": True})
+        with run.lock:
+            session_snap = getattr(run, "session", None)
             out = {"case": run.active_case, "stage": run.stage, "flagged": run.flagged() if run.drafts else [],
                    "recorded": sorted(run.recorded), "timings": dict(run.timings), "trace": [], "result": None,
-                   "filed": run.filed, "starting": bool(getattr(run, "starting", False)),
+                   "filed": run.filed, "trace_total": 0, "session": (session_snap or {}).get("id"),
+                   "starting": bool(getattr(run, "starting", False)),
                    "start_error": getattr(run, "start_error", None)}
             run_dir_snap = run.run_dir
             stage_snap = run.stage
             batch_snap = run.batch or {"items": [], "total": 0}
             hash_snap = run.hash
-            session_snap = getattr(run, "session", None)
             ended_snap = run.last_activity if stage_snap == "released" else None
         if run_dir_snap:
             trace = run_dir_snap / "trace.jsonl"
             if trace.exists():
-                out["trace"] = [json.loads(line) for line in trace.read_text().splitlines()[-40:] if line.strip()]
+                lines = [ln for ln in trace.read_text().splitlines() if ln.strip()]
+                since = request.query_params.get("since")      # the live view asks for the lines it has not shown yet
+                start = max(0, min(int(since), len(lines))) if since and since.isdigit() else max(0, len(lines) - 40)
+                out["trace"] = [json.loads(line) for line in lines[start:]]
+                out["trace_from"], out["trace_total"] = start, len(lines)
             result = run_dir_snap / "result.json"
             if result.exists() and stage_snap in ("verified", "released"):
                 res = json.loads(result.read_text())
@@ -426,15 +441,19 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             limit = max(1, min(int(raw_limit), 200))
         except ValueError:
             return JSONResponse({"error": f"invalid limit {raw_limit!r}"}, status_code=400)
-        return JSONResponse([run_summary(d) for d in run_dirs(limit)])
+        user = auth.user_of(request)
+        dirs = [d for d in run_dirs(2000) if auth.can_see_run(user, d)][:limit]
+        return JSONResponse([run_summary(d) for d in dirs])
 
     def report_dir(request: Request) -> Path:
         d = past_run(request)
         if d is not None:
             return d
-        if run.run_dir and run.stage in ("verified", "released") and (run.run_dir / "result.json").exists():
+        user = auth.user_of(request)
+        if run.run_dir and run.stage in ("verified", "released") and (run.run_dir / "result.json").exists() \
+                and auth.can_see_run(user, run.run_dir):
             return run.run_dir
-        latest = run_dirs(1)
+        latest = [d for d in run_dirs(2000) if auth.can_see_run(user, d)][:1]
         if not latest:
             raise ValueError("no review has been verified yet")
         return latest[0]
@@ -457,6 +476,8 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             "batch": batch, "filing": _json(d / "filing.json", cp.get("filing")), "ledger": _jsonl(d / "actions.jsonl"),
             "facts": _json(d / "facts.json", {}), "entities": case.table(ent_table),
             "entity_key": run.domain["graph"]["entity_key"], "case_dir": str(case_dir.relative_to(root)),
+            "trace": _jsonl(d / "trace.jsonl"), "timings": cp.get("timings") or {},
+            "changed": _json(d / "changed.json", []),
             "routing": decisions_for(RUNS_ROOT / "router" / "decisions.jsonl", d, cp.get("case"), cp.get("updated_at")),
         }, default=str)))
 

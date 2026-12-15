@@ -33,6 +33,7 @@ from pathlib import Path
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
+from harness import auth
 from harness.workspace import check, connectors, intake, mailbox, mailer, notify, store
 
 MAX_UPLOAD = 30 * 1024 * 1024
@@ -107,7 +108,9 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
     @server.custom_route("/api/clients", methods=["GET", "POST"])
     async def clients(request: Request):
         if request.method == "GET":
-            return JSONResponse(await asyncio.to_thread(lambda: [w.summary() for w in store.all_workspaces()]))
+            user = auth.user_of(request)
+            return JSONResponse(await asyncio.to_thread(
+                lambda: [w.summary() for w in store.all_workspaces() if auth.can_see_client(user, w.id)]))
         try:
             body = await request.json()
         except ValueError:
@@ -118,6 +121,7 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
                               intake={"allowed_senders": [s.strip() for s in body.get("allowed_senders") or []
                                                           if s.strip()]},
                               alerts={"recipients": [r.strip() for r in body.get("recipients") or [] if r.strip()]})
+            auth.claim(request, "client", ws.id)       # the client belongs to the firm that added it
             check.run_check(ws)
             return _detail(ws)
         try:

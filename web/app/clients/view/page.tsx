@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { day, inr } from "@/lib/api";
+import { Card, Kpi, Loading, PageHeader, short } from "@/components/ui";
 import { clients, type Cite, type Client, type Ingest, type Item, type Settings } from "@/lib/clients";
 
 const SOURCE: Record<Ingest["source"], string> = { email: "Email", upload: "Upload", tally: "Tally", app: "In the app" };
@@ -30,10 +31,10 @@ function DocViewer({ id, cite, close }: { id: string; cite: Cite; close: () => v
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
   return (
-    <div className="viewer" role="dialog" aria-modal="true" aria-label={cite.doc_id} onClick={close}>
-      <div className="paper" onClick={(e) => e.stopPropagation()}>
+    <div className="overlay" role="dialog" aria-modal="true" aria-label={cite.doc_id} onClick={close}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
         <header><span><strong>{cite.doc_id}</strong>{cite.row ? `, row ${cite.row}` : ""}</span>
-          <button onClick={close} autoFocus>Close</button></header>
+          <button className="btn sm" onClick={close} autoFocus>Close</button></header>
         <iframe src={clients.docUrl(id, cite.doc_id)} title={cite.doc_id} />
       </div>
     </div>
@@ -50,10 +51,10 @@ function MailViewer({ id, name, close }: { id: string; name: string; close: () =
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
   return (
-    <div className="viewer" role="dialog" aria-modal="true" aria-label="Email" onClick={close}>
-      <div className="paper" onClick={(e) => e.stopPropagation()}>
+    <div className="overlay" role="dialog" aria-modal="true" aria-label="Email" onClick={close}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
         <header><span><strong>{mail?.subject ?? "Email"}</strong>{mail ? ` · to ${mail.to}` : ""}</span>
-          <button onClick={close} autoFocus>Close</button></header>
+          <button className="btn sm" onClick={close} autoFocus>Close</button></header>
         {error ? <p className="error">{error}</p> : mail && (
           <iframe sandbox="" srcDoc={mail.html || `<pre style="white-space:pre-wrap;font:14px system-ui">${mail.text
             .replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`} title="Email" />
@@ -83,15 +84,15 @@ function ItemRow({ item, open, onNotMsme }: { item: Item; open: (c: Cite) => voi
             <button key={i} className="cite" onClick={() => open(c)}>{c.doc_id.split("/").pop()}{c.row ? ` ${c.row}` : ""}</button>
           ))}
           {item.can_mark_not_msme && !asking && (
-            <button className="secondary small" onClick={() => setAsking(true)}>They are not an MSME</button>
+            <button className="btn sm" onClick={() => setAsking(true)}>They are not an MSME</button>
           )}
         </span>
         {asking && (
           <form className="confirm" onSubmit={(e) => { e.preventDefault(); if (why.trim()) onNotMsme(item, why.trim()); }}>
             <label>How do you know {item.vendor} has no Udyam registration? <small>Kept on record. Their invoices then fall outside the MSME rules.</small>
               <input autoFocus required value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Confirmed by their accounts team on 14 Dec" /></label>
-            <span className="btns"><button className="primary">Mark not MSME</button>
-              <button type="button" className="secondary" onClick={() => setAsking(false)}>Cancel</button></span>
+            <span className="btns"><button className="btn primary">Mark not MSME</button>
+              <button type="button" className="btn" onClick={() => setAsking(false)}>Cancel</button></span>
           </form>
         )}
       </div>
@@ -130,7 +131,7 @@ function IngestRow({ g, open, accept }: { g: Ingest; open: (c: Cite) => void; ac
         {(g.notes ?? []).length > 0 && <ul className="notes">{g.notes!.map((a, i) => <li key={i}>{a}</li>)}</ul>}
         {g.status === "held_sender" && (g.accepted
           ? <small>Accepted and taken in.</small>
-          : <button className="secondary small" onClick={() => accept(g)}>Accept and take it in</button>)}
+          : <button className="btn sm" onClick={() => accept(g)}>Accept and take it in</button>)}
       </div>
     </li>
   );
@@ -162,7 +163,7 @@ function SettingsForm({ s, save, close }: { s: Settings; save: (c: Record<string
     } finally { setBusy(false); }
   }
   return (
-    <form className="sheet-form settings" onSubmit={submit}>
+    <form className="sheet-form" onSubmit={submit}>
       <h2>Settings</h2>
       <fieldset><legend>Client</legend>
         <label>Company name<input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
@@ -205,8 +206,8 @@ function SettingsForm({ s, save, close }: { s: Settings; save: (c: Record<string
       </fieldset>
       {problem && <p className="error" role="alert">{problem}</p>}
       <div className="form-actions">
-        <button className="primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
-        <button type="button" className="secondary" onClick={close}>Cancel</button>
+        <button className="btn primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+        <button type="button" className="btn" onClick={close}>Cancel</button>
       </div>
     </form>
   );
@@ -216,7 +217,7 @@ function SettingsForm({ s, save, close }: { s: Settings; save: (c: Record<string
 export default function ClientPage() {
   const [id, setId] = useState<string | null>(null);
   useEffect(() => { setId(new URLSearchParams(window.location.search).get("id")); }, []);
-  if (id === null) return <main className="page"><p className="empty">Opening the client…</p></main>;
+  if (id === null) return <main className="page"><Loading label="Opening the client file…" /></main>;
   if (!id) return <main className="page"><p className="error">No client named in the address.</p><Link href="/clients">All clients</Link></main>;
   return <Client id={id} />;
 }
@@ -259,8 +260,8 @@ function Client({ id }: { id: string }) {
     return `Took in ${files.length} file${files.length > 1 ? "s" : ""}: ${added} document${added === 1 ? "" : "s"}, ${rows} table row${rows === 1 ? "" : "s"}. Checked again.`;
   });
 
-  if (error && !c) return <main className="page"><p className="error">{error}</p><Link href="/clients">All clients</Link></main>;
-  if (!c) return <main className="page"><p className="empty">Opening the client…</p></main>;
+  if (error && !c) return <main className="page"><div className="alert bad"><span>⚠</span>{error}</div><Link href="/clients">All clients</Link></main>;
+  if (!c) return <main className="page"><Loading label="Opening the client file…" hint="Checking every invoice against its due date" /></main>;
   const s = c.status;
   const h = s?.headline;
   const groups: [string, Item[], string][] = s ? [
@@ -275,66 +276,70 @@ function Client({ id }: { id: string }) {
 
   return (
     <main className="page client">
-      <p className="kicker"><Link href="/clients">Clients</Link> · {c.settings.name}{s ? ` · ${s.tax_year.label}` : ""}
-        {s ? <> · checked {day(s.checked_at)} {s.checked_at.slice(11, 16)}</> : null}</p>
-
-      {s && h ? (
-        <>
-          <h1 className="statement">
+      <PageHeader
+        eyebrow={<><Link href="/clients">Clients</Link><span>/</span><span>{c.settings.gstin || "no GSTIN"}</span>{s ? <><span>·</span><span>{s.tax_year.label}</span><span>·</span><span>checked {day(s.checked_at)} {s.checked_at.slice(11, 16)}</span></> : null}</>}
+        title={c.settings.name}
+        actions={<>
+          <button className="btn" disabled={!!busy} onClick={() => act("check", () => clients.check(id), () => "Checked again.")}>{busy === "check" ? <><span className="spinner" /> Checking…</> : "↻ Check now"}</button>
+          <button className="btn" onClick={() => setEditing(true)}>⚙ Settings</button>
+        </>}
+      />
+      {s && h && (
+        <div className="stack" style={{ marginBottom: 18 }}>
+          <section className="card pad" style={{ fontSize: "1.2rem", fontWeight: 700, lineHeight: 1.4 }}>
             {h.overdue_amount + h.due_soon_amount > 0 ? (
-              <>Pay <span className="fig">{inr(h.overdue_amount + h.due_soon_amount)}</span> to MSME suppliers
-                {h.overdue_amount > 0 ? <>; <span className="fig neg">{inr(h.overdue_amount)}</span> of it is already late.</> : <> in the next {c.settings.alerts.lead_days} days.</>}</>
+              <>Pay <span>{inr(h.overdue_amount + h.due_soon_amount)}</span> to MSME suppliers
+                {h.overdue_amount > 0 ? <>; <span className="neg">{inr(h.overdue_amount)}</span> of it is already late.</> : <> in the next {c.settings.alerts.lead_days} days.</>}</>
             ) : h.needs_evidence > 0 ? (
               <>Nothing is due this week. <span className="held">{h.needs_evidence} invoice{h.needs_evidence > 1 ? "s wait" : " waits"}</span> for a document.</>
-            ) : s.invoices ? <>Nothing is due to MSME suppliers in the next {c.settings.alerts.lead_days} days.</>
+            ) : s.invoices ? <>✓ Nothing is due to MSME suppliers in the next {c.settings.alerts.lead_days} days.</>
               : <>No invoices yet. Forward documents or connect Tally to begin.</>}
-          </h1>
-          <ul className="ledger-row" aria-label="Key figures">
-            <li><span>Already late<small>{h.overdue_count} invoice{h.overdue_count === 1 ? "" : "s"}</small></span><b className={`fig ${h.overdue_amount ? "neg" : ""}`}>{inr(h.overdue_amount)}</b></li>
-            <li><span>Due in {c.settings.alerts.lead_days} days<small>{h.due_soon_count} invoice{h.due_soon_count === 1 ? "" : "s"}</small></span><b className="fig">{inr(h.due_soon_amount)}</b></li>
-            <li><span>Interest so far<small>MSMED s.16, owed to suppliers, never deductible</small></span><b className={`fig ${h.interest_accrued ? "neg" : ""}`}>{inr(h.interest_accrued)}</b></li>
-            <li><span>Not deductible if unpaid on {day(s.tax_year.end)}<small>tax {inr(h.tax_at_risk)}</small></span><b className="fig">{inr(h.at_risk_year_end)}</b></li>
-          </ul>
-        </>
-      ) : <h1>{c.settings.name}</h1>}
+          </section>
+          <div className="kpis">
+            <Kpi label="Already late" value={short(h.overdue_amount)} tone={h.overdue_amount ? "bad" : "ok"} hint={`${h.overdue_count} invoice${h.overdue_count === 1 ? "" : "s"}`} />
+            <Kpi label={`Due in ${c.settings.alerts.lead_days} days`} value={short(h.due_soon_amount)} tone="hold" hint={`${h.due_soon_count} invoice${h.due_soon_count === 1 ? "" : "s"}`} />
+            <Kpi label="Interest so far" value={short(h.interest_accrued)} hint="MSMED s.16 · owed to suppliers, never deductible" />
+            <Kpi label={`Not deductible if unpaid on ${day(s.tax_year.end)}`} value={short(h.at_risk_year_end)} tone="brand" hint={`tax ${inr(h.tax_at_risk)}`} />
+          </div>
+        </div>
+      )}
 
-      {error && <p className="error" role="alert">{error}</p>}
-      {flash && <p className="flash" role="status">{flash}</p>}
+      {error && <div className="alert bad" role="alert" style={{ marginBottom: 14 }}><span>⚠</span>{error}</div>}
+      {flash && <div className="alert ok fade-in" role="status" style={{ marginBottom: 14 }}><span>✓</span>{flash}</div>}
 
       <div className="client-grid">
-        <section className="client-main">
-          {s && s.fatal.length > 0 && <div className="attention-box"><b>The file can&apos;t be read:</b><ul>{s.fatal.map((p, i) => <li key={i}>{p}</li>)}</ul></div>}
+        <section className="stack">
+          {s && s.fatal.length > 0 && <div className="alert bad"><span>⚠</span><span><b>The file can&apos;t be read:</b><ul>{s.fatal.map((p, i) => <li key={i}>{p}</li>)}</ul></span></div>}
           {groups.map(([title, items, lead]) => items.length > 0 && (
-            <div key={title}>
-              <h2>{title} <small>{lead}</small></h2>
-              <ul className="todos">{items.map((i) => <ItemRow key={i.key} item={i} open={setCite} onNotMsme={notMsme} />)}</ul>
-            </div>
+            <Card key={title} title={<>{title} <span className="chip" style={{ marginLeft: 6 }}>{items.length}</span></>} sub={lead} bodyClass="">
+              <ul className="todos" style={{ marginTop: 10 }}>{items.map((i) => <ItemRow key={i.key} item={i} open={setCite} onNotMsme={notMsme} />)}</ul>
+            </Card>
           ))}
           {s && groups.every(([, items]) => items.length === 0) && s.invoices > 0 && (
-            <p className="empty">Nothing needs doing today. Every invoice is paid or due later.</p>
+            <div className="card pad"><span className="badge b-ok">✓ All clear</span> <span className="muted">Nothing needs doing today. Every invoice is paid or due later.</span></div>
           )}
 
-          {s && s.upcoming.length > 0 && <>
-            <h2>Coming up <small>unpaid, due later</small></h2>
-            <table className="grid compact">
+          {s && s.upcoming.length > 0 && <Card title="Coming up" sub="Unpaid, due later" bodyClass="">
+            <div className="table-wrap" style={{ marginTop: 10 }}><table className="tbl flush">
               <thead><tr><th>Due</th><th>Supplier</th><th>Invoice</th><th className="num">Unpaid</th></tr></thead>
               <tbody>{s.upcoming.slice(0, 12).map((u) => (
                 <tr key={u.key ?? u.invoice_no}><td>{day(u.due_date)}<small>{when(u.days)}</small></td><td>{u.vendor}</td>
                   <td>{u.invoice_no}{u.provisional ? <small>earliest date</small> : null}</td><td className="num fig">{inr(u.unpaid)}</td></tr>
               ))}</tbody>
-            </table>
-          </>}
+            </table></div>
+          </Card>}
 
-          <h2>Everything that came in <small>{c.ingests.length} deliver{c.ingests.length === 1 ? "y" : "ies"}{heldMail ? `, ${heldMail} waiting for you` : ""}</small></h2>
-          {c.ingests.length === 0 ? <p className="empty">Nothing yet. Forward an email, drop files on the right, or connect Tally.</p> : (
-            <ul className="ingests">{c.ingests.map((g) => (
-              <IngestRow key={g.id} g={g} open={setCite} accept={(x) => act("accept", () => clients.accept(id, x.id), () => "Accepted and taken in. Checked again.")} />
-            ))}</ul>
-          )}
+          <Card title="Everything that came in" sub={`${c.ingests.length} deliver${c.ingests.length === 1 ? "y" : "ies"}${heldMail ? `, ${heldMail} waiting for you` : ""}`} bodyClass="">
+            {c.ingests.length === 0 ? <p className="empty" style={{ padding: 18 }}>Nothing yet. Forward an email, drop files on the right, or connect Tally.</p> : (
+              <ul className="ingests" style={{ marginTop: 10 }}>{c.ingests.map((g) => (
+                <IngestRow key={g.id} g={g} open={setCite} accept={(x) => act("accept", () => clients.accept(id, x.id), () => "Accepted and taken in. Checked again.")} />
+              ))}</ul>
+            )}
+          </Card>
         </section>
 
         <aside className="client-side">
-          <div className="side-card">
+          <div className="card side-card">
             <h3>Send documents</h3>
             {c.intake_address ? (
               <p>Forward invoices, purchase orders, Udyam certificates and supplier emails to
@@ -347,31 +352,31 @@ function Client({ id }: { id: string }) {
               onDrop={(e) => { e.preventDefault(); setDrag(false); upload(Array.from(e.dataTransfer.files)); }}
               onClick={() => fileInput.current?.click()} role="button" tabIndex={0}
               onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && fileInput.current?.click()}>
-              {busy === "upload" ? "Taking it in…" : <>Drop files here, or choose<br /><small>.eml emails, PDFs, CSV exports, Tally XML</small></>}
+              {busy === "upload" ? <><span className="spinner" /> Taking it in…</> : <>Drop files here, or choose<br /><small>.eml emails, PDFs, CSV exports, Tally XML</small></>}
               <input ref={fileInput} type="file" multiple hidden accept=".eml,.pdf,.csv,.xml"
                 onChange={(e) => { upload(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
             </div>
           </div>
 
-          <div className="side-card">
+          <div className="card side-card">
             <h3>Tally</h3>
             {c.settings.tally.enabled ? <>
               <p>Reading <b>{c.settings.tally.company || "the loaded company"}</b> at {c.settings.tally.url}, every {c.settings.tally.every_hours} h. Read only: nothing is written to the books.</p>
               <small>{c.settings.tally.last_sync ? `Last read ${day(c.settings.tally.last_sync)} ${c.settings.tally.last_sync.slice(11, 16)}` : "Not read yet"}</small>
               {c.settings.tally.last_error ? <p className="error">{c.settings.tally.last_error}</p> : null}
-              <button className="secondary" disabled={!!busy} onClick={() => act("sync", () => clients.sync(id), (r) => {
+              <button className="btn" disabled={!!busy} onClick={() => act("sync", () => clients.sync(id), (r) => {
                 const g = r as Ingest; return g.status === "failed" ? null : `Read Tally: ${g.subject}. Checked again.`; })}>
                 {busy === "sync" ? "Reading…" : "Read Tally now"}</button>
             </> : <p className="note">Not connected. Turn it on in settings, or upload a Tally XML export.</p>}
           </div>
 
-          <div className="side-card">
+          <div className="card side-card">
             <h3>Emails to the client</h3>
             <p>{c.settings.alerts.recipients.length ? c.settings.alerts.recipients.join(", ") : <span className="warn">No one yet: add recipients in settings.</span>}</p>
             <small>Alerts at {c.settings.alerts.send_hour}:00 when something is new, {c.settings.alerts.lead_days} days ahead; a summary every {WEEKDAYS.find(([v]) => v === c.settings.alerts.weekly_day)?.[1]}.{c.settings.alerts.paused ? " Paused." : ""}{!c.smtp ? " No mail server is set up, so emails are kept below." : ""}</small>
             <div className="btns">
-              <button className="secondary" disabled={!!busy || !c.settings.alerts.recipients.length} onClick={() => act("weekly", () => clients.notify(id, "weekly"), () => "Weekly summary sent.")}>{busy === "weekly" ? "Sending…" : "Send this week's summary"}</button>
-              <button className="secondary" disabled={!!busy || !c.settings.alerts.recipients.length} onClick={() => act("alerts", () => clients.notify(id, "alerts"), (r) => (r as { sent: { skipped?: string }[] }).sent[0]?.skipped ?? "Alert sent.")}>Send new alerts</button>
+              <button className="btn" disabled={!!busy || !c.settings.alerts.recipients.length} onClick={() => act("weekly", () => clients.notify(id, "weekly"), () => "Weekly summary sent.")}>{busy === "weekly" ? "Sending…" : "Send this week's summary"}</button>
+              <button className="btn" disabled={!!busy || !c.settings.alerts.recipients.length} onClick={() => act("alerts", () => clients.notify(id, "alerts"), (r) => (r as { sent: { skipped?: string }[] }).sent[0]?.skipped ?? "Alert sent.")}>Send new alerts</button>
             </div>
             {c.outbox.length > 0 && <ul className="outbox">{c.outbox.slice(0, 8).map((m) => (
               <li key={m.name}><button className="linkish" onClick={() => setMail(m.name)}>{m.subject.replace(`${c.settings.name}: `, "")}</button>
@@ -380,7 +385,7 @@ function Client({ id }: { id: string }) {
           </div>
 
           {s && s.deadlines.length > 0 && (
-            <div className="side-card">
+            <div className="card side-card">
               <h3>Dates ahead</h3>
               <ul className="dates">{s.deadlines.slice(0, 4).map((d) => (
                 <li key={d.name}><b>{day(d.date)}</b><span>{d.name}</span></li>
@@ -388,11 +393,11 @@ function Client({ id }: { id: string }) {
             </div>
           )}
 
-          <div className="side-card">
+          <div className="card side-card">
             <h3>Year-end review</h3>
             <p>Freeze a copy of everything on file for a tax year and review it in TrueForge: the agent settles the flagged evidence and you approve the payment batch and the filing.</p>
             {c.review_years.length ? c.review_years.map((y) => (
-              <button key={y.end} className="primary" disabled={!!busy} onClick={() => act("review", async () => {
+              <button key={y.end} className="btn primary" disabled={!!busy} onClick={() => act("review", async () => {
                 await clients.review(id, y.end);
                 router.push("/review");
               })}>Review {y.label} <small>({y.invoices} invoices)</small></button>
@@ -400,19 +405,16 @@ function Client({ id }: { id: string }) {
             {c.reviews.length > 0 && <small>{c.reviews.length} earlier snapshot{c.reviews.length > 1 ? "s" : ""}.</small>}
           </div>
 
-          <div className="side-card quiet">
+          <div className="card side-card">
             <p>{s ? `${s.suppliers} suppliers · ${s.invoices} invoices · ${s.documents} documents and emails on file.` : ""}</p>
-            <div className="btns">
-              <button className="secondary" disabled={!!busy} onClick={() => act("check", () => clients.check(id), () => "Checked again.")}>{busy === "check" ? "Checking…" : "Check now"}</button>
-              <button className="secondary" onClick={() => setEditing(true)}>Settings</button>
-            </div>
+
           </div>
         </aside>
       </div>
 
       {editing && (
-        <div className="viewer" role="dialog" aria-modal="true" aria-label="Settings" onClick={() => setEditing(false)}>
-          <div className="paper form-paper" onClick={(e) => e.stopPropagation()}>
+        <div className="overlay" role="dialog" aria-modal="true" aria-label="Settings" onClick={() => setEditing(false)}>
+          <div className="modal auto" style={{ width: "min(760px, 94vw)" }} onClick={(e) => e.stopPropagation()}>
             <SettingsForm s={c.settings} close={() => setEditing(false)}
               save={async (changes) => {
                 try { setC(await clients.save(id, changes)); setFlash("Settings saved. Checked again."); return null; }
