@@ -60,6 +60,7 @@ tools (`isError` returned so the subagent corrects itself).
 | Direct MCP bypass without TrueForge approval | `/mcp` requires `Authorization: Bearer $MCP_TOKEN` (`HTTP 401` without it); Docker Compose keeps harness internal-only | `test_mcp_workflow.py` |
 | Path traversal (`../`), ZIP bomb, or Tally / Webhook SSRF URL (`169.254.169.254`, metadata hosts, private/internal IPs or ports) | Strict containment inside active case folder; uploads capped at 50 MB / 200 MB / 2,000 files; `validate_tally_url()` blocks metadata/link-local/internal harness ports while permitting Tally `:9000`; `validate_webhook_url()` enforces public `https://` only and blocks private/loopback/metadata IPs | `test_redteam.py`, `test_app_api.py`, `test_hardening.py`, `test_ops_and_notifications.py` |
 | Model arithmetic errors | Models never compute rupees or dates; all calculations run in `rules.py`, cross-checked against zero-shared-code `oracle.py` (405 differential cases + 10/10 planted-bug mutation suite) | `test_oracle_agreement.py`, `test_mutation.py` |
+| Retrieval bias / missed overflow email (keywordless rejection or 30+ emails exceeding 12K pack budget) | Vendor-wide 20-day delivery-window fallback boosts keywordless near-delivery emails even without invoice IDs; unused 12K budget fills in full; deterministic Coverage Gate in `record_facts` and `verify_findings` refuses finalization until every stubbed flagged doc is read via `expand(doc_ids=[...])` | `test_coverage_and_completeness.py` |
 
 ---
 

@@ -74,14 +74,16 @@ Each entity's pack is assembled declaratively from `domain.yaml → pack`:
 | **Gaps** | Expected document types not found for this entity | Makes missing evidence explicit instead of silent |
 | **Draft facts & flags** | Output of the deterministic first pass + exact reasons this entity was flagged | Gives the subagent a verifiable starting point |
 | **Document allow-list & rules** | Complete list of `doc_id`s belonging to this entity, `FACT_SCHEMA`, and evidence rules | Prevents filename guessing and supplies subagents with self-contained rules |
-| **Receipt** | Included/excluded items with reasons, per-section char counts, truncated docs, and budget | Full transparency into exactly what the model saw |
+| **Receipt & coverage** | Included/excluded items with reasons, per-section char counts, truncated docs, budget, and any stubbed flagged docs requiring `expand()` | Full transparency into what the model saw and what must still be expanded |
 
 ### Deterministic Email Ranking
 ```text
-score = 3 × (mentions an in-period invoice or PO)
-      + 2 × (sent within 0–20 days of goods receipt)
+score = 3.0 × (mentions an in-period invoice or PO)
+      + 2.0 × (sent within 0–20 days of that invoice's goods receipt)
+      + 1.5 × (fallback: sent within 0–20 days of any delivery date, even with no invoice ID)
       + BM25(domain objection & amendment vocabulary)
 ```
+This prevents retrieval bias on subtle, keywordless rejections (e.g., *"We cannot proceed with the material supplied yesterday."* with no invoice number or keyword like `"rejected"`): proximity to any delivery date still boosts the email above routine chatter, and unused 12K budget is always filled with remaining emails instead of artificially hiding zero-score mail in stubs.
 
 ### Priority-Ordered Section Budgeting
 If an entity is unusually large (e.g., 60 invoices and a 16,000-character PO PDF), naive string truncation would
@@ -89,22 +91,23 @@ chop off bottom signatures, emails, or gaps. Instead, `harness/context/pack.py` 
 - **Master record** and **Gaps** are always preserved in full.
 - Oversized records or PDF pages use **head+tail excerpting** (65% head + 25% tail so bottom supplier signatures
   survive) with an explicit `expand(doc_id, page=N)` pointer and a `truncated_docs` entry in the receipt.
-- Unused budget automatically flows to top-ranked correspondence.
+- Unused budget automatically flows to correspondence (in ranked order, filling spare budget even for score-0 emails)
+  before overflowing to compact 1-line stubs.
 
 ---
 
-## 5. Four-Layer Grounding on `record_facts`
+## 5. Five-Layer Grounding & Evidence Completeness on `record_facts`
 
-Before any fact enters the case store, `record_facts` enforces four deterministic checks (returning `isError` on
-failure so the subagent corrects itself immediately):
-1. **Strict verbatim grounding** (`harness/verify/grounding.py`): every citation must name an existing table row or
+Evidence **accuracy** (are cited facts genuine?) and evidence **completeness** (did the subagent read every flagged document?) are enforced as two separate deterministic gates. Before any fact enters the case store, `record_facts` enforces five checks (returning `isError` on failure so the subagent corrects itself immediately):
+1. **Evidence completeness / Coverage Gate** (`harness/mcp/server.py`): tracks which flagged documents were stubbed due to the 12K pack budget (`pack_stubbed`) and which have been read via `expand(doc_id)` or batch `expand(doc_ids=[...])` (`expanded_docs`, persisted across checkpoints). If any flagged stubbed document remains unread, `record_facts` refuses (`"Rejected; coverage incomplete"`) and `verify_findings` refuses until every flagged overflow document has been expanded.
+2. **Strict verbatim grounding** (`harness/verify/grounding.py`): every citation must name an existing table row or
    a verbatim substring on the cited page (no bypasses).
-2. **Entity ownership:** cited PDFs **and** emails (`documents/` and `correspondence/`) must belong to this entity
+3. **Entity ownership:** cited PDFs **and** emails (`documents/` and `correspondence/`) must belong to this entity
    in the evidence graph.
-3. **Domain invariants** (`domains/msme_43bh/plugin.py`): buyer-sender domain verification on objections,
+4. **Domain invariants** (`domains/msme_43bh/plugin.py`): buyer-sender domain verification on objections,
    all-PO completeness, no PO recast as an amendment, no false missing-certificate when a readable Udyam PDF exists,
    and mandatory quarantine when prompt injection is detected.
-4. **Immediate verification:** runs `verify_findings`' full citation checks per entity during `record_facts` so
+5. **Immediate verification:** runs `verify_findings`' full citation checks per entity during `record_facts` so
    errors are fixed inside the subagent's own turn rather than failing later.
 
 ---

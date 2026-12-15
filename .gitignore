@@ -8,6 +8,7 @@ data/generated/
 eval/runs/
 runs/*
 !runs/release-v6.jsonl
+!runs/ladder.jsonl
 !runs/models-v6.jsonl
 !runs/rehearse-v7.jsonl
 !runs/final-v7.jsonl
