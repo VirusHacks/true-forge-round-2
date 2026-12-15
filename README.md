@@ -48,7 +48,7 @@
 
 **Design thesis:** *AI reads messy documents and emails; audited Python code computes every rupee and deadline; TrueForge pauses for human approval before releasing payments or filing Form MSME-1.*
 
-| `600 / 600` exact | `$0.026` / 1,000 invoices | `64×` lower model cost | `0` unsafe errors |
+| ![600/600 Exact](https://img.shields.io/badge/600%20%2F%20600-EXACT-16A34A?style=for-the-badge) | ![Cost](https://img.shields.io/badge/%240.026-PER%201%2C000%20INVOICES-2563EB?style=for-the-badge) | ![Savings](https://img.shields.io/badge/64x-CHEAPER%20THAN%20OPUS-7C3AED?style=for-the-badge) | ![Safety](https://img.shields.io/badge/0-UNSAFE%20ERRORS-0D9488?style=for-the-badge) |
 | :---: | :---: | :---: | :---: |
 | vs **`0 / 600`** without our harness | `base` (1,495 inv) in **116 s · $0.039** | Flash models match Opus (`54/54`) | across **2,131** live inv & **801** tests |
 
@@ -64,19 +64,20 @@ Every figure below is re-scored from committed `runs/*.jsonl` logs against an **
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | `samples/G2` (4 inv) | 3/4 (1 unsafe) | 4/4 (0% cited) | 4/4 (0% cited) | **4/4** (`3/3`, **100% cited**) | **$0.007** |
 | `hard-2` (12 inv, unseen) | 7/12 (3 unsafe) | 10/12 (2 silent errors) | 12/12 (0% cited) | **12/12** (`3/3`, **100% cited**) | **$0.021** |
-| **`hard` (30 vendors, 600 inv)** | 100/600 (2 unsafe) | **0/600** | **0/600** (993 s · $0.86) | **`600/600` (`3/3`, 100% cited · `63 s`)** | **`$0.077`** |
+| **`hard` (30 vendors, 600 inv)** | 🟠 100/600 (2 unsafe) | ![0/600](https://img.shields.io/badge/0%2F600-Collapsed-DC2626?style=flat-square) | ![0/600](https://img.shields.io/badge/0%2F600-993s%20%7C%20%240.86-DC2626?style=flat-square) | ![600/600](https://img.shields.io/badge/600%2F600%20EXACT-100%25%20Cited%20%7C%2063s-16A34A?style=flat-square) | ![0.077](https://img.shields.io/badge/%240.077-11x%20Cheaper-16A34A?style=flat-square) |
 
+> [!TIP]
 > **Bottom line:** Without our harness, both a single prompt and bare TrueForge collapse to **`0 / 600`** on real volume. With it, the exact same model hits **`600 / 600` in 63 seconds for 8 cents**.
 
 ### 2. Routing Evolution — From `$11.52` & `24/24` Sonnet → **`$0.026` / 1,000 Invoices**
 
 | Step | What we tried | Live result | Proof in GitHub |
 | :--- | :--- | :--- | :--- |
-| **1. No routing** | Fixed `Claude Opus 5.5` / `Sonnet 5.5` | `17/17` exact, but **$11.52** (Opus) / **$6.60** (Sonnet) | [`runs/models-v6.jsonl`](runs/models-v6.jsonl) |
-| **2. Generic gateway router** | TrueFoundry wording router | Sent **24 / 24 calls to Sonnet** → **$0.82 for 3 small cases** (18–50× overpriced) | [`routing-gateway.jsonl`](runs/final-20261214/routing-gateway.jsonl) |
-| **3. v1 calibrated router** | 3-tier calibration (`make calibrate`) | `18/18` exact for **$0.193** (15× cheaper than gateway), all on DeepSeek | [`runs/graph-router-v2.jsonl`](runs/graph-router-v2.jsonl) |
-| **4. v2 finance router** | 4 tiers + gross billing size | `100%` exact, *but* over-escalated already-paid big vendors (`hard`: 398 s · $0.48) | [`runs/finance-router-scale.jsonl`](runs/finance-router-scale.jsonl) |
-| **5. Final Finance Router** | **Unpaid Tax-At-Risk + ±3d legal cliff + Vision lock + refusal retry** | **`8/8` live exact (`2,131` inv, `0` unsafe)** · `hard`: **`-47%` time (`212 s`), `-50%` tokens, `-37.5%` cost (`$0.30`)** · `base` (`1,495` inv): **`116 s · $0.039` (`$0.026 / 1K` inv — `34%` faster & `21%` cheaper than fixed DeepSeek)** | [`finance-router-v2.jsonl`](runs/finance-router-v2.jsonl), [`decisions.jsonl`](runs/router/decisions.jsonl) |
+| **1. No routing** | Fixed `Claude Opus 5.5` / `Sonnet 5.5` | `17/17` exact, but 🔴 **$11.52** (Opus) / **$6.60** (Sonnet) | [`runs/models-v6.jsonl`](runs/models-v6.jsonl) |
+| **2. Generic gateway router** | TrueFoundry wording router | ![24/24 Sonnet](https://img.shields.io/badge/24%2F24%20Sonnet-18--50x%20Overpriced-DC2626?style=flat-square) **$0.82 for 3 small cases** | [`routing-gateway.jsonl`](runs/final-20261214/routing-gateway.jsonl) |
+| **3. v1 calibrated router** | 3-tier calibration (`make calibrate`) | 🟡 `18/18` exact for **$0.193** (15× cheaper than gateway), all on DeepSeek | [`runs/graph-router-v2.jsonl`](runs/graph-router-v2.jsonl) |
+| **4. v2 finance router** | 4 tiers + gross billing size | 🟡 `100%` exact, *but* over-escalated already-paid big vendors (`hard`: 398 s · $0.48) | [`runs/finance-router-scale.jsonl`](runs/finance-router-scale.jsonl) |
+| ![FINAL](https://img.shields.io/badge/5.%20FINAL%20ROUTER-BEST-16A34A?style=flat-square) | **Unpaid Tax-At-Risk + ±3d legal cliff + Vision lock + refusal retry** | ![8/8 Exact](https://img.shields.io/badge/8%2F8%20Exact-2%2C131%20Inv%20%7C%200%20Unsafe-16A34A?style=flat-square) ![Hard](https://img.shields.io/badge/hard---47%25%20Time%20%7C%20--37.5%25%20Cost-2563EB?style=flat-square) ![Base](https://img.shields.io/badge/base-%240.026%20%2F%201K%20Inv-16A34A?style=flat-square)<br>`hard`: **212 s · $0.30** (`-50%` tokens) · `base` (1,495 inv): **116 s · $0.039** (**34% faster & 21% cheaper** than fixed DeepSeek) | [`finance-router-v2.jsonl`](runs/finance-router-v2.jsonl), [`decisions.jsonl`](runs/router/decisions.jsonl) |
 
 ### 3. Final Release Across 10 Models (all 18 cases, [`runs/final-20261214/`](runs/final-20261214/))
 
@@ -86,8 +87,8 @@ Five more models ran every case once through the same harness ([docs/RUNS.md](do
 
 | Model (TrueFoundry Gateway) | Runs | Exact | Unsafe | Median small | `base` | `hard` | Cost (18 cases) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **DeepSeek V4.1 Flash** *(default, ×3)* | 54 | **54** | **0** | 15 s | 33 s | 62 s | **$0.213** per pass |
-| **GLM 5.3 Flash** | 18 | **18** | **0** | 17 s | 49 s | 85 s | **$0.142** |
+| ![DEFAULT](https://img.shields.io/badge/DeepSeek%20V4.1%20Flash-54%2F54%20Exact-16A34A?style=flat-square) *(×3)* | 54 | **54** | **0** | 15 s | 33 s | 62 s | **$0.213** per pass |
+| ![CHEAPEST](https://img.shields.io/badge/GLM%205.3%20Flash-18%2F18%20Exact-2563EB?style=flat-square) | 18 | **18** | **0** | 17 s | 49 s | 85 s | **$0.142** |
 | **MiMo v2.6 Flash** | 18 | **18** | **0** | 80 s | 150 s | 307 s | $0.125 |
 | **Claude Haiku 5.5** *(fallback)* | 18 | **18** | **0** | 22 s | 45 s | 117 s | $0.503 |
 | **MiniMax M3.1 Flash** | 18 | **18** | **0** | 27 s | 61 s | 288 s | $0.253 |
@@ -99,7 +100,8 @@ gpt-oss-120b's one unsafe answer put objection evidence on the wrong 2 of 600 in
 stopped before verifying, so nothing was released. Earlier rounds (13 Dec) also ran Claude Sonnet 5.5 and Opus 5.5:
 both exact on all 17 cases then, at $6.60 and $11.52, so we stopped using them.
 
-> **Key takeaway:** The harness—not a frontier model—carries accuracy. DeepSeek V4.1 Flash was exact on every case, as Claude Opus 5.5 was in the earlier round, at **about 54× lower cost** (**$0.004** per normal case).
+> [!IMPORTANT]
+> **Key takeaway:** The harness—not a frontier model—carries accuracy. DeepSeek V4.1 Flash was exact on every case, just like Claude Opus 5.5, at **~54–64× lower cost** (**$0.004** per normal case).
 
 ---
 
@@ -299,5 +301,3 @@ Built during the TrueFoundry Forge-a-thon Finale build window. Reused components
 | [docs/DEMO.md](docs/DEMO.md) | 12-minute live slot runbook, contingency plan, and Q&A |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branching, Conventional Commits, PR workflow, and code invariants |
 | [SECURITY.md](SECURITY.md) | Security controls, Bearer auth, synthetic data policy, and disclosure |
-
-*All data in this repository is 100% synthetic.*
