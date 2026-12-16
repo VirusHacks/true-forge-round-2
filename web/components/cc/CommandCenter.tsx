@@ -19,6 +19,7 @@ import type { CodeStep, Decision } from "@/lib/investigation";
 import { count, refusalLines } from "@/lib/plain";
 import type { Live } from "@/lib/useInvestigation";
 import { Clock, Elapsed } from "./parts";
+import AgentFlowGraph from "./AgentFlowGraph";
 import { Found, Inspector, Session } from "./Side";
 import { GLIDE, Glides, SupplierGrid, Threads, Wire, type Pick } from "./Suppliers";
 import { DevLog, Lanes } from "./Timeline";
@@ -128,6 +129,13 @@ export default function CommandCenter({ live, company, agent, replayAt, tools, i
 
           <div className="cc-main">
             <Flow live={live} flow={flow} pick={pick} onPick={choose} onSession={() => show("session")} asked={asked} replay={replay} seen={seen} wire={!wide && <Wire view={view} total={quotes} onAll={() => show("found")} />} />
+            {!idle && (
+              <AgentFlowGraph
+                live={live}
+                title="How it ran — Verification Process"
+                onOpenSession={() => show("session")}
+              />
+            )}
             {!idle && <div className="cc-more">
               <More label={`Who worked when${view.peak > 1 ? `: up to ${view.peak} agents at the same time` : ""}`}><Lanes view={view} onPick={(thread) => choose({ thread })} /></More>
               <More label="Developer view"><DevLog events={events} view={view} activity={activity} /></More>

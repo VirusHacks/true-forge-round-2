@@ -1,7 +1,7 @@
 "use client";
 
 // One client's file, kept all year: where it stands, what to do next, how papers arrive, what to file, and its settings.
-import { RefreshCw, ScanLine } from "lucide-react";
+import { Database, RefreshCw, ScanLine } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,6 +18,7 @@ import Books from "./Books";
 import Filing from "./Filing";
 import { got, stamp, type Got } from "./parts";
 import Settings from "./Settings";
+import TallyExtract from "./TallyExtract";
 
 type Tab = "attention" | "books" | "filing" | "settings";
 const TABS: Tab[] = ["attention", "books", "filing", "settings"];
@@ -41,6 +42,7 @@ function Workspace({ id }: { id: string }) {
   const [mo, setMo] = useState<Got<MonthlySummary> | null>(null);
   const [checking, setChecking] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [extractingTally, setExtractingTally] = useState(false);
   const [leave, setLeave] = useState<(() => void) | null>(null);
   const dirty = useRef(false);
   const onDirty = useCallback((d: boolean) => { dirty.current = d; }, []);
@@ -113,6 +115,7 @@ function Workspace({ id }: { id: string }) {
             <span className="cl-acts" data-tour="client-quick-actions">
               <GuideButton tour="client" label="Show me around" />
               <button type="button" className="btn" disabled={checking} onClick={check}>{checking ? <><span className="spin" aria-hidden="true" />Checking</> : <><RefreshCw size={15} aria-hidden="true" />Check now</>}</button>
+              <button type="button" className="btn" onClick={() => setExtractingTally(true)}><Database size={15} aria-hidden="true" />Extract from Tally</button>
               <button type="button" className="btn primary" onClick={() => setAdding(true)}><ScanLine size={16} aria-hidden="true" />Add a bill</button>
             </span>
           }>
@@ -149,12 +152,13 @@ function Workspace({ id }: { id: string }) {
 
         <div id="cl-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="cl-panel" key={tab}>
           {tab === "attention" && <Attention c={cl} mo={mo} month={month} setMonth={setMonth} retryMonthly={loadMonthly} refresh={refresh} />}
-          {tab === "books" && <Books c={cl} refresh={refresh} />}
+          {tab === "books" && <Books c={cl} refresh={refresh} onExtractTally={() => setExtractingTally(true)} />}
           {tab === "filing" && <Filing c={cl} mo={mo} retryMonthly={loadMonthly} />}
           {tab === "settings" && <Settings c={cl} onDirty={onDirty} onSaved={async (next) => { setC({ data: next }); await refresh(); }} />}
         </div>
 
         <AddBill open={adding} onClose={() => setAdding(false)} id={id} today={cl.today} vendors={mo?.data?.vendors ?? null} onSaved={refresh} />
+        <TallyExtract open={extractingTally} onClose={() => setExtractingTally(false)} c={cl} onExtracted={refresh} />
         <Confirm open={!!leave} onClose={() => setLeave(null)} title="Leave without saving?" action="Leave without saving" danger
           onConfirm={() => { const go = leave; dirty.current = false; setLeave(null); go?.(); }}>
           The changes to this client&apos;s settings have not been saved. Leaving now throws them away.

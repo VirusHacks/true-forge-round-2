@@ -1,7 +1,7 @@
 "use client";
 
 // Everything that can be set for one client, in plain groups, and the alerts it sends.
-import { CircleCheck, CircleDashed, Mail, Send } from "lucide-react";
+import { CircleCheck, CircleDashed, Mail, PlugZap, Send } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/Dialog";
@@ -36,7 +36,7 @@ function check(f: F) {
     webhook_url: f.webhook_url.trim() && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(f.webhook_url.trim()) ? "Paste the full https address the chat app gave you." : "",
     lead_days: whole(f.lead_days, 1, 45) ? "" : "A whole number of days from 1 to 45.",
     send_hour: whole(f.send_hour, 0, 23) ? "" : "An hour from 0 to 23.",
-    url: f.tally && !/^https?:\/\/[^\s/]+(:\d+)?\/?$/.test(f.url.trim()) ? "The Tally address looks like http://192.168.1.20:9000." : "",
+    url: f.tally && !/^https?:\/\/[^\s/?#]+(:\d+)?(\/[^\s?#]*)?$/.test(f.url.trim()) ? "The Tally address looks like http://192.168.1.20:9000 or https://xxxx.ngrok-free.app." : "",
     every: !f.tally || whole(f.every, 1, 168) ? "" : "A whole number of hours from 1 to 168.",
   };
 }
@@ -46,6 +46,8 @@ export default function Settings({ c, onSaved, onDirty }: { c: Client; onSaved: 
   const [f, setF] = useState<F>(base);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [testingTally, setTestingTally] = useState(false);
+  const [tallyNote, setTallyNote] = useState<{ tone: "ok" | "bad"; title: string; text: string } | null>(null);
   const [fail, setFail] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const dirty = JSON.stringify(f) !== JSON.stringify(base);
@@ -61,6 +63,25 @@ export default function Settings({ c, onSaved, onDirty }: { c: Client; onSaved: 
     window.addEventListener("beforeunload", stay);
     return () => window.removeEventListener("beforeunload", stay);
   }, [dirty]);
+
+  async function testTally() {
+    if (errors.url) { setTried(true); document.getElementById("st-url")?.focus(); return; }
+    setTestingTally(true);
+    setTallyNote(null);
+    try {
+      const res = await clients.tallyProbe(c.id, { url: f.url.trim(), company: f.company.trim() || undefined });
+      if (!f.company.trim() && res.company) setF((prev) => ({ ...prev, company: res.company }));
+      setTallyNote({
+        tone: "ok",
+        title: `Connected in ${res.latency_ms} ms (read-only)`,
+        text: `${res.company ? `${res.company}: ` : ""}${plural(res.counts.suppliers, "supplier")}, ${plural(res.counts.purchases, "purchase")}, ${plural(res.counts.payments, "payment")} (${res.window.start} to ${res.window.end}).`,
+      });
+    } catch (e) {
+      setTallyNote({ tone: "bad", title: "Could not reach Tally", text: (e as Error).message });
+    } finally {
+      setTestingTally(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -147,6 +168,12 @@ export default function Settings({ c, onSaved, onDirty }: { c: Client; onSaved: 
                 </Field>
               </div>
               <small className="dim">{f.receipt === "none" ? "Bills wait until a goods-receipt file says when the goods arrived." : "Use this when bills are booked in Tally on the day the goods arrive."} {f.unmarked === "unknown" ? "Their bills wait until the certificate arrives." : "Their bills fall outside the rule."}</small>
+              <div className="row">
+                <button type="button" className="btn sm" disabled={testingTally || busy} onClick={testTally}>
+                  {testingTally ? <><span className="spin" aria-hidden="true" />Testing</> : <><PlugZap size={14} aria-hidden="true" />Test connection (read-only)</>}
+                </button>
+              </div>
+              {tallyNote && <Note tone={tallyNote.tone} live title={tallyNote.title}>{tallyNote.text}</Note>}
             </>}
           </div>
         </Section>

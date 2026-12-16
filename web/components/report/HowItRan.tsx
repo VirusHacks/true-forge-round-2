@@ -5,6 +5,7 @@
 import { ExternalLink, Pause, Play, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CommandCenter from "@/components/cc/CommandCenter";
+import AgentFlowGraph from "@/components/cc/AgentFlowGraph";
 import { Clock } from "@/components/cc/parts";
 import { Inspector } from "@/components/cc/Side";
 import { DevLog, Lanes } from "@/components/cc/Timeline";
@@ -49,6 +50,10 @@ export default function HowItRan({ r }: { r: Report }) {
           <li><h3><ActorIcon actor="person" size={18} />A person approved</h3><p className="big">{r.ledger.length}<span style={{ fontSize: "var(--t-m)", color: "var(--ink-3)" }}> of 2</span></p>
             <p>{[view.pay, view.file].some((d) => d.state === "asked") ? "An approval is still waiting in TrueForge." : r.ledger.length ? `In TrueForge${waited ? `, after ${seconds(waited)} of waiting for an answer` : ""}.` : "Nothing was approved in this review."}</p></li>
         </ol>
+      </Section>
+
+      <Section title="Verification & agent flow" note="Every stage, spawned supplier reader, deterministic check and approval. Click any node to open its details.">
+        <AgentFlowGraph live={live} report={r} title="Verification Process — How it ran" />
       </Section>
 
       <Section title="Who worked when" note={view.agents.length ? "From TrueForge’s own event log. Choose an agent to see its task, its files and every step." : undefined}

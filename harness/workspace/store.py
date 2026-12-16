@@ -141,8 +141,8 @@ def check_settings(s: dict) -> list[str]:
             errors.append(str(e))
     t = s["tally"]
     if t.get("enabled"):
-        if not re.match(r"^https?://[^\s/]+(:\d+)?/?$", str(t.get("url", ""))):
-            errors.append("the Tally address must look like http://host:9000")
+        if not re.match(r"^https?://[^\s/?#]+(:\d+)?(/[^\s?#]*)?$", str(t.get("url", ""))):
+            errors.append("the Tally address must look like http://host:9000 or https://tunnel-host")
         else:
             from harness.workspace.tally import TallyError, validate_tally_url
             try:
