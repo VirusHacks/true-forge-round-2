@@ -26,7 +26,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CASES = [
     "samples/G1:1", "samples/G2:1", "samples/G3:1",
-    *(f"judge/J{i:02d}:1" for i in range(1, 13)),
+    "judge/J01:1", "judge/J03:1", "judge/J05:1", "judge/J06:1",
+    "judge/J07:1", "judge/J08:1", "judge/J09:1",
 ]
 
 

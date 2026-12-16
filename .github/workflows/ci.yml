@@ -41,7 +41,7 @@ jobs:
           echo "No sensitive files tracked."
 
   test:
-    name: Python Test Suite (803 tests)
+    name: Python Test Suite (822 tests)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

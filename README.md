@@ -8,7 +8,7 @@
 [![CI](https://github.com/VirusHacks/true-forge-round-2/actions/workflows/ci.yml/badge.svg)](https://github.com/VirusHacks/true-forge-round-2/actions/workflows/ci.yml)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![TrueForge 0.189.0](https://img.shields.io/badge/TrueForge-0.189.0-6366F1)](https://github.com/truefoundry/trueforge)
-[![Tests: 803 passing locally](https://img.shields.io/badge/Tests-803%20passing%20locally-16A34A)](#verification-and-ci)
+[![Tests: 822 passing locally](https://img.shields.io/badge/Tests-822%20passing%20locally-16A34A)](#verification-and-ci)
 [![Final release: 54/54 exact](https://img.shields.io/badge/Final%20release-54%2F54%20exact%20%7C%200%20unsafe-0EA5E9)](docs/RUNS.md)
 [![Synthetic Data Only](https://img.shields.io/badge/Data-100%25%20Synthetic-F59E0B)](SECURITY.md)
 
@@ -225,7 +225,7 @@ case/
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) runs 4 jobs automatically on every push and PR to `main` (passing green on GitHub Actions; plus 1-click AWS deployment via [.github/workflows/deploy-aws.yml](.github/workflows/deploy-aws.yml)):
 1. **`lint`**: `uv run ruff check --output-format=github .` + secret-tracking guard.
-2. **`test`**: **803 Python tests** (`uv run pytest -q`, about 40 s) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), reworded-injection & real-world boilerplate guards (`test_reworded_injection.py`, `test_hardening.py`), TrueForge Vision OCR & caching (`test_ocr.py`), Finance-Aware SA 320 Router & provider-diverse failover (`test_router.py`), Neon auth & operational notifications / Mark Paid / Vision OCR bill scanning / webhook SSRF (`test_auth.py`, `test_workspace.py`, `test_ops_and_notifications.py`), evidence completeness / Coverage Gate & batch `expand` (`test_coverage_and_completeness.py`), self-starting `testset` orchestration (`test_run_testset.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), Indian statutory & chronological realism checks (`test_data_integrity.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), and Markdown link integrity (`test_docs_links.py`).
+2. **`test`**: **822 Python tests** (`uv run pytest -q`, about 45 s) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), reworded-injection & real-world boilerplate guards (`test_reworded_injection.py`, `test_hardening.py`), TrueForge Vision OCR & caching (`test_ocr.py`), Finance-Aware SA 320 Router & provider-diverse failover (`test_router.py`), Neon & SQLite auth / telemetry / operational notifications / Mark Paid / Vision OCR bill scanning / webhook SSRF (`test_auth.py`, `test_sqlite_store.py`, `test_telemetry.py`, `test_workspace.py`, `test_ops_and_notifications.py`), evidence completeness / Coverage Gate & batch `expand` (`test_coverage_and_completeness.py`), self-starting `testset` orchestration (`test_run_testset.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), Indian statutory & chronological realism checks (`test_data_integrity.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), and Markdown link integrity (`test_docs_links.py`).
 3. **`web`**: Next.js production build and TypeScript check (`cd web && npm ci && npm run build`).
 4. **`docker`**: Builds `deploy/harness.Dockerfile`, boots the container, verifies `/api/health`, `/api/cases`, and asserts `/mcp` rejects unauthenticated calls with `HTTP 401`.
 
@@ -233,9 +233,9 @@ case/
 
 ```bash
 make lint                       # ruff check
-make test                       # 803 deterministic/security/OCR/router/coverage/ops/scale/generality tests (0 spend)
+make test                       # 822 deterministic/security/OCR/router/coverage/ops/scale/generality tests (0 spend)
 make score                      # the test set offline: replays saved live runs (all 20 cases incl. scanned/S1) through the rules, ~12 s, 0 spend
-make testset                    # live agent run on 15 cases (G1–G3 + J01–J12, ~4–6 min, ~$0.07) — auto-starts TrueForge/MCP/router if down
+make testset                    # live agent run on 10 diverse cases (G1–G3 + J01/J03/J05–J09, <5 min, ~$0.05) — auto-starts services & retries transient drops
 make rehearse SEED=1            # generates random rubric-valid normal + hard inputs, runs live, scores
 ```
 

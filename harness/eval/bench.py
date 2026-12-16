@@ -7,6 +7,7 @@ import argparse
 import importlib
 import json
 import os
+import time
 from pathlib import Path
 
 import yaml
@@ -34,6 +35,12 @@ def main() -> None:
         for _ in range(int(n or 1)):
             rec = run_once(client, args.agent, args.mcp, f"{name}/case", True, INSTRUCTION)
             result = Path(rec["run_dir"] or "") / "result.json"
+            # Retry once on transient upstream socket/timeout error when no result was produced yet.
+            if rec.get("status") == "error" and not result.exists():
+                print(f"[bench] transient error on {name} (stage={rec.get('stage')}); retrying once...", flush=True)
+                time.sleep(2)
+                rec = run_once(client, args.agent, args.mcp, f"{name}/case", True, INSTRUCTION)
+                result = Path(rec["run_dir"] or "") / "result.json"
             if rec["run_dir"] and result.exists():
                 s = scorer.score_result(json.loads(result.read_text()), ROOT / "cases" / name / "card.yaml",
                                         ROOT / "cases" / name / "case")

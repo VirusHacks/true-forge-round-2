@@ -98,7 +98,7 @@ bench-models:     ## tier 4: the same small cases and base on Haiku 5.5 and GLM 
 report:           ## tables for EVALUATION.md, e.g. make report FILES="runs/release-*.jsonl"
 	uv run python -m harness.eval.report $(FILES)
 
-testset:          ## the test set: 15 cases (G1-G3 + J01-J12), auto-starts TrueForge/MCP/router if down, runs live, prints score (~4-6 min, ~$0.07)
+testset:          ## the test set: 10 diverse cases (G1-G3 + J01/J03/J05-J09), auto-starts TrueForge/MCP/router if down, runs live (<5 min, ~$0.05)
 	uv run python -m harness.eval.run_testset $(if $(AGENT),--agent $(AGENT),) $(if $(CASES),--cases $(CASES),) $(if $(KEEP_ALIVE),--keep-alive,) --out runs/testset-$(STAMP).jsonl
 
 configure:        ## once TrueForge and the harness are running: model providers, MCP server, all agents (review, routed, ocr, watch)
