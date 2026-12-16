@@ -8,6 +8,7 @@
 import argparse
 import json
 import os
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -153,8 +154,15 @@ def main() -> None:
         skills_manifest = spec(args.model, effective_skill_url, deferred=args.deferred,
                                instructions=args.instructions,
                                preload_tools=APPROVAL_PRELOAD_TOOLS if args.deferred else None)
-        _upsert_agent(SKILLS_AGENT, SKILLS_DESCRIPTION, skills_manifest, existing,
-                      f"{args.model}, skill + sandbox" + (", deferred" if args.deferred else ""))
+        try:
+            _upsert_agent(SKILLS_AGENT, SKILLS_DESCRIPTION, skills_manifest, existing,
+                          f"{args.model}, skill + sandbox" + (", deferred" if args.deferred else ""))
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", errors="replace") if e.fp else ""
+            if e.code == 422 and "sandbox provider" in body.lower():
+                print(f"skipped agent {SKILLS_AGENT} (no sandbox provider configured; set DAYTONA_API_KEY to enable)")
+            else:
+                raise
     if args.with_ocr:
         _upsert_agent(OCR_AGENT, OCR_DESCRIPTION, ocr_spec(args.ocr_model), existing, f"{args.ocr_model}, vision OCR")
     if args.with_watch:

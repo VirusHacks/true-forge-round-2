@@ -67,8 +67,10 @@ def main() -> None:
     check(model != "?", f"model: {model}", "make register MODEL=truefoundry/deepseek-v4-1-flash")
     check("msme-ocr" in agents, "TrueForge Vision OCR agent (msme-ocr) is registered", "make configure")
     check("msme-review-routed" in agents, "Finance-routed agent (msme-review-routed) is registered", "make configure")
-    check("msme-review-skills" in agents, "Git-backed rulebook skill agent (msme-review-skills) is registered",
-          "make configure")
+    sb_code, _ = get(f"{TRUEFORGE}/api/v1/settings/sandbox-providers")
+    if sb_code == 200 or "msme-review-skills" in agents:
+        check("msme-review-skills" in agents, "Git-backed rulebook skill agent (msme-review-skills) is registered",
+              "make configure")
     check("msme-due-watch" in agents, "Read-only scheduled watcher (msme-due-watch) is registered", "make configure")
 
     code, mcps = get(f"{TRUEFORGE}/api/v1/settings/mcp-servers")

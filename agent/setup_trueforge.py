@@ -94,6 +94,22 @@ def main() -> None:
                     "properties": {"context_length": 200000, "max_output_tokens": 16384}}]}})
     print("model provider harness: harness-router (start it with make router)")
 
+    # 3.5 Optional Daytona sandbox provider (enables Git-backed msme-rulebook skill & msme-review-skills).
+    daytona_key = os.environ.get("DAYTONA_API_KEY", "").strip()
+    if daytona_key:
+        try:
+            api("PUT", "/api/v1/settings/sandbox-providers", {"manifest": {
+                "type": "daytona",
+                "auth": {"api_key": daytona_key},
+                "exec_timeout_ms": 120000,
+                "auto_stop_interval_in_minutes": 15,
+                "auto_archive_interval_in_minutes": 60,
+                "auto_delete_interval_in_minutes": 1440,
+            }})
+            print("sandbox provider daytona: configured (msme-review-skills enabled)")
+        except Exception as e:  # noqa: BLE001 - optional sandbox provider
+            print(f"sandbox provider daytona skipped ({e})")
+
     # 4. Register MCP connector, Git-backed rulebook skill, and all 5 agents.
     extra = list(rest)
     if "--ocr-model" not in extra:
