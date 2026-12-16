@@ -5,6 +5,7 @@
 > **An evidence-grounded MSME supplier-liability investigator built on [TrueForge](https://github.com/truefoundry/trueforge) (`v0.189.0`) and a domain-agnostic financial harness.**
 > Rebuilds every statutory due date from source PDFs and emails, computes exact year-end disallowance under **Income-tax Act 2025 s.37(2)(g)** (formerly **s.43B(h)**) and **MSMED Act s.15/16**, traces every rupee to its source, and gates both the **Clause 22 / payment batch** and **Form MSME-1** behind human approval in TrueForge.
 
+[![CI](https://github.com/VirusHacks/true-forge-round-2/actions/workflows/ci.yml/badge.svg)](https://github.com/VirusHacks/true-forge-round-2/actions/workflows/ci.yml)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![TrueForge 0.189.0](https://img.shields.io/badge/TrueForge-0.189.0-6366F1)](https://github.com/truefoundry/trueforge)
 [![Tests: 803 passing locally](https://img.shields.io/badge/Tests-803%20passing%20locally-16A34A)](#verification-and-ci)
@@ -222,7 +223,7 @@ case/
 
 ### Verification and CI
 
-[.github/workflows/ci.yml](.github/workflows/ci.yml) defines 4 jobs. **GitHub Actions has not run them on this repository:** the account's Actions billing blocks every job before it starts. So each check below is run locally before every merge (`make lint && make test`), and `python -m agent.demo_check` is the go / no-go before a demo:
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs 4 jobs automatically on every push and PR to `main` (passing green on GitHub Actions; plus 1-click AWS deployment via [.github/workflows/deploy-aws.yml](.github/workflows/deploy-aws.yml)):
 1. **`lint`**: `uv run ruff check --output-format=github .` + secret-tracking guard.
 2. **`test`**: **803 Python tests** (`uv run pytest -q`, about 40 s) covering 405 oracle differential tests, 10/10 planted-bug mutation tests (`test_mutation.py`), 17 adversarial red-team probes (`test_redteam.py`), reworded-injection & real-world boilerplate guards (`test_reworded_injection.py`, `test_hardening.py`), TrueForge Vision OCR & caching (`test_ocr.py`), Finance-Aware SA 320 Router & provider-diverse failover (`test_router.py`), Neon auth & operational notifications / Mark Paid / Vision OCR bill scanning / webhook SSRF (`test_auth.py`, `test_workspace.py`, `test_ops_and_notifications.py`), evidence completeness / Coverage Gate & batch `expand` (`test_coverage_and_completeness.py`), self-starting `testset` orchestration (`test_run_testset.py`), 40+ break-it spreadsheet/judge probes (`test_breakit.py`), Indian statutory & chronological realism checks (`test_data_integrity.py`), 2nd-domain Trade Finance LC generality (`test_domain_generality.py`), ceiling scale & crash recovery (`test_scale_and_recovery.py`), and Markdown link integrity (`test_docs_links.py`).
 3. **`web`**: Next.js production build and TypeScript check (`cd web && npm ci && npm run build`).

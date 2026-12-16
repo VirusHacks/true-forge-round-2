@@ -14,12 +14,14 @@ TMPDIR_B=$(mktemp -d)
 trap 'rm -rf "$TMPDIR_B"' EXIT
 TAR="$TMPDIR_B/closedesk.tar"
 # Exclude heavy local runs/ while keeping runs/ocr_cache (required by deploy/harness.Dockerfile).
-COPYFILE_DISABLE=1 tar cf "$TAR" --no-mac-metadata --exclude=./.venv --exclude=./.git --exclude=./web \
+TAR_FLAGS=()
+[ "$(uname)" = "Darwin" ] && TAR_FLAGS+=(--no-mac-metadata)
+COPYFILE_DISABLE=1 tar cf "$TAR" "${TAR_FLAGS[@]}" --exclude=./.venv --exclude=./.git --exclude=./web \
   --exclude=./scripts/demo/node_modules --exclude=./runs --exclude=./cases/uploads --exclude=./.env --exclude='*/__pycache__' --exclude=./.pytest_cache \
   --exclude=./.ruff_cache --exclude=./docs --exclude=./pitch.txt --exclude='./deploy/aws/*.local*' \
   --exclude=./web/tsconfig.tsbuildinfo .
 if [ -d ./runs/ocr_cache ]; then
-  COPYFILE_DISABLE=1 tar rf "$TAR" --no-mac-metadata ./runs/ocr_cache
+  COPYFILE_DISABLE=1 tar rf "$TAR" "${TAR_FLAGS[@]}" ./runs/ocr_cache
 fi
 gzip -f "$TAR"
 B="${TAR}.gz"
