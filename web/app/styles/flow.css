@@ -1,0 +1,431 @@
+/* React Flow interactive agent execution graph: clean nodes, unmistakable directional arrows, step ordering. */
+@import "@xyflow/react/dist/style.css";
+
+.rf-shell {
+  background: #0b0d12;
+  border: 1px solid #1f2430;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px -14px rgb(10 14 24 / 0.45);
+  color: #e6ebf5;
+  margin-top: 18px;
+}
+
+/* Override base.css `svg { max-width: 100% }` so React Flow edge & marker SVGs are never clipped */
+.rf-shell svg {
+  max-width: none;
+}
+
+.rf-shell .react-flow__edges {
+  z-index: 5 !important;
+  overflow: visible;
+}
+
+.rf-shell .react-flow__edges svg {
+  overflow: visible;
+}
+
+.rf-shell .react-flow__edgelabel-renderer {
+  z-index: 6 !important;
+}
+
+.rf-shell .react-flow__nodes {
+  z-index: 4 !important;
+}
+
+.rf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #1b202b;
+  background: #0e1117;
+}
+
+.rf-head-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.rf-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 620;
+  color: #f4f7fc;
+  letter-spacing: -0.01em;
+}
+
+.rf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 560;
+  background: #171c26;
+  color: #b4c0d4;
+  border: 1px solid #262e3d;
+}
+
+.rf-pill.ok { color: #6ee7b7; border-color: #164e3a; background: #0c261d; }
+.rf-pill.warn { color: #fcd34d; border-color: #5c4010; background: #261b08; }
+.rf-pill.bad { color: #fca5a5; border-color: #631b1b; background: #2a0f12; }
+.rf-pill.person { color: #d8b4fe; border-color: #4c2d7a; background: #1e1333; }
+
+.rf-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid #2b3242;
+  background: #171b24;
+  color: #dce3f0;
+  font-size: 0.8rem;
+  font-weight: 560;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.rf-btn:hover {
+  background: #222836;
+  border-color: #3d475e;
+}
+
+.rf-btn:focus-visible {
+  outline: 2px solid #f2a51e;
+  outline-offset: 2px;
+}
+
+.rf-canvas {
+  width: 100%;
+  height: 600px;
+  position: relative;
+  background: #080a0e;
+}
+
+.rf-canvas.tall {
+  height: 700px;
+}
+
+/* Clean, scannable node cards */
+.rf-node {
+  width: 244px;
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: #0d1016;
+  border: 1.5px solid #2a3242;
+  color: #e6ebf5;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+  box-shadow: 0 4px 16px -6px rgb(0 0 0 / 0.65);
+  text-align: left;
+}
+
+.rf-node:hover {
+  transform: translateY(-1px);
+  background: #131824;
+}
+
+.rf-node.selected {
+  box-shadow: 0 0 0 2px #f2a51e, 0 8px 24px -6px rgb(0 0 0 / 0.75);
+}
+
+.rf-node.st-ok {
+  border-color: #20794d;
+  background: linear-gradient(180deg, #0d1813 0%, #0b100e 100%);
+}
+.rf-node.st-ok:hover { border-color: #34d399; }
+
+.rf-node.st-warn {
+  border-color: #8f661a;
+  background: linear-gradient(180deg, #19140b 0%, #100e09 100%);
+}
+.rf-node.st-warn:hover { border-color: #fbbf24; }
+
+.rf-node.st-bad {
+  border-color: #932929;
+  background: linear-gradient(180deg, #1c0d0e 0%, #12090a 100%);
+}
+.rf-node.st-bad:hover { border-color: #f87171; }
+
+.rf-node.st-person {
+  border-color: #6b45b0;
+  background: linear-gradient(180deg, #161024 0%, #0e0b16 100%);
+}
+.rf-node.st-person:hover { border-color: #c084fc; }
+
+.rf-node.st-idle {
+  border-color: #2b3344;
+  background: #0c0e13;
+  opacity: 0.86;
+}
+
+.rf-node-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.rf-node-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.rf-step {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: #1a2130;
+  color: #cbd5e1;
+  border: 1px solid #2e384d;
+}
+
+.rf-step.st-ok { background: #103322; color: #6ee7b7; border-color: #1f6f47; }
+.rf-step.st-warn { background: #36260a; color: #fcd34d; border-color: #855f18; }
+.rf-step.st-bad { background: #3b1214; color: #fca5a5; border-color: #8a2626; }
+.rf-step.st-person { background: #261942; color: #d8b4fe; border-color: #6340a3; }
+
+.rf-node-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 630;
+  color: #f4f7fc;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rf-node-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.rf-node-badge.st-ok { background: #123c27; color: #34d399; }
+.rf-node-badge.st-warn { background: #3b2a0b; color: #fbbf24; }
+.rf-node-badge.st-bad { background: #441316; color: #f87171; }
+.rf-node-badge.st-person { background: #2c1d4b; color: #c084fc; }
+.rf-node-badge.st-idle { background: #1a1f2b; color: #8c98ad; }
+
+.rf-node-sub {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.38;
+  color: #a7b4c8;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Edge order label pills */
+.rf-edge-lbl {
+  position: absolute;
+  pointer-events: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 620;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  background: #0d1118;
+  border: 1px solid #334155;
+  color: #cbd5e1;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.65);
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-edge-lbl.st-ok { color: #6ee7b7; border-color: #1f6f47; background: #0a1f16; }
+.rf-edge-lbl.st-warn { color: #fcd34d; border-color: #8f661a; background: #211708; }
+.rf-edge-lbl.st-bad { color: #fca5a5; border-color: #932929; background: #260d0f; }
+.rf-edge-lbl.st-person { color: #d8b4fe; border-color: #6b45b0; background: #1a122e; }
+
+/* Handles — crisp ports */
+.rf-shell .react-flow__handle {
+  width: 8px;
+  height: 8px;
+  background: #0b0d12;
+  border: 1.5px solid #94a3b8;
+}
+
+.rf-shell .react-flow__handle.rf-h-off {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rf-shell .react-flow__edge-path {
+  stroke-linecap: round;
+}
+
+.rf-shell .react-flow__controls {
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.5);
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #262e3e;
+}
+
+.rf-shell .react-flow__controls-button {
+  background: #151923;
+  color: #dbe3f0;
+  border-bottom: 1px solid #262e3e;
+  fill: currentColor;
+}
+
+.rf-shell .react-flow__controls-button:hover {
+  background: #212736;
+}
+
+.rf-shell .react-flow__minimap {
+  background: #f4f7fa;
+  border-radius: 6px;
+  border: 1px solid #2a3242;
+  overflow: hidden;
+}
+
+.rf-shell .react-flow__attribution {
+  background: rgb(15 19 28 / 0.82);
+  color: #8b98aa;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px 0 0 0;
+}
+
+/* Popup modal content */
+.rf-pop {
+  display: grid;
+  gap: 16px;
+}
+
+.rf-pop-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--sheet-2);
+  border: 1px solid var(--rule);
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+
+.rf-pop-banner b {
+  color: var(--ink);
+}
+
+.rf-pop-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rf-pop-kpi {
+  padding: 10px 12px;
+  border-radius: 5px;
+  border: 1px solid var(--rule);
+  background: var(--sheet-2);
+}
+
+.rf-pop-kpi dt {
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+
+.rf-pop-kpi dd {
+  margin: 2px 0 0;
+  font-size: var(--t-m);
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-pop-list {
+  display: grid;
+  gap: 6px;
+}
+
+.rf-pop-jump {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 5px;
+  border: 1px solid var(--rule);
+  background: var(--sheet);
+  text-align: left;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.rf-pop-jump:hover {
+  background: var(--sheet-2);
+  border-color: var(--rule-2);
+}
+
+.rf-pop-jump small {
+  color: var(--ink-2);
+}
+
+.rf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 18px;
+  border-top: 1px solid #1b202b;
+  background: #0e1117;
+  font-size: 0.76rem;
+  color: #8e9bb0;
+}
+
+.rf-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rf-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.rf-dot.ok { background: #22c55e; }
+.rf-dot.warn { background: #f59e0b; }
+.rf-dot.bad { background: #ef4444; }
+.rf-dot.person { background: #a78bfa; }
+.rf-dot.idle { background: #64748b; }
+
+@media (max-width: 640px) {
+  .rf-canvas { height: 480px; }
+  .rf-pop-kpis { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 // How the client's papers arrive: files you upload, emails they forward, and their Tally books. Then what came in.
-import { Check, CircleAlert, CircleCheck, CircleDashed, Copy, Mail, PauseCircle, RefreshCw, Upload } from "lucide-react";
+import { Check, CircleAlert, CircleCheck, CircleDashed, Copy, Database, Mail, PauseCircle, RefreshCw, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -25,7 +25,7 @@ const TABLE: Record<string, string> = { "ledger.csv": "ledger rows", "grn.csv": 
 const needsYou = (g: Ingest) => (g.status === "held_sender" && !g.accepted) || g.status === "needs_attention" || g.status === "failed";
 const kb = (n: number) => (n < 1024 ? `${n} bytes` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
-export default function Books({ c, refresh }: { c: Client; refresh: () => Promise<void> }) {
+export default function Books({ c, refresh, onExtractTally }: { c: Client; refresh: () => Promise<void>; onExtractTally?: () => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [got, setGot] = useState<{ tone: "ok" | "bad" | "hold"; title: string; text: string } | null>(null);
   const [drag, setDrag] = useState(false);
@@ -119,13 +119,32 @@ export default function Books({ c, refresh }: { c: Client; refresh: () => Promis
               <div><dt>Last read</dt><dd>{t.last_sync ? stamp(t.last_sync) : "Not read yet"}{t.last_attempt && t.last_attempt !== t.last_sync ? <small>Last tried {stamp(t.last_attempt)}</small> : null}</dd></div>
             </dl>
             {t.last_error && <Note tone="bad" title="The last sync failed">{t.last_error}</Note>}
-            <div><button type="button" className="btn" disabled={!!busy} onClick={() => run("sync", () => clients.sync(c.id), (g) => g.status === "failed"
-              ? { tone: "hold", title: "Tally could not be read", text: g.attention.join(" ") || "See the last error above." }
-              : { title: "Synced with Tally", text: `${g.subject ?? "Books read"}. Due dates were checked again.` }, "Tally could not be read")}>
-              {busy === "sync" ? <><span className="spin" aria-hidden="true" />Syncing</> : <><RefreshCw size={15} aria-hidden="true" />Sync now</>}
-            </button></div>
+            <div className="row">
+              <button type="button" className="btn primary" disabled={!!busy} onClick={() => run("sync", () => clients.sync(c.id), (g) => g.status === "failed"
+                ? { tone: "hold", title: "Tally could not be read", text: g.attention.join(" ") || "See the last error above." }
+                : { title: "Synced with Tally", text: `${g.subject ?? "Books read"}. Due dates were checked again.` }, "Tally could not be read")}>
+                {busy === "sync" ? <><span className="spin" aria-hidden="true" />Syncing</> : <><RefreshCw size={15} aria-hidden="true" />Sync now</>}
+              </button>
+              {onExtractTally && (
+                <button type="button" className="btn" disabled={!!busy} onClick={onExtractTally}>
+                  <Database size={15} aria-hidden="true" />Inspect or change server
+                </button>
+              )}
+            </div>
           </div>
-        ) : <p className="muted">Not linked. Link TallyPrime in <Link className="link" href={`/clients/view?id=${encodeURIComponent(c.id)}&tab=settings`}>Settings</Link>, or upload a Tally XML export above.</p>}
+        ) : (
+          <div className="stack">
+            <p className="muted">Not linked yet. Connect to a Windows TallyPrime server or public tunnel to extract read-only, or upload a Tally XML export above.</p>
+            <div className="row">
+              {onExtractTally && (
+                <button type="button" className="btn primary" onClick={onExtractTally}>
+                  <Database size={15} aria-hidden="true" />Extract from Tally
+                </button>
+              )}
+              <Link className="btn" href={`/clients/view?id=${encodeURIComponent(c.id)}&tab=settings`}>Configure in Settings</Link>
+            </div>
+          </div>
+        )}
       </Section>
 
       <Section title="Documents on file" note={c.documents.length ? `${plural(c.documents.length, "document")} and emails kept for this client.` : undefined}>

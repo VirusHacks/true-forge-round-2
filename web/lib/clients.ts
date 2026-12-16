@@ -166,6 +166,53 @@ export type ScanResult = {
   warnings: string[];
 };
 
+export type TallyCompany = {
+  name: string;
+  guid: string;
+  starting_from: string;
+  books_from: string;
+  ending_at: string;
+  last_voucher_date: string;
+};
+
+export type TallyProbeResult = {
+  ok: boolean;
+  read_only: boolean;
+  url: string;
+  mode: "tally_xml" | "shared_folder" | "http_json" | "http_xml_get";
+  voucher_method: string;
+  files?: string[];
+  latency_ms: number;
+  company: string;
+  companies: TallyCompany[];
+  window: { start: string; end: string };
+  voucher_dates: { earliest: string; latest: string } | null;
+  counts: {
+    ledgers: number;
+    suppliers: number;
+    suppliers_with_gstin: number;
+    suppliers_with_msme: number;
+    vouchers: number;
+    purchases: number;
+    payments: number;
+    debit_notes: number;
+    other_vouchers: number;
+  };
+  voucher_types: Record<string, number>;
+  sample_suppliers: { name: string; gstin: string; udyam: string; msme_type: string }[];
+  sample_vouchers: { type: string; number: string; date: string; party: string; reference: string }[];
+  warnings: string[];
+  notes: string[];
+};
+
+export type TallyExtractOptions = {
+  url?: string;
+  company?: string;
+  start?: string;
+  end?: string;
+  save_connection?: boolean;
+};
+
 export type ClientSummary = {
   id: string; name: string; gstin: string; intake_address: string | null; checked_at: string | null;
   headline: Status["headline"] | null; last_ingest: string | null; tally: boolean;
@@ -197,7 +244,10 @@ export const clients = {
   accept: (id: string, ingest: string) => post(`${base(id)}/ingests/${encodeURIComponent(ingest)}/accept`).then((r) => json<Ingest>(r)),
   check: (id: string) => post(`${base(id)}/check`).then((r) => json<Status>(r)),
   notify: (id: string, kind: "alerts" | "weekly") => post(`${base(id)}/notify`, { kind }).then((r) => json<{ sent: Sent[] }>(r)),
-  sync: (id: string) => post(`${base(id)}/tally/sync`).then((r) => json<Ingest>(r)),
+  tallyProbe: (id: string, opts?: Omit<TallyExtractOptions, "save_connection">) =>
+    post(`${base(id)}/tally/probe`, opts ?? {}).then((r) => json<TallyProbeResult>(r)),
+  sync: (id: string, opts?: TallyExtractOptions) =>
+    post(`${base(id)}/tally/sync`, opts ?? {}).then((r) => json<Ingest>(r)),
   notMsme: (id: string, vendor: string, why: string) =>
     post(`${base(id)}/suppliers/${encodeURIComponent(vendor)}`, { msme_flag: "N", why }).then((r) => json<Ingest>(r)),
   review: (id: string, taxYearEnd: string) => post(`${base(id)}/review`, { tax_year_end: taxYearEnd }).then((r) => json<{ case: string }>(r)),
