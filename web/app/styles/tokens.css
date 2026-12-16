@@ -1,0 +1,71 @@
+/* Design tokens. The product borrows its materials from the Indian account book (bahi-khata), and each one has one meaning:
+   cloth    the binding: the top band of the app, the cover of the landing page. Never a data colour.
+   thread   marigold: words quoted from a real document. On cloth, it is the stitching.
+   pencil   graphite, hatched: provisional or held. Not settled yet.
+   ink      settled and checked by code. A total gets the accountant's double rule.
+   stamp    violet: a person's approval, and nothing else. */
+@layer reset, base, ui, shell, page;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --font: var(--font-anek), "Anek Latin", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    --cloth: #9e1a16;
+    --cloth-deep: #6a0f0e;
+    --cloth-ink: #fff4dd;
+    --cloth-ink-2: #f6dcc3;
+    --thread: #f2a51e;
+    --thread-deep: #8a5a00;
+    --thread-wash: #ffedbb;
+
+    --paper: #e9eff1;
+    --paper-2: #dde6ea;
+    --sheet: #ffffff;
+    --sheet-2: #f4f7f8;
+    --rule: #cbd8de;
+    --rule-2: #9db1bd;
+    --margin-rule: #dd9a9d;
+
+    --ink: #14213a;
+    --ink-2: #45536b;
+    --ink-3: #5a687e;
+    --ink-4: #8b98aa;
+
+    --ok: #14684a;      --ok-mark: #36a37c;   --ok-wash: #e2f1e8;
+    --bad: #b4231c;     --bad-mark: #ae2119;  --bad-wash: #fbe9e7;
+    --part: #a34a12;    --part-wash: #faeddf;
+    --hold: #54627a;    --hold-mark: #8391a6; --hold-wash: #e8edf1;
+    --cap: #2f6486;     --cap-mark: #2f78b4;  --cap-wash: #e3eef5;
+    --out: #5f6d82;     --out-mark: #b9c5cd;
+    --person: #5638a0;  --person-wash: #ece8f8; --person-rule: #b7a8dd;
+
+    --hatch: repeating-linear-gradient(-52deg, var(--hold-mark) 0 1.5px, transparent 1.5px 5px);
+    --hatch-part: repeating-linear-gradient(-52deg, var(--bad-mark) 0 4px, var(--ok-mark) 4px 8px);
+    --stitch: repeating-linear-gradient(90deg, var(--thread) 0 8px, transparent 8px 13px);
+
+    --t-xs: 0.8438rem;   /* 13.5 */
+    --t-s: 0.9375rem;    /* 15 */
+    --t-m: 1.0625rem;    /* 17 */
+    --t-l: 1.25rem;      /* 20 */
+    --t-xl: 1.625rem;    /* 26 */
+    --t-2xl: 2.125rem;   /* 34 */
+    --t-3xl: 2.875rem;   /* 46 */
+    --t-4xl: 4rem;       /* 64 */
+
+    --r: 5px;            /* controls */
+    --r-sheet: 3px;      /* paper */
+    --lift: 0 1px 0 rgb(20 33 58 / 0.05), 0 2px 6px -2px rgb(20 33 58 / 0.12);
+    --lift-2: 0 1px 0 rgb(20 33 58 / 0.06), 0 14px 34px -12px rgb(20 33 58 / 0.28);
+
+    --out-ease: cubic-bezier(0.2, 0.75, 0.15, 1);
+    --in-out-ease: cubic-bezier(0.65, 0, 0.2, 1);
+    --fast: 140ms;
+    --mid: 260ms;
+    --slow: 460ms;
+
+    --band-h: 60px;
+    --margin-col: 196px;
+    --gutter: clamp(16px, 3.2vw, 44px);
+  }
+}

@@ -1,250 +1,222 @@
 "use client";
 
-// The app frame: sidebar separating Year-End Review and All-Year Clients, plus a live Notification Bell
-// backed by Neon Postgres (or local workspace state) so overdue MSME bills and missing docs are never missed.
-import {
-  AlertTriangle,
-  BarChart3,
-  Bell,
-  Building2,
-  Check,
-  Clock,
-  FileCheck2,
-  HelpCircle,
-  Home as HomeIcon,
-  X,
-} from "lucide-react";
+// The app frame: a strip of the ledger's own cloth with the main places, the alerts and the account, and the page under
+// it. A review that is running, or waiting for an approval, stays visible from every page.
+import * as Popover from "@radix-ui/react-popover";
+import { Bell, BookOpen, Building2, Check, Clock, FileCheck2, Info, LayoutDashboard, LogOut, Rows3, Sparkle } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { initials, short } from "@/components/ui";
-import { useAuth } from "@/lib/auth";
+import { Dialog } from "@/components/Dialog";
+import { BrandMark } from "@/components/icons";
+import { Empty, Failed, initials, Loading } from "@/components/ui";
+import { api, inr } from "@/lib/api";
+import { isBare, useAuth } from "@/lib/auth";
 import { clients, type NotificationItem, type NotificationsFeed } from "@/lib/clients";
 
-const NAV: { group: string; items: { href: string; label: string; Icon: typeof HomeIcon; match: (p: string) => boolean }[] }[] = [
-  { group: "", items: [{ href: "/", label: "Home", Icon: HomeIcon, match: (p) => p === "/" }] },
-  {
-    group: "Year-end review",
-    items: [
-      { href: "/review", label: "New review", Icon: FileCheck2, match: (p) => p.startsWith("/review") },
-      { href: "/reports", label: "Results", Icon: BarChart3, match: (p) => p.startsWith("/report") },
-    ],
-  },
-  {
-    group: "All year",
-    items: [{ href: "/clients", label: "Clients", Icon: Building2, match: (p) => p.startsWith("/clients") }],
-  },
-  {
-    group: "",
-    items: [{ href: "/how", label: "How it works", Icon: HelpCircle, match: (p) => p.startsWith("/how") }],
-  },
+const NAV = [
+  { href: "/desk", label: "Overview", Icon: LayoutDashboard, match: (p: string) => p.startsWith("/desk") },
+  { href: "/review", label: "Review", Icon: FileCheck2, match: (p: string) => p.startsWith("/review") },
+  { href: "/reports", label: "Results", Icon: Rows3, match: (p: string) => p.startsWith("/report") },
+  { href: "/clients", label: "Clients", Icon: Building2, match: (p: string) => p.startsWith("/clients") },
+  { href: "/how", label: "How it works", Icon: BookOpen, match: (p: string) => p.startsWith("/how") || p.startsWith("/sample-audit") },
 ];
 
-const KIND_BADGE: Record<NotificationItem["kind"], { label: string; cls: string }> = {
-  overdue: { label: "Overdue", cls: "b-bad" },
-  due_soon_3: { label: "Due ≤ 3d", cls: "b-hold" },
-  due_soon_10: { label: "Upcoming", cls: "b-brand" },
-  missing_doc: { label: "Missing doc", cls: "b-cap" },
-  review_email: { label: "Read email", cls: "b-brand" },
-  stale_books: { label: "Monthly sync", cls: "b-out" },
-  msme1_window: { label: "Form MSME-1", cls: "b-hold" },
+const KIND: Record<NotificationItem["kind"], { label: string; tag: string }> = {
+  overdue: { label: "Overdue", tag: "bad" },
+  due_soon_3: { label: "Due within 3 days", tag: "part" },
+  due_soon_10: { label: "Coming up", tag: "" },
+  missing_doc: { label: "Document missing", tag: "" },
+  review_email: { label: "Email to read", tag: "" },
+  stale_books: { label: "Monthly files due", tag: "" },
+  msme1_window: { label: "Form MSME-1", tag: "part" },
 };
 
-const BARE = ["/login", "/signup"];
+const STORAGE = { neon: "Kept in the firm's database", sqlite: "Kept in this server's SQLite file", local: "Kept in this server's workspace folder" } as const;
+
+/** What the desk is doing right now, for the pages that are not the review itself. */
+function useLiveReview(on: boolean) {
+  const [live, setLive] = useState<{ stage: string } | null>(null);
+  useEffect(() => {
+    if (!on) { setLive(null); return; }
+    let alive = true, timer: ReturnType<typeof setTimeout>;
+    const look = async () => {
+      let busy = false;
+      if (document.visibilityState === "visible") {
+        const a = await api.active().catch(() => null);
+        if (!alive) return;
+        busy = !!a?.case && ["started", "computed", "verified"].includes(a.stage);
+        setLive(busy ? { stage: a!.stage } : null);
+      }
+      timer = setTimeout(look, busy ? 4000 : 15000);
+    };
+    look();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [on]);
+  return live;
+}
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname() ?? "/";
-  const router = useRouter();
+  const bare = isBare(path);
   const { user, enabled, logout } = useAuth();
+  const signedIn = !enabled || !!user;
   const [feed, setFeed] = useState<NotificationsFeed | null>(null);
-  const [bellOpen, setBellOpen] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const isBare = BARE.some((b) => path.startsWith(b));
+  const [feedError, setFeedError] = useState<string | null>(null);
+  const [bell, setBell] = useState(false);
+  const live = useLiveReview(!bare && signedIn && !path.startsWith("/review"));
 
   const loadFeed = useCallback(() => {
-    if (isBare || (enabled && !user)) return;
-    clients.notifications().then(setFeed).catch(() => {});
-  }, [isBare, enabled, user]);
+    if (bare || !signedIn) return;
+    clients.notifications().then((f) => { setFeed(f); setFeedError(null); }).catch((e) => setFeedError((e as Error).message));
+  }, [bare, signedIn]);
 
   useEffect(() => {
     loadFeed();
-    const id = setInterval(loadFeed, 30_000);
-    const onRefresh = () => loadFeed();
-    window.addEventListener("cd:notifications-refresh", onRefresh);
-    return () => {
-      clearInterval(id);
-      window.removeEventListener("cd:notifications-refresh", onRefresh);
-    };
+    const id = setInterval(() => document.visibilityState === "visible" && loadFeed(), 30_000);
+    window.addEventListener("cd:notifications-refresh", loadFeed);
+    return () => { clearInterval(id); window.removeEventListener("cd:notifications-refresh", loadFeed); };
   }, [loadFeed]);
 
-  useEffect(() => {
-    if (!bellOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setBellOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [bellOpen]);
-
-  async function act(item: NotificationItem, action: "ack" | "snooze") {
-    setBusyId(item.id);
-    try {
-      await clients.actNotification(item.client_id, item.id, action, 2);
-      toast.success(action === "snooze" ? "Snoozed for 2 days" : "Marked as acknowledged");
-      loadFeed();
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  if (isBare) return <>{children}</>;
-
+  if (bare) return <>{children}</>;
   const unread = feed?.unread ?? 0;
-  const critical = feed?.critical ?? 0;
-  const items = feed?.items ?? [];
 
   return (
-    <div className="shell">
-      <aside className="side" aria-label="Main" data-tour="sidebar-nav">
-        <Link href="/" className="brand">
-          <span className="brand-mark">CD</span>
-          <span><b>MSME Close Desk</b><small>s.37(2)(g) · MSMED s.15/16</small></span>
-        </Link>
-
-        <button
-          type="button"
-          className="side-bell"
-          data-tour="notif-bell"
-          onClick={() => { setBellOpen(true); loadFeed(); }}
-          aria-label={`Alerts (${unread} unread)`}
-        >
-          <Bell size={17} strokeWidth={2} aria-hidden="true" />
-          <span>Alerts</span>
-          <span className={`bell-count ${critical > 0 || unread > 0 ? "hot" : ""}`}>{unread}</span>
-        </button>
-
-        {NAV.map((g, gi) => (
-          <nav key={gi} aria-label={g.group || undefined}>
-            {g.group && <div className="side-group">{g.group}</div>}
-            {g.items.map(({ href, label, Icon, match }) => (
-              <Link key={href} href={href} className="side-link" aria-current={match(path) ? "page" : undefined}>
-                <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
+    <>
+      <a href="#main" className="skip">Skip to the page</a>
+      <header className="band on-cloth">
+        <div className="band-in">
+          <Link href="/desk" className="band-brand" aria-label="MSME Close Desk, overview">
+            <BrandMark size={30} /><span className="band-name">Close Desk</span>
+          </Link>
+          <nav className="band-nav" aria-label="Main" data-tour="main-nav">
+            {NAV.map(({ href, label, match }) => (
+              <Link key={href} href={href} aria-current={match(path) ? "page" : undefined}>
                 {label}
+                {match(path) && <motion.span layoutId="band-thread" className="band-thread" transition={{ type: "spring", stiffness: 420, damping: 38 }} />}
               </Link>
             ))}
           </nav>
-        ))}
-
-        <div className="side-foot">
-          {user ? (
-            <div className="who">
-              <span className="avatar">{initials(user.firm || user.name || user.email)}</span>
-              <span style={{ minWidth: 0 }}>
-                <b>{user.firm || user.name}</b>
-                <small>{user.email}</small><br />
-                <button onClick={logout}>Sign out</button>
-              </span>
-            </div>
-          ) : (
-            <small>{enabled ? <Link href="/login" style={{ color: "#c9d3e0" }}>Sign in</Link> : "Local mode · no sign-in"}</small>
-          )}
+          <div className="band-end">
+            {live && (
+              <Link href="/review" className={`band-live ${live.stage === "verified" ? "ask" : ""}`}>
+                <i className="band-dot" aria-hidden="true" />
+                {live.stage === "verified" ? <>Approval <span className="long">waiting</span></> : <>Review <span className="long">running</span></>}
+              </Link>
+            )}
+            {signedIn && (
+              <button type="button" className="band-btn" data-tour="notif-bell" onClick={() => { setBell(true); loadFeed(); }}
+                aria-label={feedError ? "Alerts, could not be checked" : `Alerts, ${unread} unread`}>
+                <Bell size={18} aria-hidden="true" />
+                {unread > 0 && <span className="band-count" aria-hidden="true">{unread}</span>}
+              </button>
+            )}
+            <Account user={user} enabled={enabled} logout={logout} />
+          </div>
         </div>
-      </aside>
+      </header>
 
-      <div className="main">{children}</div>
+      <div className="shell-body">{children}</div>
 
-      {bellOpen && (
-        <div
-          className="overlay"
-          style={{ background: "rgba(15, 29, 44, 0.35)", zIndex: 70 }}
-          onClick={() => setBellOpen(false)}
-        />
+      <footer className="foot">
+        <span>Payments and filings here are simulated. Nothing leaves this desk.</span>
+        <Link href="/">About Close Desk</Link>
+        <Link href="/how">How it works</Link>
+      </footer>
+
+      <nav className="tabbar" aria-label="Main">
+        {NAV.map(({ href, label, Icon, match }) => (
+          <Link key={href} href={href} aria-current={match(path) ? "page" : undefined}>
+            <Icon size={20} aria-hidden="true" />{label === "How it works" ? "Guide" : label}
+          </Link>
+        ))}
+      </nav>
+
+      <Alerts open={bell} onClose={() => setBell(false)} feed={feed} error={feedError} reload={loadFeed} />
+    </>
+  );
+}
+
+function Account({ user, enabled, logout }: Pick<ReturnType<typeof useAuth>, "user" | "enabled" | "logout">) {
+  if (enabled && !user) return <Link href="/login" className="band-btn">Sign in</Link>;
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <button type="button" className="band-btn" aria-label={user ? `Account: ${user.firm || user.name}` : "This desk"}>
+          <span className="band-who" aria-hidden="true">{user ? initials(user.firm || user.name || user.email) : "CD"}</span>
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className="pop" align="end" sideOffset={8} collisionPadding={10}>
+          <div className="menu-who">
+            <b>{user ? user.firm || user.name : "Local desk"}</b>
+            <span>{user ? user.email : "Running on this computer, with no sign-in"}</span>
+          </div>
+          <Popover.Close asChild><Link href="/" className="menu-item"><Info size={16} aria-hidden="true" />About Close Desk</Link></Popover.Close>
+          <Popover.Close asChild><Link href="/sample-audit" className="menu-item"><Sparkle size={16} aria-hidden="true" />Sample audit</Link></Popover.Close>
+          {user && <button type="button" className="menu-item" onClick={logout}><LogOut size={16} aria-hidden="true" />Sign out</button>}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+function Alerts({ open, onClose, feed, error, reload }: {
+  open: boolean; onClose: () => void; feed: NotificationsFeed | null; error: string | null; reload: () => void;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<string | null>(null);
+  const items = feed?.items ?? [];
+
+  async function act(n: NotificationItem, action: "ack" | "snooze") {
+    setBusy(n.id);
+    try {
+      await clients.actNotification(n.client_id, n.id, action, 2);
+      toast.success(action === "snooze" ? "Snoozed for 2 days" : "Marked as read");
+      reload();
+    } catch (e) {
+      toast.error(`That alert could not be updated. ${(e as Error).message}`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <Dialog open={open} onClose={onClose} width={460} flush title="Alerts"
+      sub={feed ? `${feed.unread ? `${feed.unread} unread. ` : ""}${STORAGE[feed.storage] ?? ""}.` : undefined}>
+      {error && <div style={{ padding: 18 }}><Failed what="Alerts" error={error} retry={reload} /></div>}
+      {!feed && !error && <div style={{ padding: "0 22px" }}><Loading label="Checking every client" /></div>}
+      {feed && items.length === 0 && (
+        <div style={{ padding: "0 22px" }}>
+          <Empty title="Nothing needs you">No overdue bills, close deadlines or missing certificates across your clients.</Empty>
+        </div>
       )}
-      <aside
-        className={`drawer ${bellOpen ? "open" : ""}`}
-        style={{ zIndex: 75, width: "min(460px, 96vw)" }}
-        aria-label="Automated alerts"
-        aria-hidden={!bellOpen}
-      >
-        <header>
-          <div>
-            <b>Automated Alerts {unread > 0 ? `(${unread} unread)` : ""}</b>
-            <small>
-              Auto-escalated from live client checks · {feed?.storage === "neon" ? "Synced to Neon Postgres" : "Local workspace store"}
-            </small>
-          </div>
-          <button type="button" className="btn sm" onClick={() => setBellOpen(false)} aria-label="Close alerts">
-            <X size={15} /> Close
-          </button>
-        </header>
-        {items.length === 0 ? (
-          <div className="empty-state" style={{ margin: "auto" }}>
-            <Check size={28} style={{ color: "var(--ok)", marginBottom: 8 }} />
-            <h3>All clear across every client</h3>
-            <p>No overdue bills, upcoming deadlines, or missing certificates right now.</p>
-          </div>
-        ) : (
-          <ul className="notif-list">
-            {items.map((n) => {
-              const b = KIND_BADGE[n.kind] ?? { label: n.kind, cls: "b-out" };
-              return (
-                <li
-                  key={n.id}
-                  className={`notif-item sev-${n.severity} ${n.status !== "unread" ? "is-acked" : ""}`}
-                >
-                  <div className="notif-head">
-                    <span className="row" style={{ gap: 6 }}>
-                      <span className={`badge ${b.cls}`}>
-                        {n.severity === "critical" && <AlertTriangle size={11} aria-hidden="true" />}
-                        {b.label}
-                      </span>
-                      <span>{n.client_name}</span>
-                    </span>
-                    {n.amount > 0 && <b className="num">{short(n.amount)}</b>}
-                  </div>
-                  <b>{n.title}</b>
-                  <p>{n.body}</p>
-                  <div className="notif-actions">
-                    <button
-                      type="button"
-                      className="btn sm primary"
-                      onClick={() => {
-                        setBellOpen(false);
-                        router.push(`/clients/view?id=${encodeURIComponent(n.client_id)}`);
-                      }}
-                    >
-                      Open client →
-                    </button>
-                    {n.status === "unread" && (
-                      <>
-                        <button
-                          type="button"
-                          className="btn sm"
-                          disabled={busyId === n.id}
-                          onClick={() => act(n, "snooze")}
-                        >
-                          <Clock size={12} aria-hidden="true" /> Snooze 2d
-                        </button>
-                        <button
-                          type="button"
-                          className="btn sm ghost"
-                          disabled={busyId === n.id}
-                          onClick={() => act(n, "ack")}
-                        >
-                          <Check size={12} aria-hidden="true" /> Got it
-                        </button>
-                      </>
-                    )}
-                    {n.status === "snoozed" && <span className="chip">Snoozed</span>}
-                    {n.status === "acked" && <span className="chip">Acknowledged</span>}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </aside>
-    </div>
+      <ul>
+        {items.map((n) => {
+          const k = KIND[n.kind] ?? { label: n.kind, tag: "" };
+          return (
+            <li key={n.id} className={`al-item ${n.status !== "unread" ? "seen" : ""}`}>
+              <div className="al-top">
+                <span className="row" style={{ gap: 8 }}><span className={`tag ${k.tag}`}>{k.label}</span>{n.client_name}</span>
+                {n.amount > 0 && <span className="money">{inr(n.amount)}</span>}
+              </div>
+              <h3>{n.title}</h3>
+              <p>{n.body}</p>
+              <div className="al-act">
+                <button type="button" className="btn sm" onClick={() => { onClose(); router.push(`/clients/view?id=${encodeURIComponent(n.client_id)}`); }}>Open client</button>
+                {n.status === "unread" ? (
+                  <>
+                    <button type="button" className="btn sm quiet" disabled={busy === n.id} onClick={() => act(n, "snooze")}><Clock size={14} aria-hidden="true" />Snooze 2 days</button>
+                    <button type="button" className="btn sm quiet" disabled={busy === n.id} onClick={() => act(n, "ack")}><Check size={14} aria-hidden="true" />Mark as read</button>
+                  </>
+                ) : <span className="dim" style={{ alignSelf: "center", fontSize: "var(--t-xs)" }}>{n.status === "snoozed" ? "Snoozed" : "Read"}</span>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Dialog>
   );
 }

@@ -1,28 +1,37 @@
-import type { Metadata } from "next";
-import { Public_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "driver.js/dist/driver.css";
 import Providers from "@/components/Providers";
 import Shell from "@/components/Shell";
 import { AuthProvider } from "@/lib/auth";
-import { ReportProvider } from "@/lib/report";
 import "./globals.css";
 
-const sans = Public_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+// Anek Latin by Ek Type, Mumbai (SIL Open Font License, see app/fonts/OFL.txt): one variable file for weight and width.
+const anek = localFont({
+  src: "./fonts/AnekLatin.woff2",
+  variable: "--font-anek",
+  display: "swap",
+  weight: "100 800",
+  declarations: [
+    { prop: "font-stretch", value: "75% 125%" },
+    { prop: "ascent-override", value: "88%" },
+    { prop: "descent-override", value: "22%" },
+  ],
+});
 
 export const metadata: Metadata = {
-  title: "MSME Close Desk",
-  description: "Year-end review and all-year tracking of MSME supplier payments under s.37(2)(g), with every figure traced to its source.",
+  title: { default: "MSME Close Desk", template: "%s | Close Desk" },
+  description: "Finds the documents that change when a small supplier's payment was due, works out the tax the law asks for, and waits for your approval.",
 };
+export const viewport: Viewport = { themeColor: "#9e1a16" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={sans.variable}>
+    <html lang="en-IN" className={anek.variable}>
       <body>
         <Providers>
           <AuthProvider>
-            <ReportProvider>
-              <Shell>{children}</Shell>
-            </ReportProvider>
+            <Shell>{children}</Shell>
           </AuthProvider>
         </Providers>
       </body>
