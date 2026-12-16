@@ -1,0 +1,49 @@
+SAMPLE CASE: Acme Components Pvt Ltd, FY 2026-27 (all names, numbers and documents are made up)
+
+This is the kind of file our tool receives, and the answer it produces. Four invoices from three suppliers. Each one
+shows a different rule from the brief (CA_REVIEW.pdf). We would value your view on whether each answer is right.
+
+WHAT IS IN THE FOLDER
+  vendor_master.csv    the company's supplier list, as the books have it
+  ledger.csv           invoices and payments, as the books have them (amounts are the value before GST)
+  grn.csv              goods-receipt dates (when the goods arrived)
+  documents/           Udyam certificates, purchase orders, an amendment, invoices (PDF)
+  correspondence/      13 emails with suppliers; most are routine, four matter
+  ANSWERS - our result.csv   what the tool concluded
+
+THE FOUR INVOICES
+
+1. D1, Precision Bearings Works, Rs 4,00,000. ANSWER: DEDUCTIBLE (paid on time)
+   - Goods arrived 1 Mar 2027 (grn.csv).
+   - Purchase order P-401 says 30 days, signed by the supplier (documents/PO_P-401.pdf). A signed amendment changed it to
+     45 days from 1 Dec 2026 (documents/AMD_P-401_1.pdf). So 45 days apply.
+   - The buyer rejected the goods by email on 5 Mar (correspondence/EM-0010.txt), within 15 days. The supplier replaced
+     them on 15 Mar (correspondence/EM-0004.txt). So acceptance is 15 Mar, not 1 Mar (MSMED Act s.2(b), Explanation).
+   - Due date: 15 Mar + 45 days = 29 Apr 2027. Paid 25 Apr 2027 (ledger.csv): on time.
+   - Without the objection email it would be due 15 Apr and the Rs 4,00,000 would NOT be deductible. The email changes
+     the answer.
+
+2. D2, Precision Bearings Works, Rs 1,00,000. ANSWER: NOT DEDUCTIBLE for FY 2026-27
+   - Goods arrived 1 Feb 2027; 45 days under the amendment, so due 18 Mar 2027.
+   - The buyer did object (correspondence/EM-0001.txt), but on 20 Feb, 19 days after delivery: too late to count.
+   - Paid 2 Apr 2027: after 31 Mar and after the due date. Deductible in FY 2027-28, the year it was paid.
+
+3. E1, Nimbus Facility Services, Rs 2,50,000. ANSWER: NOT DEDUCTIBLE for FY 2026-27
+   - The books say this supplier is MEDIUM (vendor_master.csv), but its Udyam certificate says SMALL
+     (documents/UDYAM_V05.pdf). We go by the certificate, so it is covered.
+   - The purchase order says 30 days but the supplier never signed it (documents/PO_P-501.pdf). The invoice footer says
+     "Net 30 days" (documents/INV_E1.pdf), but terms printed on an invoice don't count. So 15 days apply.
+   - Goods arrived 12 Mar, so due 27 Mar 2027. Paid 5 Apr 2027: late, after the year end.
+
+4. F1, Orbit Valves and Traders, Rs 1,20,000. ANSWER: ON HOLD, needs a person
+   - Its certificate lists both manufacturing (NIC 25) and wholesale trade (NIC 46) (documents/UDYAM_V06.pdf). Traders
+     are not covered; manufacturers are. We don't guess which applies to this purchase: we ask for confirmation of what
+     was supplied.
+
+RESULT
+   Not deductible for FY 2026-27: Rs 3,50,000 (D2 and E1)
+   Tax effect at 25.168%:         Rs 88,088
+   On hold:                       Rs 1,20,000 (F1), until the nature of the supply is confirmed
+
+The tool also works out the s.16 interest owed to the suppliers for the late payments (never deductible), and drafts
+the tax-audit schedule and Form MSME-1 from these same figures.
