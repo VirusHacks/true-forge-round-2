@@ -13,6 +13,10 @@
   GET  /api/export?run=<id>       the review's records as CSV (one row per record, with its sources)
   ?run=<id> on /api/doc and /api/trace serves a past review instead of the active one
   GET  /api/difficulty            how hard each flagged entity is, for the model router (harness/router)
+  GET  /api/activity?since=&epoch=  one review as it runs: stage, what is recorded, and TrueForge's own events for the
+                                  session (agents, tool calls, approvals), numbered so a poll only gets what is new
+  GET  /api/investigation         what is being investigated: flagged entities, why, their linked files, facts so far
+                                  (both also take ?run=<id> for a past review; both are read-only, harness/telemetry.py)
 """
 
 import asyncio
@@ -34,7 +38,8 @@ import yaml
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
-from harness import auth
+from harness import auth, telemetry
+from harness.graph.store import EvidenceGraph
 from harness.ingest.normalize import read_table
 from harness.ingest.reader import load_case
 from harness.ingest.validate import validate_case
@@ -162,6 +167,14 @@ def run_dirs(limit: int = 30) -> list[Path]:
         return []
     dirs = [d for d in RUNS_ROOT.iterdir() if d.is_dir() and (d / "result.json").exists()]
     return sorted(dirs, key=lambda d: (d / "result.json").stat().st_mtime, reverse=True)[:limit]
+
+
+def _company(config: Path) -> str | None:
+    """Whose review this was, for a list a person can read. The case may have been moved or deleted since."""
+    try:
+        return ((yaml.safe_load(config.read_text()) or {}).get("company") or {}).get("name")
+    except (OSError, ValueError, AttributeError, yaml.YAMLError):
+        return None
 
 
 def run_summary(d: Path) -> dict:
@@ -307,7 +320,7 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
                 res = json.loads(result.read_text())
                 changed = json.loads((run_dir_snap / "changed.json").read_text())
                 out["result"] = plugin_ui_result(run.plugin, res, changed, batch_snap, hash_snap)
-        out["usage"] = session_usage(session_snap, ended_snap)
+        out["usage"] = await asyncio.to_thread(session_usage, session_snap, ended_snap)   # never block the loop on it
         return JSONResponse(out)
 
     @server.custom_route("/api/start-review", methods=["POST"])
@@ -417,7 +430,7 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
     def case_of(d: Path):  # noqa: ANN202 - CaseData
         rel = (_json(d / "checkpoint.json", {}) or {}).get("case")
         target = (root / str(rel)).resolve()
-        if not rel or root not in target.parents:
+        if not rel or root not in target.parents or not target.is_dir():
             raise ValueError("this review's case folder is not available")
         if rel not in case_cache:
             case_cache.clear()
@@ -438,6 +451,98 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
                        "run": run.run_dir.name if run.run_dir else None}
         return JSONResponse(payload)
 
+    from harness.mcp.server import ERROR_PREFIXES
+    feeds = telemetry.Feeds(TRUEFORGE, ERROR_PREFIXES)
+    briefs: dict[str, dict] = {}                          # run folder -> its first pass and links (they never change)
+
+    def visible_run(request: Request) -> Path | None:
+        d = past_run(request)
+        if d is not None and not auth.can_see_run(auth.user_of(request), d):
+            raise ValueError(f"no review {d.name!r}")
+        return d if d is None or run.run_dir is None or d.resolve() != run.run_dir.resolve() else None
+
+    def past_brief(d: Path) -> dict:
+        if d.name not in briefs:
+            case, case_dir = case_of(d)
+            ent = run.domain["graph"]
+            graph = EvidenceGraph(case, run.domain)
+            drafts = {r[ent["entity_key"]]: run.plugin.draft(graph, r[ent["entity_key"]])
+                      for r in case.table(ent["entity_table"])}
+            rows = [p for p in validate_case(case_dir, run.domain_path) if not p.fatal]
+            holds = run.plugin.anomalies(case, rows) if hasattr(run.plugin, "anomalies") else None
+            remember(d.name, telemetry.brief(run.domain, run.plugin, case, graph, drafts, holds))
+        return briefs[d.name]
+
+    def remember(name: str, value: dict) -> None:
+        briefs[name] = value
+        while len(briefs) > 6:
+            briefs.pop(next(iter(briefs)))
+
+    @server.custom_route("/api/investigation", methods=["GET"])
+    async def investigation(request: Request):
+        """What is being investigated and what has been found, from the harness's own state (never from the model)."""
+        try:
+            d = visible_run(request)
+            if d is not None:
+                base = await asyncio.to_thread(past_brief, d)
+                facts = {e: f for e, f in (_json(d / "facts.json", {}) or {}).items() if f.get("source") == "agent"}
+                name, stage = d.name, (_json(d / "checkpoint.json", {}) or {}).get("stage")
+            else:
+                with run.lock:
+                    if run.run_dir is None or run.graph is None \
+                            or not auth.can_see_case(auth.user_of(request), run.active_case):
+                        return JSONResponse({"run": None, "entities": [], "settled": []})
+                    name, stage, facts = run.run_dir.name, run.stage, dict(run.recorded)
+                    if name not in briefs:
+                        remember(name, telemetry.brief(run.domain, run.plugin, run.case, run.graph, run.drafts,
+                                                       run.anomalies))
+                    base = briefs[name]
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=404)
+        out = {**base, "run": name, "stage": stage,
+               "entities": [{**e, "recorded": e["id"] in facts, "facts": facts.get(e["id"])} for e in base["entities"]]}
+        return JSONResponse(json.loads(json.dumps(out, default=str)))
+
+    @server.custom_route("/api/activity", methods=["GET"])
+    async def activity(request: Request):
+        """One poll for the investigation screen: the harness's stage and TrueForge's events, read together."""
+        q = request.query_params
+        since = int(q["since"]) if q.get("since", "").isdigit() else 0
+        try:
+            d = visible_run(request)
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=404)
+        if d is not None:
+            cp = _json(d / "checkpoint.json", {}) or {}
+            facts = _json(d / "facts.json", {}) or {}
+            trace = _jsonl(d / "trace.jsonl")
+            sid, stage = (cp.get("session") or {}).get("id"), cp.get("stage")
+            out = {"run": d.name, "active": False, "case": cp.get("case"), "stage": stage, "starting": False,
+                   "start_error": None, "recorded": sorted(e for e, f in facts.items() if f.get("source") == "agent"),
+                   "timings": cp.get("timings") or {}, "hash": cp.get("hash"), "released": cp.get("released"),
+                   "filed": cp.get("filed"), "started": (cp.get("session") or {}).get("started")}
+            run_name = d.name
+        else:
+            with run.lock:
+                if not auth.can_see_case(auth.user_of(request), run.active_case):
+                    return JSONResponse({"run": None, "active": True, "case": None, "stage": "new", "busy": True,
+                                         "recorded": [], "trace": [], "now": time.time(), "feed": feeds.view(None)})
+                session = getattr(run, "session", None) or {}
+                sid, stage, run_dir = session.get("id"), run.stage, run.run_dir
+                out = {"run": run_dir.name if run_dir else None, "active": True, "case": run.active_case,
+                       "stage": stage, "starting": bool(getattr(run, "starting", False)),
+                       "start_error": getattr(run, "start_error", None), "recorded": sorted(run.recorded),
+                       "timings": dict(run.timings), "hash": run.hash, "released": run.released, "filed": run.filed,
+                       "started": session.get("started")}
+            trace, run_name = (_jsonl(run_dir / "trace.jsonl") if run_dir else []), out["run"]
+        if not sid and run_name:                           # started by typing in TrueForge instead of from the app
+            sid = await asyncio.to_thread(feeds.find_session, run_name, (trace[0] if trace else {}).get("at"),
+                                          allowed_agents)
+        out["feed"] = await asyncio.to_thread(feeds.view, sid, since, q.get("epoch"))
+        for k in ("released", "filed"):
+            out[k] = {a: b for a, b in out[k].items() if a != "ledger"} if isinstance(out[k], dict) else None
+        return JSONResponse(json.loads(json.dumps({**out, "trace": trace, "now": time.time()}, default=str)))
+
     @server.custom_route("/api/runs", methods=["GET"])
     async def runs(request: Request):
         raw_limit = request.query_params.get("limit", "30") or "30"
@@ -447,7 +552,8 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             return JSONResponse({"error": f"invalid limit {raw_limit!r}"}, status_code=400)
         user = auth.user_of(request)
         dirs = [d for d in run_dirs(2000) if auth.can_see_run(user, d)][:limit]
-        return JSONResponse([run_summary(d) for d in dirs])
+        out = [run_summary(d) for d in dirs]
+        return JSONResponse([{**r, "company": _company(root / str(r["case"]) / cfg_file)} for r in out])
 
     def report_dir(request: Request) -> Path:
         d = past_run(request)

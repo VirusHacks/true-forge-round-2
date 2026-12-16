@@ -1,0 +1,57 @@
+@layer shell {
+  /* The binding: every page hangs from a strip of the ledger's own cloth, stitched along its lower edge. */
+  .band { position: sticky; top: 0; z-index: 50; height: var(--band-h); color: var(--cloth-ink); background: var(--cloth) url("/cloth/band.webp") left bottom / auto 64px repeat-x; box-shadow: 0 1px 0 rgb(0 0 0 / 0.25), 0 6px 16px -8px rgb(60 8 8 / 0.5); view-transition-name: cloth; }
+  .band-in { height: 100%; max-width: 1480px; margin: 0 auto; padding: 0 var(--gutter); display: flex; align-items: stretch; gap: clamp(10px, 2vw, 30px); }
+  .band-brand { display: flex; align-items: center; gap: 10px; font-weight: 660; font-size: 1.0625rem; font-stretch: 106%; letter-spacing: -0.01em; white-space: nowrap; padding-bottom: 6px; }
+  .band-nav { display: flex; align-items: stretch; gap: clamp(2px, 0.9vw, 12px); min-width: 0; }
+  .band-nav a { position: relative; display: flex; align-items: center; padding: 0 clamp(8px, 1vw, 13px) 6px; color: var(--cloth-ink-2); font-weight: 540; white-space: nowrap; transition: color var(--fast); text-shadow: 0 1px 1px rgb(60 5 5 / 0.45); }
+  .band-nav a:hover, .band-nav a[aria-current="page"] { color: #fff; }
+  .band-nav a[aria-current="page"] { font-weight: 640; }
+  /* the current page is marked by a doubled thread over the seam */
+  .band-thread { position: absolute; left: 6px; right: 6px; bottom: 9px; height: 4px; border-radius: 4px; background: repeating-linear-gradient(105deg, #ffcf6b 0 2px, var(--thread) 2px 5px, #c77f0c 5px 6px); box-shadow: 0 2px 2px rgb(60 5 5 / 0.5); }
+  .band-end { margin-left: auto; display: flex; align-items: center; gap: 4px; padding-bottom: 6px; }
+  .band-btn { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 38px; min-width: 38px; padding: 0 10px; border-radius: var(--r); color: var(--cloth-ink); font-weight: 540; transition: background-color var(--fast); }
+  .band-btn:hover, .band-btn[data-state="open"] { background: rgb(50 4 4 / 0.34); }
+  .band-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: inline-grid; place-items: center; background: var(--cloth-ink); color: var(--cloth-deep); font-size: 0.78rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .band-who { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--cloth-ink); color: var(--cloth-deep); font-size: 0.78rem; font-weight: 700; }
+
+  /* a review under way follows you to every page */
+  .band-live { display: inline-flex; align-items: center; gap: 9px; height: 34px; padding: 0 13px 0 11px; border-radius: 17px; background: rgb(50 4 4 / 0.42); color: #fff; font-size: var(--t-xs); font-weight: 560; white-space: nowrap; transition: background-color var(--fast); }
+  .band-live:hover { background: rgb(50 4 4 / 0.62); }
+  .band-live.ask { background: #fff; color: var(--person); }
+  .band-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--thread); animation: beat 1.6s ease-in-out infinite; }
+  .band-live.ask .band-dot { background: var(--person); }
+  @keyframes beat { 50% { opacity: 0.35; } }
+
+  .shell-body { min-height: calc(100dvh - var(--band-h)); }
+  .foot { max-width: 1480px; margin: 0 auto; padding: 22px var(--gutter) 30px; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: var(--t-xs); color: var(--ink-3); }
+  .foot a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+  .menu-who { padding: 10px 12px 12px; border-bottom: 1px solid var(--rule); margin-bottom: 6px; }
+  .menu-who b { display: block; } .menu-who span { color: var(--ink-2); font-size: var(--t-xs); overflow-wrap: anywhere; }
+  .menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 3px; font-weight: 520; }
+  .menu-item:hover { background: var(--sheet-2); }
+
+  /* alerts */
+  .al-item { padding: 16px 22px; border-bottom: 1px solid var(--rule); display: grid; gap: 5px; }
+  .al-item.seen { opacity: 0.66; }
+  .al-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: var(--t-xs); color: var(--ink-2); }
+  .al-item h3 { font-size: var(--t-s); line-height: 1.3; }
+  .al-item p { color: var(--ink-2); font-size: var(--t-xs); }
+  .al-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+  .tabbar { display: none; }
+  @media (max-width: 1020px) { .band-name { display: none; } }
+  @media (max-width: 860px) { .band-live span.long { display: none; } .band-btn .long { display: none; } }
+  @media (max-width: 680px) {
+    .band-nav { display: none; }
+    .band-name { display: inline; }
+    .shell-body { padding-bottom: 72px; }
+    .foot { padding-bottom: 96px; }
+    .tabbar { position: fixed; inset: auto 0 0 0; z-index: 50; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--sheet); border-top: 1px solid var(--rule-2); padding-bottom: env(safe-area-inset-bottom); }
+    .tabbar a { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 60px; font-size: 0.78rem; font-weight: 560; color: var(--ink-2); }
+    .tabbar a[aria-current="page"] { color: var(--cloth); }
+    .tabbar a[aria-current="page"]::before { content: ""; position: absolute; top: -1px; left: 24%; right: 24%; height: 3px; background: var(--stitch); }
+  }
+  @media print { .band, .tabbar, .foot { display: none !important; } }
+}

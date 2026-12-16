@@ -1,9 +1,10 @@
 "use client";
 
-// Who is signed in. The harness keeps users and sessions in Postgres (Neon) when DATABASE_URL is set; without it the
-// app runs in local mode with no sign-in, as before.
+// Who is signed in. The harness keeps users and sessions in its database when DATABASE_URL is set; without it the app
+// runs as a local desk with no sign-in.
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { Loading, Note } from "@/components/ui";
 
 export type User = { id: string; email: string; name: string; firm: string };
 type Ctx = {
@@ -23,32 +24,39 @@ async function call(path: string, body?: unknown) {
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`);
+  const data = await res.json().catch(() => null);
+  if (!res.ok || data === null) throw new Error(data?.error ?? `The desk's server answered ${res.status}`);
   return data;
 }
 
-const OPEN = ["/login", "/signup"];
+const clean = (path: string) => path.replace(/\/+$/, "") || "/";
+/** Pages that need no account: the story, the guide and the sample hold no client data. */
+const OPEN = ["/", "/login", "/signup", "/how", "/sample-audit"];
+export const isOpen = (path: string) => OPEN.includes(clean(path));
+/** Pages drawn without the app's frame. */
+export const isBare = (path: string) => ["/", "/login", "/signup"].includes(clean(path));
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [ready, setReady] = useState(false);
+  const [down, setDown] = useState<string | null>(null);
   const path = usePathname() ?? "/";
   const router = useRouter();
+  const open = isOpen(path);
 
-  useEffect(() => {
+  const check = useCallback(() => {
+    setDown(null);
     call("/api/auth/me")
-      .then((d) => { setEnabled(!!d.enabled); setUser(d.user ?? null); })
-      .catch(() => { setEnabled(false); setUser(null); })
-      .finally(() => setReady(true));
+      .then((d) => { setEnabled(!!d.enabled); setUser(d.user ?? null); setReady(true); })
+      .catch((e) => setDown((e as Error).message));
   }, []);
+  useEffect(check, [check]);
 
+  const gated = ready && enabled && !user && !open;
   useEffect(() => {
-    if (ready && enabled && !user && !OPEN.some((o) => path.startsWith(o))) {
-      router.replace(`/login?next=${encodeURIComponent(path)}`);
-    }
-  }, [ready, enabled, user, path, router]);
+    if (gated) router.replace(`/login?next=${encodeURIComponent(path + window.location.search)}`);
+  }, [gated, path, router]);
 
   const login = useCallback(async (email: string, password: string) => {
     const d = await call("/api/auth/login", { email, password });
@@ -64,10 +72,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.replace("/login");
   }, [router]);
 
-  const gated = ready && enabled && !user && !OPEN.some((o) => path.startsWith(o));
   return (
     <AuthCtx.Provider value={{ user, enabled, ready, login, signup, logout }}>
-      {!ready || gated ? <div className="loading-block" style={{ minHeight: "100dvh" }}><span className="spinner lg" /></div> : children}
+      {open || (ready && !gated) ? children : down ? (
+        <main id="main" style={{ minHeight: "100dvh", display: "grid", placeContent: "center", padding: 24, maxWidth: 620, margin: "0 auto" }}>
+          <Note tone="bad" title="The desk cannot reach its server" action={<button type="button" className="btn sm" onClick={check}>Try again</button>}>
+            <p>{down}. If you run Close Desk yourself, start the harness with <span className="code">make mcp</span>, then try again. Nothing has been lost.</p>
+          </Note>
+        </main>
+      ) : <Loading mid label="Opening the desk" />}
     </AuthCtx.Provider>
   );
 }

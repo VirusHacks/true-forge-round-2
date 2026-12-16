@@ -113,7 +113,7 @@ export type NotificationsFeed = {
   unread: number;
   critical: number;
   total: number;
-  storage: "neon" | "local";
+  storage: "neon" | "sqlite" | "local";
   items: NotificationItem[];
 };
 

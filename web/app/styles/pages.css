@@ -1,0 +1,19 @@
+/* Overview, the results list, clients, how it works, signing in. */
+@layer page {
+  /* ---------- overview ---------- */
+  .need-now { display: grid; grid-template-columns: 26px minmax(0, 1fr) 20px; gap: 16px; align-items: center; padding: 17px 20px; background: var(--sheet); border-radius: var(--r-sheet); box-shadow: var(--lift); border-left: 4px solid var(--ink); transition: box-shadow var(--fast), translate var(--fast) var(--out-ease); }
+  .need-now:hover { box-shadow: var(--lift-2); } .need-now b { font-size: var(--t-m); } .need-now small { display: block; color: var(--ink-2); font-size: var(--t-s); } .need-now .spin { color: var(--thread-2); }
+  .need-now.ask { border-left-color: var(--person); } .need-now.ask b { color: var(--person); }
+
+  .firms-h, .firms a { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(96px, 0.8fr) minmax(96px, 0.8fr) minmax(96px, 0.8fr) 18px; gap: 4px 22px; align-items: center; padding: 14px 18px; }
+  .firms-h { padding-block: 10px 8px; font-size: var(--t-xs); color: var(--ink-2); border-bottom: 1px solid var(--ink); }
+  .firms li + li a { border-top: 1px solid var(--rule); } .firms a { transition: background-color var(--fast); } .firms a:hover { background: var(--sheet-2); }
+  .firms small { display: block; color: var(--ink-2); } .firms .cell { font-size: var(--t-m); } .firms .cell small { font-size: var(--t-xs); } .firms .cell.bad b { color: var(--bad); } .firms .cell .k { display: none; font-style: normal; } .firms .none { font-size: var(--t-s); }
+  @container page (max-width: 720px) {
+    .firms-h { display: none; } .firms a { grid-template-columns: repeat(3, minmax(0, 1fr)) 18px; gap: 10px 14px; } .firms .who { grid-column: 1 / 4; } .firms .go { grid-column: 4; grid-row: 1; } .firms .cell .k { display: block; font-size: var(--t-xs); color: var(--ink-2); }
+  }
+
+  .start-with { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px 44px; } .start-with li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 14px; } .start-with svg { color: var(--ink-2); margin-top: 2px; } .start-with p { color: var(--ink-2); margin-top: 3px; } .start-with h3 { font-size: var(--t-m); }
+  .find .search { max-width: 420px; }
+  .more-rows { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 18px 0 34px; border-top: 1px solid var(--rule); }
+}

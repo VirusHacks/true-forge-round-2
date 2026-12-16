@@ -1,0 +1,70 @@
+/* Sign in and create an account: the closed account book (red cloth, stitched in marigold) beside a ruled page with the form. */
+@layer page {
+  .au { min-height: 100dvh; display: grid; grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1fr); background: var(--paper); }
+
+  /* the cover: woven cloth, a spine shadow, and a row of stitches along the edge that opens */
+  .au-cover { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 36px 72px 44px clamp(24px, 4vw, 56px); color: var(--cloth-ink); overflow: hidden;
+    background-color: var(--cloth);
+    background-image:
+      repeating-linear-gradient(0deg, color-mix(in srgb, var(--cloth-deep) 34%, transparent) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, color-mix(in srgb, var(--cloth-ink) 7%, transparent) 0 1px, transparent 1px 3px);
+    box-shadow: inset -14px 0 22px -14px color-mix(in srgb, var(--cloth-deep) 90%, transparent); }
+  .au-cover::before { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 10px; background: var(--cloth-deep); opacity: 0.55; }
+  .au-cover::after { content: ""; position: absolute; top: 0; bottom: 0; right: 26px; width: 6px; background: var(--thread);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='15'%3E%3Crect x='1.25' y='2' width='3.5' height='9' rx='1.75'/%3E%3C/svg%3E") 0 0 / 6px 15px repeat-y;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='15'%3E%3Crect x='1.25' y='2' width='3.5' height='9' rx='1.75'/%3E%3C/svg%3E") 0 0 / 6px 15px repeat-y;
+    filter: drop-shadow(0 1.5px 1px color-mix(in srgb, var(--cloth-deep) 80%, transparent)); }
+  .au-brand { display: inline-flex; align-items: center; gap: 12px; align-self: flex-start; font-size: var(--t-l); font-weight: 660; font-stretch: 106%; letter-spacing: -0.01em; padding: 4px 0; text-shadow: 0 1px 1px color-mix(in srgb, var(--cloth-deep) 70%, transparent); }
+  .au-inside { max-width: 22ch; font-size: clamp(1.375rem, 1rem + 1.1vw, 2rem); font-weight: 560; font-stretch: 104%; line-height: 1.2; letter-spacing: -0.014em; text-shadow: 0 1px 2px color-mix(in srgb, var(--cloth-deep) 70%, transparent); }
+
+  /* the page: ruled paper with the red double margin line */
+  .au-main { position: relative; display: grid; align-content: center; justify-items: center; gap: 22px; padding: 48px clamp(16px, 5vw, 64px);
+    background-image: repeating-linear-gradient(180deg, transparent 0 31px, color-mix(in srgb, var(--rule) 70%, transparent) 31px 32px); }
+  .au-main::before { content: ""; position: absolute; top: 0; bottom: 0; left: clamp(28px, 4vw, 56px); width: 4px; border: solid var(--margin-rule); border-width: 0 1px; opacity: 0.8; pointer-events: none; }
+  .au-form { position: relative; width: min(100%, 420px); display: grid; gap: 18px; padding: 32px clamp(20px, 4vw, 34px) 30px; }
+  .au-form h1 { font-size: var(--t-2xl); }
+  .au-switch { margin-top: -10px; color: var(--ink-2); }
+  .au-switch a, .au-out a { font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--thread); text-decoration-thickness: 1.5px; text-underline-offset: 4px; transition: text-underline-offset var(--fast); }
+  .au-switch a:hover, .au-out a:hover { text-underline-offset: 6px; }
+  .au-field { display: grid; gap: 6px; }
+  .au-field label { font-size: var(--t-s); font-weight: 600; }
+  .au-field small { margin-top: -4px; color: var(--ink-3); }
+  .au-field .input { min-height: 46px; font-size: var(--t-m); }
+  .au-pw { position: relative; }
+  .au-pw .input { padding-right: 92px; }
+  .au-eye { position: absolute; top: 3px; right: 3px; bottom: 3px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 3px; color: var(--ink-2); font-size: var(--t-xs); font-weight: 600; transition: background-color var(--fast), color var(--fast); }
+  .au-eye:hover { background: var(--sheet-2); color: var(--ink); }
+  .au-eye:focus-visible { outline-offset: -2px; }
+  .au-err { display: flex; gap: 6px; align-items: flex-start; color: var(--bad); font-size: var(--t-xs); font-weight: 560; line-height: 1.4; }
+  .au-err svg { flex: none; margin-top: 1px; }
+  .au-failed { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 11px 14px; border-left: 4px solid var(--bad); background: var(--bad-wash); color: var(--ink); font-size: var(--t-s); }
+  .au-failed svg { color: var(--bad); margin-top: 1px; }
+  .au-form .btn.lg { margin-top: 4px; }
+  .au-note { font-size: var(--t-xs); color: var(--ink-2); }
+  .au-out { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 26px; width: min(100%, 420px); }
+  .au-out a { padding: 8px 0; font-weight: 560; color: var(--ink-2); }
+
+  /* on a phone the cloth becomes the band at the top, stitched along its lower edge */
+  @media (max-width: 760px) {
+    .au { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    .au-cover { flex-direction: row; align-items: center; height: 64px; padding: 0 16px 6px; box-shadow: 0 1px 0 color-mix(in srgb, var(--cloth-deep) 60%, transparent), 0 6px 16px -8px color-mix(in srgb, var(--cloth-deep) 80%, transparent); }
+    .au-cover::before { display: none; }
+    .au-cover::after { top: auto; left: 0; right: 0; bottom: 9px; width: auto; height: 6px;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='6'%3E%3Crect x='2' y='1.25' width='9' height='3.5' rx='1.75'/%3E%3C/svg%3E") 0 0 / 15px 6px repeat-x;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='6'%3E%3Crect x='2' y='1.25' width='9' height='3.5' rx='1.75'/%3E%3C/svg%3E") 0 0 / 15px 6px repeat-x; }
+    .au-brand { font-size: var(--t-m); gap: 10px; }
+    .au-brand svg { width: 30px; height: 30px; }
+    .au-inside { display: none; }
+    .au-main { align-content: start; padding: 28px 16px 40px; }
+    .au-main::before { display: none; }
+    .au-form { padding: 24px 18px 24px; }
+    .au-form h1 { font-size: var(--t-xl); }
+  }
+}
+
+/* the page that is not there, and the page that failed (app/not-found.tsx, app/error.tsx) */
+@layer page {
+  .au-ways > a { grid-template-columns: minmax(0, 1fr) auto; }
+  .au-ways span { display: grid; gap: 2px; } .au-ways small { color: var(--ink-2); }
+  .au-trace { margin-top: 10px; padding: 14px 16px; max-width: 90ch; background: var(--sheet); border-radius: var(--r-sheet); box-shadow: var(--lift); font-size: var(--t-xs); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-2); }
+}

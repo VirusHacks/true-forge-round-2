@@ -1,179 +1,144 @@
 "use client";
 
-// Self-explanatory guidance layer built on 3rd-party libraries:
-// - @radix-ui/react-popover + @radix-ui/react-tooltip for WCAG-friendly "?" toggletips (hover + click + keyboard)
-// - driver.js for interactive spotlight walkthroughs ("Where does everything go?" and "Explain these results")
+// Plain-language help: a "?" beside any term that needs one, and short tours that point at the real screen.
 import * as Popover from "@radix-ui/react-popover";
-import * as Tooltip from "@radix-ui/react-tooltip";
 import { driver, type DriveStep } from "driver.js";
-import { HelpCircle, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { CircleHelp, Compass } from "lucide-react";
+import { useRef, useState } from "react";
+import { useLayer } from "@/components/Dialog";
 
-export type GlossaryKey =
-  | "disallowed"
-  | "tax_effect"
-  | "s16_interest"
-  | "held"
-  | "msme1_v3"
-  | "findings_hash"
-  | "router"
-  | "ocr"
-  | "zip_contents"
-  | "mark_paid"
-  | "monthly_bar"
-  | "webhook"
-  | "tally_sync"
-  | "before_after"
-  | "overdue_client"
-  | "due_soon_client"
-  | "year_end_risk";
+type Entry = { title: string; text: string; tip?: string };
 
-export const GLOSSARY: Record<GlossaryKey, { title: string; text: string; tip?: string }> = {
+export const GLOSSARY = {
   disallowed: {
-    title: "What does 'Disallowed' mean?",
-    text: "Under Income-tax Act s.37(2)(g) (old s.43B(h)), if a Micro or Small supplier is paid late AND remains unpaid on 31 March, you cannot deduct that expense this tax year.",
-    tip: "Good news: you don't lose the deduction forever — you claim it in the year you actually pay the supplier.",
+    title: "Disallowed this year",
+    text: "When a micro or small supplier is paid after the legal due date, and the bill is still unpaid on 31 March, the law does not let you count that bill as an expense this year. Income-tax Act 2025, section 37(2)(g), earlier section 43B(h).",
+    tip: "The expense is not lost. It counts in the year you actually pay the supplier.",
   },
   tax_effect: {
-    title: "What is 'Tax effect'?",
-    text: "This is the extra income tax you have to pay this year because the disallowed bills are temporarily added back to taxable profit (Disallowed × your tax rate).",
-    tip: "Paying late MSME bills before 31 March eliminates this extra tax outflow.",
+    title: "Extra tax this year",
+    text: "Expenses that do not count this year are added back to profit, and tax is paid on them. This is the disallowed amount multiplied by the company's tax rate.",
+    tip: "It comes back as a lower tax bill in the year the supplier is paid.",
   },
   s16_interest: {
-    title: "Why is statutory interest owed?",
-    text: "Under MSMED Act s.16, paying a Micro or Small supplier even 1 day late triggers compound interest at 3× the RBI bank rate (monthly rests).",
-    tip: "Unlike normal bank interest, MSMED s.16 interest is NEVER tax-deductible under s.23.",
+    title: "Interest owed to suppliers",
+    text: "A late payment to a micro or small supplier automatically earns the supplier compound interest at three times the RBI bank rate, worked out monthly. MSMED Act, section 16.",
+    tip: "This interest can never be counted as an expense, in any year.",
   },
   held: {
-    title: "Why are some invoices 'Held'?",
-    text: "Close Desk never guesses. If a supplier's Udyam certificate, signed PO, or goods-receipt date is missing, only those bills are paused until proof arrives.",
-    tip: "Use the Action List to copy a 1-click document request email to each supplier.",
+    title: "Held",
+    text: "A bill that cannot be decided from the papers on file. The certificate, the signed order or the delivery date is missing, or two documents disagree. Close Desk never guesses, so only these bills wait.",
+    tip: "Each held bill says which document settles it, and gives you the letter to ask for it.",
+  },
+  due_date: {
+    title: "When a payment is due",
+    text: "Within the days agreed in a signed order, but never more than 45. With no signed agreement, within 15 days. The count starts when the goods are accepted, not when the bill is dated.",
+    tip: "If the buyer objects in writing within 15 days, the count starts on the day the problem is fixed.",
   },
   msme1_v3: {
-    title: "What is MCA Form MSME-1 V3?",
-    text: "Every company with Micro or Small supplier payments delayed beyond 45 days must file Form MSME-1 twice a year: by 31 Oct (for Apr–Sep) and 30 Apr (for Oct–Mar).",
-    tip: "V3 groups bills into 4 buckets: paid within 45d, paid after 45d, unpaid ≤45d, and unpaid >45d.",
+    title: "Form MSME-1",
+    text: "A half-yearly return to the Ministry of Corporate Affairs listing micro and small suppliers who were not paid within 45 days. Due by 31 October for April to September, and by 30 April for October to March.",
+    tip: "Version 3 sorts bills into four groups: paid or unpaid, within or beyond 45 days.",
   },
   findings_hash: {
-    title: "What is the Findings Hash?",
-    text: "A tamper-proof SHA-256 fingerprint of all verified numbers in this review. Human approval for payment batches and filings is cryptographically locked to this exact hash.",
-    tip: "If even ₹1 changes after a document update, the hash changes and requires fresh sign-off.",
+    title: "The seal on the findings",
+    text: "A fingerprint worked out from every verified figure. Your approval is tied to it. If even one rupee changes, the fingerprint changes and the approval no longer fits.",
   },
   router: {
-    title: "Finance-Aware 4-Tier AI Router",
-    text: "Instead of paying for an expensive model on every simple supplier, the router uses fast models for routine checks and escalates automatically when tax-at-risk ≥ ₹25,000 (SA 320), a payment lands within ±3 days of the legal deadline, or a quote fails verification.",
-    tip: "Every single model call runs through TrueForge with full cost and token logs.",
+    title: "How the model is chosen",
+    text: "Routine suppliers are read by a small, fast model. A stronger one takes over when a large amount of tax is at stake, when a payment falls within three days of its legal limit, when a page is a scan, or when the harness has refused an answer.",
+    tip: "The model only reads documents. It never calculates an amount.",
   },
   ocr: {
-    title: "TrueForge Vision OCR",
-    text: "Drop a photographed bill or scanned PDF — TrueForge's vision model reads the invoice number, date, GSTIN, Udyam number, and taxable amount and pre-fills the form for you to verify.",
-    tip: "Nothing is ever booked blindly; you always review and click Save.",
+    title: "Reading scans and photos",
+    text: "A vision model in TrueForge reads the bill number, dates, GSTIN, Udyam number and amount from a scan or photo and fills in the form for you to check.",
+    tip: "Nothing is saved until you check it and press Save.",
   },
   zip_contents: {
-    title: "What goes inside a Year-End ZIP?",
-    text: "Put your client's year-end folder into one .zip file containing: case.yaml (company & tax year), vendor_master.csv, ledger.csv, grn.csv, documents/ (Udyam PDFs, POs, invoices), and correspondence/ (supplier emails).",
-    tip: "Not ready with your own ZIP? Click any prepared worked example below to test in 1 click.",
+    title: "What goes in the ZIP",
+    text: "One ZIP per company and year: case.yaml with the company and year, three tables (vendor_master.csv, ledger.csv, grn.csv), a documents folder with certificates, orders and bills, and a correspondence folder with emails.",
+    tip: "No ZIP ready? Choose one of the prepared cases.",
   },
   mark_paid: {
-    title: "1-Click Mark Paid",
-    text: "Paid a supplier via NEFT/RTGS/UPI? Click Mark Paid, enter the date and UTR reference, and Close Desk updates the live ledger, stops further interest, and clears the alert instantly.",
+    title: "Mark as paid",
+    text: "Enter the date you paid and the bank reference. The books are updated, interest stops and the alert closes. No money moves from here.",
   },
   monthly_bar: {
-    title: "12-Month Financial Year Tracker",
-    text: "Shows every month from April to March color-coded by compliance health: red = overdue bills, amber = due soon, purple = waiting for documents, green = all clear.",
-    tip: "Click any month tile to filter the list below to that month's activity.",
+    title: "The year, month by month",
+    text: "Each column is a month from April to March. Its mark shows the most urgent thing in it: overdue, due soon, waiting for a document, or clear.",
+    tip: "Choose a month to see only its bills.",
   },
   webhook: {
-    title: "Slack / WhatsApp / Teams Alerts",
-    text: "Paste an incoming HTTPS webhook URL (e.g. Slack Incoming Webhook or WhatsApp gateway) so urgent overdue and 3-day payment warnings also land in your team chat.",
-    tip: "Only public HTTPS webhooks are allowed; internal addresses are blocked for security.",
+    title: "Alerts in your team chat",
+    text: "Paste an incoming webhook address from Slack, Teams or a WhatsApp gateway, and urgent alerts are posted there as well.",
+    tip: "Only public https addresses are accepted.",
   },
   tally_sync: {
-    title: "Read-Only TallyPrime Sync",
-    text: "Connects directly to TallyPrime's XML server to pull purchase vouchers, payments, and supplier ledgers on a schedule — strictly read-only, so it never alters your books.",
+    title: "Reading from Tally",
+    text: "Purchases, payments and supplier details are read from TallyPrime on a schedule. Close Desk never writes to your books.",
   },
   before_after: {
-    title: "Why did these invoices change?",
-    text: "Step 1 runs fixed rules on your accounting CSVs alone. Step 2 sends AI subagents to read Udyam certificates, signed POs, amendments, and objection emails — changing outcomes only when a verified document proves it.",
-    tip: "Click any document chip to jump directly to the exact PDF page or email quote.",
+    title: "What reading the documents changed",
+    text: "First, code applies the rules to the accounts alone. Then the agents read certificates, orders and emails. A result changes only when a quoted document proves it.",
+    tip: "Open the marked source to see the exact page or email.",
   },
   overdue_client: {
-    title: "Already Late (Overdue)",
-    text: "These MSME invoices have already crossed their 15-day or agreed (max 45-day) statutory due date and are accruing compounding s.16 interest daily.",
-    tip: "Click Mark Paid on any row as soon as payment clears to update your compliance status.",
+    title: "Overdue",
+    text: "These bills are past their legal due date and unpaid. Interest is growing on each of them.",
   },
   due_soon_client: {
-    title: "Due Soon",
-    text: "Invoices approaching their legal payment deadline within your warning window. Paying these before the due date avoids both s.16 penalty interest and tax disallowance.",
+    title: "Due soon",
+    text: "Bills that reach their legal due date within your alert window. Paid before that date, they cost no interest and no extra tax.",
   },
   year_end_risk: {
-    title: "Tax-Deductibility at Risk on 31 March",
-    text: "Total amount of open MSME bills that will be disallowed from this year's income-tax return under s.37(2)(g) if they remain unpaid at the close of 31 March.",
+    title: "At risk on 31 March",
+    text: "The unpaid bills that will not count as an expense this year if they are still unpaid when the year closes.",
   },
-};
+  first_pass: {
+    title: "The first pass",
+    text: "Before any AI is used, code applies the rules to the accounts and settles every supplier whose records are complete and agree with each other. Only the rest need someone to read their documents.",
+  },
+  evidence_pack: {
+    title: "Evidence pack",
+    text: "Each agent gets only its own supplier's papers: the files that carry that supplier's GSTIN, order number or bill number, cut to fit a fixed size. It never sees the whole case.",
+  },
+} satisfies Record<string, Entry>;
 
-/** Accessible "?" toggletip: opens on click/tap (Radix Popover) + quick hover hint (Radix Tooltip). */
-export function HelpTip({
-  glossary,
-  title,
-  text,
-  tip,
-  label,
-}: {
-  glossary?: GlossaryKey;
-  title?: string;
-  text?: string;
-  tip?: string;
-  label?: string;
-}) {
+export type GlossaryKey = keyof typeof GLOSSARY;
+
+/** "?" that explains a term: hover to peek, click, tap or press Enter to keep it open. */
+export function HelpTip({ glossary, title, text, tip }: { glossary?: GlossaryKey; title?: string; text?: string; tip?: string }) {
   const [open, setOpen] = useState(false);
-  const entry = glossary ? GLOSSARY[glossary] : null;
+  const pinned = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const layer = useLayer();
+  const entry: Entry | null = glossary ? GLOSSARY[glossary] : null;
   const heading = title ?? entry?.title ?? "Help";
-  const body = text ?? entry?.text ?? "";
+  const body = text ?? entry?.text;
   const extra = tip ?? entry?.tip;
   if (!body) return null;
-
+  const later = (to: boolean, ms: number) => (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse" || pinned.current) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(to), ms);
+  };
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Tooltip.Root>
-        <Tooltip.Trigger asChild>
-          <Popover.Trigger asChild>
-            <button
-              type="button"
-              className="helptip-btn"
-              aria-label={label ?? heading}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <HelpCircle size={14} strokeWidth={2.2} aria-hidden="true" />
-            </button>
-          </Popover.Trigger>
-        </Tooltip.Trigger>
-        {!open && (
-          <Tooltip.Portal>
-            <Tooltip.Content className="helptip-mini" sideOffset={6} collisionPadding={12}>
-              <b>{heading}</b>
-              <span>{body.length > 130 ? `${body.slice(0, 128)}… (click ? for full detail)` : body}</span>
-              <Tooltip.Arrow className="helptip-mini-arrow" />
-            </Tooltip.Content>
-          </Tooltip.Portal>
-        )}
-      </Tooltip.Root>
-      <Popover.Portal>
-        <Popover.Content
-          className="helptip-pop"
-          sideOffset={8}
-          collisionPadding={16}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="helptip-pop-head">
-            <b>{heading}</b>
-            <Popover.Close asChild>
-              <button type="button" className="helptip-close" aria-label="Close explanation">×</button>
-            </Popover.Close>
-          </div>
-          <p>{body}</p>
-          {extra && <div className="helptip-tip">{extra}</div>}
-          <Popover.Arrow className="helptip-arrow" />
+    <Popover.Root open={open} onOpenChange={(o) => { clearTimeout(timer.current); pinned.current = o; setOpen(o); }}>
+      <Popover.Trigger asChild>
+        <button type="button" className="help" aria-label={`What does this mean: ${heading}`}
+          onPointerEnter={later(true, 160)} onPointerLeave={later(false, 140)}
+          onClick={(e) => { e.stopPropagation(); if (open && !pinned.current) { e.preventDefault(); pinned.current = true; } }}>
+          <CircleHelp size={15} strokeWidth={2} aria-hidden="true" />
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal container={layer}>
+        <Popover.Content className="tip" sideOffset={8} collisionPadding={14} role="note"
+          onOpenAutoFocus={(e) => e.preventDefault()} onPointerEnter={later(true, 0)} onPointerLeave={later(false, 140)}
+          onClick={(e) => e.stopPropagation()}>
+          <b>{heading}</b>
+          {body}
+          {extra && <span style={{ display: "block", marginTop: 8, paddingTop: 8, borderTop: "1px solid rgb(255 255 255 / 0.2)" }}>{extra}</span>}
+          <Popover.Arrow className="tip-arrow" width={12} height={6} />
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
@@ -181,236 +146,55 @@ export function HelpTip({
 }
 
 export type TourName = "home" | "review" | "report" | "client";
+type Step = [target: string, title: string, description: string, side?: "top" | "right" | "bottom" | "left"];
 
-const TOURS: Record<TourName, DriveStep[]> = {
+const TOURS: Record<TourName, Step[]> = {
   home: [
-    {
-      element: '[data-tour="sidebar-nav"]',
-      popover: {
-        title: "Welcome to MSME Close Desk",
-        description: "Everything is split into two simple jobs: Year-End Review (audit a full financial year ZIP) and All-Year Clients (track monthly bills, mark invoices paid, and get automatic due-date alerts).",
-        side: "right",
-      },
-    },
-    {
-      element: '[data-tour="notif-bell"]',
-      popover: {
-        title: "Automated Notification Center",
-        description: "Your live alert bell shows overdue MSME bills, 3-day warnings, missing Udyam certificates, monthly ledger reminders, and MCA Form MSME-1 deadlines across every client — backed by Neon Postgres.",
-        side: "right",
-      },
-    },
-    {
-      element: '[data-tour="home-review-card"]',
-      popover: {
-        title: "1. Year-End Review (One ZIP)",
-        description: "Upload a client's year-end ZIP or click a worked example. AI reads PDFs, scans, POs, and emails; deterministic code calculates exact s.37(2)(g) tax disallowance and s.16 interest; you approve every action.",
-        side: "bottom",
-      },
-    },
-    {
-      element: '[data-tour="home-clients-card"]',
-      popover: {
-        title: "2. All-Year Client Tracking",
-        description: "Record monthly bills (or scan a photo/PDF with Vision OCR), click Mark Paid in 1 click, view the 12-month FY calendar, and send automatic email/Slack alerts before deadlines pass.",
-        side: "bottom",
-      },
-    },
-    {
-      element: '[data-tour="home-recent"]',
-      popover: {
-        title: "Jump straight back in",
-        description: "See your latest verified year-end reviews on the left and clients with urgent overdue bills or missing documents on the right.",
-        side: "top",
-      },
-    },
+    ["main-nav", "Two jobs, one desk", "Review checks a whole year at once. Clients keeps payments on track all year, so that the review has less to find."],
+    ["home-start", "Start a review", "Add a year's files as one ZIP, or open a prepared case. You will watch the documents being read and approve the result yourself."],
+    ["home-today", "What needs you", "Reviews waiting for your approval, and clients with bills that are overdue or close to their legal limit.", "top"],
+    ["notif-bell", "Alerts", "Overdue bills, deadlines in the next few days, missing certificates and Form MSME-1 dates, across every client."],
   ],
   review: [
-    {
-      element: '[data-tour="review-dropzone"]',
-      popover: {
-        title: "Step 1 · Drop your Year-End ZIP here",
-        description: "Put your company's case.yaml, CSV files (vendor_master, ledger, grn), documents/ folder (Udyam PDFs, POs, scanned bills), and correspondence/ folder (emails) into one .zip file and drop it here.",
-        side: "bottom",
-      },
-    },
-    {
-      element: '[data-tour="review-zip-guide"]',
-      popover: {
-        title: "Not sure what goes inside the ZIP?",
-        description: "Each card shows exactly which file belongs where — and remember: even scanned PDFs and photographed certificates are read automatically via TrueForge Vision OCR.",
-        side: "top",
-      },
-    },
-    {
-      element: '[data-tour="review-cases"]',
-      popover: {
-        title: "Or try a ready-made case in 1 click",
-        description: "No ZIP handy? Pick any worked example (like G2 or S1 Scanned) to watch the full AI + deterministic rules workflow live.",
-        side: "top",
-      },
-    },
-    {
-      element: '[data-tour="review-agent-pick"]',
-      popover: {
-        title: "Step 2 · Choose the AI engine",
-        description: "We recommend 'Finance Router (Recommended)': it routes easy suppliers to fast, cheap models and escalates high Tax-At-Risk (≥ ₹25,000) or ±3-day statutory boundary bills to a stronger model automatically.",
-        side: "right",
-      },
-    },
-    {
-      element: '[data-tour="review-start-btn"]',
-      popover: {
-        title: "Step 3 · Start & watch live",
-        description: "Click Start to launch the TrueForge session. Every figure is verified by code, and nothing is ever paid or filed until you click Approve.",
-        side: "top",
-      },
-    },
-    {
-      element: '[data-tour="review-live-run"]',
-      popover: {
-        title: "Live AI Investigation",
-        description: "Watch the 5 stages complete in real time: rules first pass → AI reading PDFs/emails per supplier → recalculation → verification → your human approval gate.",
-        side: "bottom",
-      },
-    },
+    ["review-dropzone", "Add the year's files", "One ZIP with the accounts, the documents and the emails. Scanned pages are read too."],
+    ["review-zip-guide", "What goes in it", "Four kinds of file. Each one lands in the right place by its name; there is nothing to map.", "top"],
+    ["review-cases", "Or open a prepared case", "Start with a worked example: it has four bills, and you can check the answer by hand.", "top"],
+    ["review-agent-pick", "How the documents are read", "The recommended setting uses a small model for routine suppliers and a stronger one where more tax is at stake."],
+    ["review-start-btn", "Start", "The review runs in TrueForge. Nothing is paid or filed until you approve it.", "top"],
+    ["review-live-run", "The investigation", "Every thread on this screen is a real TrueForge thread. Choose an agent to see its task, its files and the words it quoted."],
   ],
   report: [
-    {
-      element: '[data-tour="report-verdict"]',
-      popover: {
-        title: "1. The Headline Answer",
-        description: "This banner tells you in plain English how much is disallowed from this year's income-tax deduction under s.37(2)(g) and how many invoices were fully decided vs held for missing proof.",
-        side: "bottom",
-      },
-    },
-    {
-      element: '[data-tour="report-kpis"]',
-      popover: {
-        title: "2. The Four Key Tax-Audit Numbers",
-        description: "Disallowed = added back to taxable profit this year (you get it back when paid). Tax effect = extra tax this year. Interest owed = mandatory 3× RBI bank rate penalty (never deductible). Held = waiting on a missing certificate or PO. Click any '?' icon for full details.",
-        side: "bottom",
-      },
-    },
-    {
-      element: '[data-tour="report-charts"]',
-      popover: {
-        title: "3. Visual Breakdown by Status & Supplier",
-        description: "The donut shows every invoice by outcome (green Allowed, red Disallowed, amber Held). The bar chart on the right shows which suppliers drive the biggest tax impact — click any supplier bar to inspect its exact documents.",
-        side: "top",
-      },
-    },
-    {
-      element: '[data-tour="report-before-after"]',
-      popover: {
-        title: "4. What Reading Documents Changed",
-        description: "Compare 'Books only' vs 'After reading PDFs & emails'. Click any document chip on a row to open the exact PDF page or email quote that proved the change.",
-        side: "top",
-      },
-    },
-    {
-      element: '[data-tour="report-tabs"]',
-      popover: {
-        title: "5. Explore Deep-Dive Tabs",
-        description: "Use Suppliers to inspect every invoice's proof chain, Action List to copy vendor document requests & approve payment batches, Audit Pack for printable Form 3CD / Form MSME-1 V3 schedules, and Agent Trail to audit every AI model call & router decision.",
-        side: "bottom",
-      },
-    },
-    {
-      element: '[data-tour="report-export"]',
-      popover: {
-        title: "6. Export & Print",
-        description: "Download the full CSV schedule for your working papers or print the tamper-proof Audit Pack (locked to the SHA-256 Findings Hash).",
-        side: "left",
-      },
-    },
+    ["report-verdict", "The answer", "How much cannot be counted as an expense this year, in one sentence, and what that does to the tax bill."],
+    ["report-split", "Every bill, by outcome", "The width of each part is its share of the money. Choose one to see its bills.", "top"],
+    ["report-before-after", "What the documents changed", "The result from the accounts alone, beside the result after the documents were read. Open a source to see the exact words.", "top"],
+    ["report-tabs", "Go further", "Suppliers shows the proof behind every figure. To do lists what is left for you. Audit pack is ready to print. How it ran shows every step the agents took."],
+    ["report-export", "Take it with you", "Download the schedule as a spreadsheet, or print the audit pack.", "left"],
   ],
   client: [
-    {
-      element: '[data-tour="client-headline"]',
-      popover: {
-        title: "1. Today's Payment Priorities",
-        description: "See immediately what is already overdue, what falls due within your alert window, how much s.16 penalty interest is accruing, and what is at risk of tax disallowance on 31 March.",
-        side: "bottom",
-      },
-    },
-    {
-      element: '[data-tour="client-quick-actions"]',
-      popover: {
-        title: "2. Day-to-Day & Monthly Updates",
-        description: "Click 'Add / Scan Invoice' to snap a photo or upload a PDF bill (TrueForge Vision OCR fills the form for you!) or enter a bill manually in seconds.",
-        side: "left",
-      },
-    },
-    {
-      element: '[data-tour="client-monthly"]',
-      popover: {
-        title: "3. 12-Month FY Calendar & Form MSME-1",
-        description: "Track compliance month-by-month from April to March. Click any month to filter bills, and monitor Form MSME-1 V3 readiness for H1 (due 31 Oct) and H2 (due 30 Apr).",
-        side: "bottom",
-      },
-    },
-    {
-      element: '[data-tour="client-todos"]',
-      popover: {
-        title: "4. 1-Click Mark Paid & Document Requests",
-        description: "Every overdue or due-soon invoice has a 'Mark Paid' button that updates the ledger and clears the alert immediately. Missing documents include a 1-click vendor request email.",
-        side: "top",
-      },
-    },
-    {
-      element: '[data-tour="client-intake"]',
-      popover: {
-        title: "5. Drop Files, Sync Tally & Auto-Alerts",
-        description: "Drop monthly CSVs, PDFs, photos, or Tally XML here, configure automatic email/Slack alerts, and freeze a Year-End Snapshot whenever a financial year closes.",
-        side: "left",
-      },
-    },
+    ["client-headline", "Where this client stands", "What is overdue, what falls due soon, the interest growing and the tax at risk on 31 March."],
+    ["client-quick-actions", "Add a bill", "Type it in, or add a photo or PDF and check the details that were read from it.", "left"],
+    ["client-monthly", "The year at a glance", "Choose a month to see only its bills. The two halves show whether Form MSME-1 will be needed."],
+    ["client-todos", "What to do", "Each bill says why it is listed and what settles it. Mark it as paid, or copy the letter that asks for a missing document.", "top"],
+    ["client-tabs", "Files, filings and settings", "Add monthly files and sync Tally under Books and intake. Freeze a year and review it under Filing readiness."],
   ],
 };
 
-export function GuideButton({
-  tour,
-  label = "Guide me",
-  variant = "default",
-  onBeforeStart,
-}: {
-  tour: TourName;
-  label?: string;
-  variant?: "default" | "primary";
-  onBeforeStart?: () => void;
-}) {
+export function GuideButton({ tour, label = "Show me around", className = "btn quiet", plain }: { tour: TourName; label?: string; className?: string; plain?: boolean }) {
   function launch() {
-    onBeforeStart?.();
-    setTimeout(() => {
-      const steps = TOURS[tour].filter((s) => typeof s.element === "string" && !!document.querySelector(s.element));
-      if (!steps.length) return;
-      const d = driver({
-        showProgress: true,
-        animate: true,
-        smoothScroll: true,
-        allowClose: true,
-        overlayOpacity: 0.45,
-        stagePadding: 8,
-        stageRadius: 12,
-        popoverClass: "cd-driver-popover",
-        nextBtnText: "Next →",
-        prevBtnText: "← Back",
-        doneBtnText: "Got it!",
-        steps,
-      });
-      d.drive();
-    }, onBeforeStart ? 120 : 0);
+    const steps: DriveStep[] = TOURS[tour]
+      .filter(([t]) => !!document.querySelector(`[data-tour="${t}"]`))
+      .map(([t, title, description, side = "bottom"]) => ({ element: `[data-tour="${t}"]`, popover: { title, description, side } }));
+    if (!steps.length) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    driver({
+      steps, animate: !calm, smoothScroll: !calm, allowClose: true, showProgress: steps.length > 1, progressText: "{{current}} of {{total}}",
+      overlayColor: "#14213a", overlayOpacity: 0.5, stagePadding: 8, stageRadius: 4, popoverClass: "tour",
+      nextBtnText: "Next", prevBtnText: "Back", doneBtnText: "Done",
+    }).drive();
   }
-
   return (
-    <button
-      type="button"
-      className={`btn ${variant === "primary" ? "guide-pill-primary" : "guide-pill"}`}
-      onClick={launch}
-    >
-      <Sparkles size={15} aria-hidden="true" />
-      {label}
+    <button type="button" className={className} onClick={launch}>
+      {!plain && <Compass size={16} aria-hidden="true" />}{label}
     </button>
   );
 }

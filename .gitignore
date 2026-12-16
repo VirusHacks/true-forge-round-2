@@ -29,3 +29,5 @@ deploy/aws/*.local*
 !runs/final-refresh-*.jsonl
 !runs/ocr_cache/
 scripts/demo/node_modules/
+data/*.db
+data/*.db-*

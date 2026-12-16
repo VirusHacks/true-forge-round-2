@@ -1,151 +1,117 @@
-// Views over one review, shared by the results pages.
-import type { Invoice, Report } from "@/lib/api";
+// Views over one finished review, shared by the results pages. Pure functions over what the harness returned: no figure
+// is worked out here that decides anything, only sums and groups of figures code has already settled.
+import { daysBetween, type Facts, type Invoice, type Report } from "@/lib/api";
+import { quotesOf, type Quote } from "@/lib/investigation";
+
+export const RANK = ["DISALLOWED", "PARTLY_DISALLOWED", "HELD", "ALLOWED", "CAPITAL", "OUT_OF_SCOPE"];
+const rank = (s: string) => (RANK.indexOf(s) + 1 || 99);
 
 export type Supplier = {
-  id: string;
-  name: string;
-  gstin: string;
-  udyam: string;
-  category: string;
-  invoices: Invoice[];
-  amount: number;
-  disallowed: number;
-  held: number;
-  interest: number;
-  investigated: boolean;
-  worst: string;
+  id: string; name: string; gstin: string; udyam: string; category: string; invoices: Invoice[];
+  amount: number; disallowed: number; held: number; interest: number; read: boolean; worst: string;
 };
-
-const RANK = ["DISALLOWED", "PARTLY_DISALLOWED", "HELD", "ALLOWED", "CAPITAL", "OUT_OF_SCOPE"];
 
 export function suppliers(r: Report): Supplier[] {
   const byVendor = new Map<string, Invoice[]>();
   for (const inv of r.result.invoices) byVendor.set(inv.vendor_id, [...(byVendor.get(inv.vendor_id) ?? []), inv]);
   return r.entities.map((e) => {
-    const id = e[r.entity_key];
-    const invs = byVendor.get(id) ?? [];
-    const f = r.facts[id];
-    const worst = RANK.find((s) => invs.some((i) => i.status === s)) ?? "OUT_OF_SCOPE";
+    const id = e[r.entity_key], invs = byVendor.get(id) ?? [], f = r.facts[id];
+    const sum = (k: "amount" | "disallowed_amount" | "s16_interest") => invs.reduce((a, i) => a + (i[k] || 0), 0);
     return {
-      id,
-      name: e.vendor_name ?? id,
-      gstin: e.gstin ?? "",
-      udyam: f?.certificate?.udyam_number ?? e.udyam_number ?? "",
-      category: f?.certificate?.present ? f.certificate.category ?? "" : (e.msme_category || (e.msme_flag === "Y" ? "MSME (no certificate)" : "Not MSME")),
-      invoices: invs,
-      amount: invs.reduce((a, i) => a + (i.amount || 0), 0),
-      disallowed: invs.reduce((a, i) => a + (i.disallowed_amount || 0), 0),
-      held: invs.filter((i) => i.status === "HELD").length,
-      interest: invs.reduce((a, i) => a + (i.s16_interest || 0), 0),
-      investigated: f?.source === "agent",
-      worst,
+      id, name: e.vendor_name || id, gstin: e.gstin ?? "", udyam: f?.certificate?.udyam_number ?? e.udyam_number ?? "",
+      category: f?.certificate?.present ? `${f.certificate.category ?? "Registered"} enterprise` : e.msme_category ? `${e.msme_category} in the books, no certificate` : e.msme_flag === "Y" ? "MSME in the books, no certificate" : "Not an MSME",
+      invoices: invs, amount: sum("amount"), disallowed: sum("disallowed_amount"), interest: sum("s16_interest"),
+      held: invs.filter((i) => i.status === "HELD").length, read: f?.source === "agent",
+      worst: [...invs].sort((a, b) => rank(a.status) - rank(b.status))[0]?.status ?? "OUT_OF_SCOPE",
     };
-  });
+  }).sort((a, b) => b.disallowed - a.disallowed || b.held - a.held || Number(b.read) - Number(a.read) || b.amount - a.amount);
 }
 
-export const names = (r: Report) => new Map(r.entities.map((e) => [e[r.entity_key], e.vendor_name ?? e[r.entity_key]]));
+export const names = (r: Report) => new Map(r.entities.map((e) => [e[r.entity_key], e.vendor_name || e[r.entity_key]]));
 
-/** Count and value of invoices per status. */
-export function statusMix(r: Report) {
-  const m = new Map<string, { count: number; amount: number }>();
+export type Share = { status: string; count: number; amount: number };
+export function statusMix(r: Report): Share[] {
+  const m = new Map<string, Share>();
   for (const i of r.result.invoices) {
-    const x = m.get(i.status) ?? { count: 0, amount: 0 };
+    const x = m.get(i.status) ?? { status: i.status, count: 0, amount: 0 };
     x.count++; x.amount += i.amount || 0;
     m.set(i.status, x);
   }
-  return RANK.filter((s) => m.has(s)).map((s) => ({ status: s, ...m.get(s)! }));
+  return [...m.values()].sort((a, b) => rank(a.status) - rank(b.status));
 }
 
-const DAY = 86400000;
-const days = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / DAY);
-
-/** How late MSME payments were, by value: what was paid on time, late by how much, and what is still unpaid. */
-export function timing(r: Report) {
-  const asOf = r.config.as_of ?? r.config.tax_year?.end ?? new Date().toISOString().slice(0, 10);
-  const b = [
-    { key: "ontime", label: "On time", value: 0, count: 0, color: "var(--ok)" },
-    { key: "l15", label: "1–15 days late", value: 0, count: 0, color: "#e3a33b" },
-    { key: "l45", label: "16–45 days late", value: 0, count: 0, color: "var(--part)" },
-    { key: "l90", label: "46–90 days late", value: 0, count: 0, color: "#c9512d" },
-    { key: "l90p", label: "90+ days late", value: 0, count: 0, color: "var(--bad)" },
-    { key: "unpaid", label: "Unpaid, past due", value: 0, count: 0, color: "#8f2323" },
-  ];
-  const put = (k: string, v: number) => { const x = b.find((y) => y.key === k)!; x.value += v; x.count++; };
+/** How late covered bills were paid, by value, and what was still unpaid on the day of the review. */
+export function lateness(r: Report) {
+  const asOf = r.config.as_of ?? r.config.tax_year?.end ?? "";
+  const b = [["In time", 0], ["1 to 15 days", 15], ["16 to 45 days", 45], ["46 to 90 days", 90], ["Over 90 days", Infinity], ["Still unpaid", -1]]
+    .map(([label]) => ({ label: String(label), value: 0, count: 0 }));
+  const put = (i: number, v: number) => { b[i].value += v; b[i].count++; };
   for (const i of r.result.invoices) {
     if (!i.due_date || i.status === "OUT_OF_SCOPE" || i.status === "CAPITAL") continue;
-    for (const [, paid, amt] of i.allocations ?? []) {
-      const d = days(i.due_date, paid);
-      put(d <= 0 ? "ontime" : d <= 15 ? "l15" : d <= 45 ? "l45" : d <= 90 ? "l90" : "l90p", amt);
+    for (const [, paid, amount] of i.allocations ?? []) {
+      const d = daysBetween(i.due_date, paid);
+      put(d <= 0 ? 0 : d <= 15 ? 1 : d <= 45 ? 2 : d <= 90 ? 3 : 4, amount);
     }
-    if (i.unpaid_amount > 0 && i.due_date < asOf) put("unpaid", i.unpaid_amount);
+    if (i.unpaid_amount > 0 && i.due_date < asOf) put(5, i.unpaid_amount);
   }
   return b;
 }
 
-/** Disallowed value by the month the payment fell due, across the tax year. */
+/** Disallowed value by the month each payment fell due: the twelve months of the year, and any month after it. */
 export function byMonth(r: Report) {
   const start = r.config.tax_year?.start;
-  const out: { key: string; label: string; value: number; count: number }[] = [];
-  if (start) {
-    const d0 = new Date(`${start}T00:00:00`);
-    for (let k = 0; k < 12; k++) {
-      const d = new Date(d0.getFullYear(), d0.getMonth() + k, 1);
-      out.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
-        label: d.toLocaleDateString("en-IN", { month: "short" }), value: 0, count: 0 });
-    }
-  }
+  if (!start) return [];
+  const at = (k: number) => { const d = new Date(Number(start.slice(0, 4)), Number(start.slice(5, 7)) - 1 + k, 1); return { key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: d.toLocaleDateString("en-IN", { month: "short" }), year: d.getFullYear() }; };
+  const out = Array.from({ length: 12 }, (_, k) => ({ ...at(k), value: 0, count: 0 }));
   for (const i of r.result.invoices) {
     if (!i.disallowed_amount || !i.due_date) continue;
     const key = i.due_date.slice(0, 7);
-    let m = out.find((x) => x.key === key);
-    if (!m) {
-      const d = new Date(`${key}-01T00:00:00`);
-      m = { key, label: `${d.toLocaleDateString("en-IN", { month: "short" })} '${key.slice(2, 4)}`, value: 0, count: 0 };
-      out.push(m);
-    }
-    m.value += i.disallowed_amount; m.count++;
+    while (out.at(-1)!.key < key) out.push({ ...at(out.length), value: 0, count: 0 });
+    const m = out.find((x) => x.key === key);
+    if (m) { m.value += i.disallowed_amount; m.count++; }
   }
   return out;
 }
 
-/** The invoices the investigation moved, from changed.json (newer harness) or the evidence card. */
-export function changedList(r: Report): { invoice_no: string; vendor_id: string; was: string; status: string; reason: string | null; disallowed_amount: number }[] {
-  if (r.changed) return r.changed.map((c) => ({ invoice_no: c.invoice_no, vendor_id: c.vendor_id, was: c.was, status: c.status, reason: c.reason, disallowed_amount: c.disallowed_amount }));
-  return (r.ui.card.changed ?? []).map((c) => {
-    const [status, reason] = c.now.split("/");
-    return { invoice_no: c.invoice, vendor_id: c.vendor, was: c.was, status, reason: reason ?? null,
-      disallowed_amount: Number(String(c.disallowed).replace(/[^\d.]/g, "")) || 0 };
-  });
+export type Change = { invoice_no: string; vendor_id: string; was: string; wasReason?: string; now: string; nowReason?: string | null; amount: number; disallowed: number };
+/** The bills whose outcome moved once the documents had been read. */
+export function changes(r: Report): Change[] {
+  const amount = new Map(r.result.invoices.map((i) => [i.invoice_no, i.amount]));
+  const list = r.changed ? r.changed.map((c) => ({ invoice_no: c.invoice_no, vendor_id: c.vendor_id, was: c.was, now: c.status, nowReason: c.reason, disallowed: c.disallowed_amount }))
+    : (r.ui.card.changed ?? []).map((c) => { const [now, nowReason] = c.now.split("/"); return { invoice_no: c.invoice, vendor_id: c.vendor, was: c.was, now, nowReason, disallowed: Number(String(c.disallowed).replace(/[^\d.]/g, "")) || 0 }; });
+  return list.map((c) => { const [was, wasReason] = c.was.split("/"); return { ...c, was, wasReason, amount: amount.get(c.invoice_no) ?? 0 }; });
 }
 
-/** Status of each invoice before the documents were read (first pass) and after. */
-export function beforeAfter(r: Report) {
-  const list = changedList(r);
-  const changed = new Map(list.map((c) => [c.invoice_no, c.was.split("/")[0]]));
-  const before = new Map<string, number>();
-  const after = new Map<string, number>();
+export type Band = { from: string; to: string; amount: number; count: number; bills: string[] };
+/** Every bill as a band from its outcome on the accounts alone to its final outcome. */
+export function flows(r: Report): Band[] {
+  const was = new Map(changes(r).map((c) => [c.invoice_no, c.was]));
+  const m = new Map<string, Band>();
   for (const i of r.result.invoices) {
-    const was = changed.get(i.invoice_no) ?? i.status;
-    before.set(was, (before.get(was) ?? 0) + 1);
-    after.set(i.status, (after.get(i.status) ?? 0) + 1);
+    const from = was.get(i.invoice_no) ?? i.status, k = `${from}>${i.status}`;
+    const b = m.get(k) ?? { from, to: i.status, amount: 0, count: 0, bills: [] };
+    b.amount += i.amount || 0; b.count++; b.bills.push(i.invoice_no);
+    m.set(k, b);
   }
-  const moves = new Map<string, number>();
-  for (const c of list) {
-    const k = `${c.was.split("/")[0]}→${c.status}`;
-    moves.set(k, (moves.get(k) ?? 0) + 1);
-  }
-  return { before, after, list, moves: [...moves.entries()].sort((a, b) => b[1] - a[1]) };
+  return [...m.values()].sort((a, b) => rank(a.from) - rank(b.from) || rank(a.to) - rank(b.to));
+}
+
+/** The quoted words that moved one bill, the ones that name it first. */
+export function reasonsFor(c: Change, f: Facts | undefined): Quote[] {
+  const all = quotesOf(f), own = all.filter((q) => q.fact.startsWith(`${c.invoice_no} `));
+  if (own.length) return own.slice(0, 2);
+  const cert = all.filter((q) => f?.certificate?.cite?.some((x) => x.quote === q.quote));
+  const kind = /CERTIFICATE|TRADER|MICRO|REGISTERED|ACTIVITY|MISMATCH/.test(`${c.nowReason ?? ""} ${c.wasReason ?? ""}`) ? cert : all.filter((q) => !cert.includes(q));
+  return (kind.length ? kind : all).slice(0, 2);
 }
 
 /** "2: A1, A2" from the evidence card becomes "A1, A2". */
-export const invoiceList = (s: string) => s.replace(/^\d+:\s*/, "");
+/** Every bill held for one reason at one supplier. The server's own list is cut short, and a letter has to name them all. */
+export const heldBills = (r: Report, h: { vendor: string; reason: string }) => r.result.invoices.filter((i) => i.vendor_id === h.vendor && i.status === "HELD" && i.reason === h.reason).map((i) => i.invoice_no).sort();
 
-export const released = (r: Report, action: string) => r.ledger.find((l) => l.action === action);
+export type Entry = Report["ledger"][number];
+export const entry = (r: Report, action: string): Entry | undefined => r.ledger.findLast((l) => l.action === action);
 
-export const fyLabel = (r: Report) =>
-  r.config.tax_year ? `FY ${r.config.tax_year.start.slice(0, 4)}-${r.config.tax_year.end.slice(2, 4)}` : "";
-
-export function daysTo(iso?: string | null, from?: string) {
-  if (!iso) return null;
-  return days(from ?? new Date().toISOString().slice(0, 10), iso);
-}
+export const lastPaid = (i: Invoice) => (i.allocations ?? []).map(([, d]) => d).sort().at(-1) ?? null;
+/** Days after the due date that the last payment was made; below zero when it was early. */
+export const lateBy = (i: Invoice) => { const p = lastPaid(i); return p && i.due_date ? daysBetween(i.due_date, p) : null; };
