@@ -84,7 +84,7 @@ If the hard case is still running at 6:00, leave it running: it counts if it fin
 - **Why DeepSeek and not Claude?** Every model we tried through the harness was exact on the final cases except
   gpt-oss (one silent error in 600 invoices). DeepSeek costs about $0.004 per normal case.
 - **Has CI ever passed?** GitHub Actions never started on this account: billing blocks every job. The checks run
-  locally before every merge (801 tests, about 40 s) and `make demo-check` ran them again before this slot.
+  locally before every merge (803 tests, about 40 s) and `make demo-check` ran them again before this slot.
 - **Was this built in the window?** Our Round 2 work started on 11 Dec. The first code was written locally and
   committed on 12 Dec as a stack of branches, which is why large pieces land minutes apart. The upstream TrueForge
   issues filed on 11 Dec come from using TrueForge in Round 1, and the reused Round 1 code (`VirusHacks/forge`) is
