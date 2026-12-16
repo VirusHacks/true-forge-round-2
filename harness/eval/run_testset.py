@@ -113,7 +113,7 @@ def ensure_services(
     # 1. TrueForge (:8790)
     if http_get_json(f"{tf_url}/api/v1/agents")[0] != 200:
         tf_env = {
-            **base_env,
+            **{k: v for k, v in base_env.items() if k not in ("DAYTONA_API_URL", "DAYTONA_SERVER_URL")},
             "OUTBOUND_URL_ALLOWED_HOSTS": '["localhost","127.0.0.1"]',
             "MODEL_HTTP_MAX_RETRIES": "6",
             "MODEL_HTTP_BODY_TIMEOUT_MS": "900000",

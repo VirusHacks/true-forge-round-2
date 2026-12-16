@@ -15,12 +15,15 @@ HERE = Path(__file__).resolve().parent
 BASE = os.environ.get("TRUEFORGE_BASE_URL", "http://localhost:8790")
 AGENT = "msme-review"
 ROUTED_AGENT = "msme-review-routed"
+SKILLS_AGENT = "msme-review-skills"
 OCR_AGENT = "msme-ocr"
 WATCH_AGENT = "msme-due-watch"
 MCP = "msme-harness"
 SKILL = "msme-rulebook"
+DEFAULT_SKILL_URL = "https://github.com/VirusHacks/true-forge-round-2"
 DESCRIPTION = "Investigates MSME supplier dues and s.37(2)(g) disallowance, with dual approval-gated actions."
 ROUTED_DESCRIPTION = "Finance-routed MSME investigator (SA 320 materiality, risk class, Vision & refusal escalation)."
+SKILLS_DESCRIPTION = "MSME investigator with Git-backed msme-rulebook TrueForge Skill and sandbox."
 OCR_DESCRIPTION = "TrueForge-native Vision OCR transcriber for scanned financial PDFs and photographed certificates."
 WATCH_DESCRIPTION = "Read-only scheduled watcher for upcoming MSME 45-day dues, s.16 exposure, and MSME-1 alerts."
 CORE_PRELOAD_TOOLS = ["start_case", "get_context_pack", "record_facts", "compute_review", "verify_findings"]
@@ -115,15 +118,21 @@ def main() -> None:
     ap.add_argument("--deferred", action="store_true", help="defer secondary tool schemas (expand, trace_figure)")
     ap.add_argument("--with-watch", action="store_true", help="also register the read-only msme-due-watch agent")
     ap.add_argument("--with-routed", action="store_true", help="also register msme-review-routed on harness-router")
+    ap.add_argument("--with-skills", action="store_true",
+                    help="also register Git-backed msme-rulebook skill + msme-review-skills agent")
     ap.add_argument("--with-ocr", action="store_true", help="also register the TrueForge Vision OCR agent (msme-ocr)")
     ap.add_argument("--ocr-model", default=os.environ.get("HARNESS_OCR_MODEL", "truefoundry/claude-haiku-5-5"))
     ap.add_argument("--instructions", default="instructions.md", help="instructions file in agent/")
     args = ap.parse_args()
-    if args.skill_url:
+    effective_skill_url = args.skill_url or (
+        os.environ.get("SKILL_REPO_URL", DEFAULT_SKILL_URL) if args.with_skills else None
+    )
+    if effective_skill_url:
         api("PUT", "/api/v1/settings/skills", {"manifest": {
-            "type": "git", "name": SKILL, "url": args.skill_url, "ref": args.skill_ref,
+            "type": "git", "name": SKILL, "url": effective_skill_url, "ref": args.skill_ref,
             "path": "skills/msme-rulebook",
             "description": "Evidence rules for MSME payment reviews: certificates, purchase orders, objections."}})
+        print(f"skill {SKILL} -> {effective_skill_url} ({args.skill_ref})")
     token = os.environ.get("MCP_TOKEN")              # the harness checks it; TrueForge stores it redacted
     api("PUT", "/api/v1/settings/mcp-servers", {"manifest": {
         "type": "remote", "name": MCP, "url": args.mcp_url,
@@ -140,6 +149,12 @@ def main() -> None:
                                preload_tools=APPROVAL_PRELOAD_TOOLS)
         _upsert_agent(ROUTED_AGENT, ROUTED_DESCRIPTION, routed_manifest, existing,
                       "harness/harness-router, deferred")
+    if args.with_skills and args.agent != SKILLS_AGENT and effective_skill_url:
+        skills_manifest = spec(args.model, effective_skill_url, deferred=args.deferred,
+                               instructions=args.instructions,
+                               preload_tools=APPROVAL_PRELOAD_TOOLS if args.deferred else None)
+        _upsert_agent(SKILLS_AGENT, SKILLS_DESCRIPTION, skills_manifest, existing,
+                      f"{args.model}, skill + sandbox" + (", deferred" if args.deferred else ""))
     if args.with_ocr:
         _upsert_agent(OCR_AGENT, OCR_DESCRIPTION, ocr_spec(args.ocr_model), existing, f"{args.ocr_model}, vision OCR")
     if args.with_watch:

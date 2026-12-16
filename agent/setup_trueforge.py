@@ -94,12 +94,14 @@ def main() -> None:
                     "properties": {"context_length": 200000, "max_output_tokens": 16384}}]}})
     print("model provider harness: harness-router (start it with make router)")
 
-    # 4. Register MCP connector and all agents (msme-review, msme-review-routed, msme-ocr, msme-due-watch).
+    # 4. Register MCP connector, Git-backed rulebook skill, and all 5 agents.
     extra = list(rest)
     if "--ocr-model" not in extra:
         extra += ["--ocr-model", ocr_model]
     if "--with-routed" not in extra:
         extra.append("--with-routed")
+    if "--with-skills" not in extra:
+        extra.append("--with-skills")
     if "--with-ocr" not in extra:
         extra.append("--with-ocr")
     sys.argv = [sys.argv[0], "--mcp-url", args.mcp_url, *extra]
