@@ -33,6 +33,16 @@ def get(url: str, method: str = "GET", body: dict | None = None) -> tuple[int, d
         return 0, str(e)
 
 
+def signed_out(code: int, body: dict | str) -> bool:
+    """The harness's sign-in gate: HTTP 401 with {"auth": true} (sign-in on, and this check has no account)."""
+    if code != 401:
+        return False
+    try:
+        return bool((json.loads(body) if isinstance(body, str) else body).get("auth"))
+    except (ValueError, AttributeError):
+        return False
+
+
 def main() -> None:
     results: list[tuple[bool, str, str]] = []
 
@@ -68,17 +78,23 @@ def main() -> None:
     code, _ = get(f"{HARNESS}/mcp", "POST", {})
     check(code == 401, "the MCP tools refuse calls without the token", "set MCP_TOKEN before starting the harness")
     code, cases = get(f"{HARNESS}/api/cases")
-    check(code == 200 and isinstance(cases, list) and len(cases) >= 3,
-          f"the harness lists {len(cases) if isinstance(cases, list) else 0} cases", "make mcp")
+    if signed_out(code, cases):     # DATABASE_URL set: /api/* answers, but only to a signed-in user
+        check(True, "the harness answers /api/cases (sign-in is on: it asks this check to sign in first)")
+    else:
+        check(code == 200 and isinstance(cases, list) and len(cases) >= 3,
+              f"the harness lists {len(cases) if isinstance(cases, list) else 0} cases", "make mcp")
     code, state = get(f"{HARNESS}/api/active-case")
     busy = isinstance(state, dict) and state.get("busy")
     check(not busy, "no review is in progress", "finish it in TrueForge, or load a case with reset in the app")
     code, _ = get(f"{ROUTER}/")
     check(code == 200, f"Finance-Aware Router answers at {ROUTER}", "make router (or docker compose up -d)")
     code, notif = get(f"{HARNESS}/api/notifications")
-    check(code == 200 and isinstance(notif, dict) and "items" in notif,
-          f"operational notifications API answers ({notif.get('storage') if isinstance(notif, dict) else 'error'})",
-          "make mcp")
+    if signed_out(code, notif):
+        check(True, "operational notifications API answers (sign-in is on: it asks this check to sign in first)")
+    else:
+        check(code == 200 and isinstance(notif, dict) and "items" in notif,
+              f"operational notifications API answers ({notif.get('storage') if isinstance(notif, dict) else 'error'})",
+              "make mcp")
     code, _ = get(WEB)
     check(code == 200, f"the app answers at {WEB}", "make web")
 

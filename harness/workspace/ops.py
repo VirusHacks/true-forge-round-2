@@ -1,6 +1,6 @@
 """Day-to-day invoice operations, 12-month FY tracking, and Neon-backed escalation notifications.
 
-All operational state (notifications, acknowledgements, snoozes) persists to Neon Postgres
+All operational state (notifications, acknowledgements, snoozes) persists to Neon Postgres or a local SQLite file
 (``cd_notifications``) whenever ``DATABASE_URL`` is configured, and falls back transparently to a
 per-workspace JSON file (``<workspace>/notifications.json``) in local no-login mode.
 
@@ -489,10 +489,10 @@ def list_notifications(workspaces: list[Workspace], include_resolved: bool = Fal
     """Return active notifications across all visible workspaces, sorted by urgency."""
     names = {w.id: w.settings.get("name", w.id) for w in workspaces}
     items: list[dict] = []
-    storage = "neon" if _ensure_pg() else "local"
+    storage = ("sqlite" if auth.is_sqlite() else "neon") if _ensure_pg() else "local"
 
     # Lazily sync any workspace that has status.json but no notifications yet
-    if storage == "neon":
+    if storage != "local":
         db = auth.store()
         cids = [w.id for w in workspaces]
         if cids:

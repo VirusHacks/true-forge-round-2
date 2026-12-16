@@ -1,6 +1,7 @@
 """Sign-in for the web app, and which firm may see what.
 
-On when DATABASE_URL is set (a Postgres URL, such as Neon's). Users, sessions and ownership live there; documents,
+On when DATABASE_URL is set: a Postgres URL (such as Neon's), or a SQLite file as sqlite:///path/to/closedesk.db
+(relative to the repository root) or sqlite:////absolute/path.db. Users, sessions and ownership live there; documents,
 cases and reviews stay on disk as before. Without DATABASE_URL the app runs in local mode with no sign-in, as it
 always has.
 
@@ -72,11 +73,68 @@ def check_password(password: str, stored: str) -> bool:
 
 # ---------------- the database ----------------
 
+def is_sqlite(url: str | None = None) -> bool:
+    return (url if url is not None else os.environ.get("DATABASE_URL", "")).startswith("sqlite:")
+
+
+def sqlite_path(url: str) -> Path:
+    """sqlite:///relative.db is relative to the repository root; sqlite:////abs.db is absolute."""
+    rest = url.split(":", 1)[1]
+    rest = rest[2:] if rest.startswith("//") else rest
+    if rest.startswith("//"):
+        return Path(rest[1:])
+    rest = rest.lstrip("/")
+    return Path(rest) if Path(rest).is_absolute() else Path(__file__).resolve().parents[1] / rest
+
+
+_IN_LIST = re.compile(r"\s*=\s*any\(%s\)", re.IGNORECASE)
+_PG_ONLY = [
+    (re.compile(r"now\(\)\s*\+\s*%s\s*\*\s*interval\s*'1 day'", re.IGNORECASE), "now_plus_days(%s)"),
+    (re.compile(r"default\s+now\(\)", re.IGNORECASE), "default CURRENT_TIMESTAMP"),
+    (re.compile(r"::(?:text|jsonb|timestamptz|uuid)\b", re.IGNORECASE), ""),
+]
+
+
+def to_sqlite(sql: str, args: tuple | list = ()) -> tuple[str, list]:
+    """Rewrite the Postgres this module and harness.workspace.ops use: %s -> ?, = any(list) -> in (?, ...),
+    casts dropped, interval arithmetic and default now() replaced (now() itself is a registered function)."""
+    sql = _IN_LIST.sub(" in %L", sql)
+    for pat, rep in _PG_ONLY:
+        sql = pat.sub(rep, sql)
+    out: list = []
+    it = iter(args)
+
+    def place(m: re.Match) -> str:
+        v = next(it)
+        if m.group(0) == "%L":
+            vals = list(v)
+            out.extend(vals)
+            return "(" + ", ".join("?" * len(vals)) + ")" if vals else "(NULL)"
+        out.append(v)
+        return "?"
+
+    return re.sub(r"%L|%s", place, sql), out
+
+
+def _sqlite_now() -> str:
+    from harness.workspace.store import stamp
+    return stamp()
+
+
+def _sqlite_now_plus_days(days: float) -> str:
+    from datetime import timedelta
+
+    from harness.workspace.store import now
+    return (now() + timedelta(days=float(days))).isoformat(timespec="seconds")
+
+
 class Store:
-    """One connection, reconnected when Neon drops it; short in-memory caches so polling stays cheap."""
+    """One connection (Postgres reconnected when Neon drops it, or a local SQLite file); short in-memory caches so
+    polling stays cheap."""
 
     def __init__(self, url: str) -> None:
         self.url = url
+        self.sqlite = is_sqlite(url)
         self.lock = threading.Lock()
         self.conn = None
         self.sessions: dict[str, tuple[float, dict | None]] = {}
@@ -84,11 +142,42 @@ class Store:
         self.ready = False
 
     def _connect(self):  # noqa: ANN202
+        if self.sqlite:
+            import sqlite3
+            path = sqlite_path(self.url)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            conn = sqlite3.connect(path, check_same_thread=False, isolation_level=None, timeout=10)
+            conn.row_factory = lambda cur, row: {d[0]: v for d, v in zip(cur.description, row, strict=True)}
+            conn.create_function("now", 0, _sqlite_now)
+            conn.create_function("now_plus_days", 1, _sqlite_now_plus_days)
+            conn.execute("pragma foreign_keys = on")
+            conn.execute("pragma journal_mode = wal")
+            return conn
         import psycopg
         from psycopg.rows import dict_row
         return psycopg.connect(self.url, autocommit=True, row_factory=dict_row, connect_timeout=10)
 
+    def _run(self, sql: str, args: tuple):  # noqa: ANN202
+        if not self.sqlite:
+            return self.conn.execute(sql, args)
+        sql, params = to_sqlite(sql, args)
+        if not params and sql.count(";") > 1:          # a schema: several statements at once
+            self.conn.executescript(sql)
+            return None
+        return self.conn.execute(sql, params)
+
     def q(self, sql: str, args: tuple = (), one: bool = False) -> Any:
+        if self.sqlite:
+            with self.lock:
+                if self.conn is None:
+                    self.conn = self._connect()
+                if not self.ready:
+                    self._run(SCHEMA, ())
+                    self.ready = True
+                cur = self._run(sql, args)
+                if cur is None or cur.description is None:
+                    return None
+                return cur.fetchone() if one else cur.fetchall()
         import psycopg
         with self.lock:
             for attempt in (1, 2):
