@@ -105,7 +105,20 @@ def make_handler(folder: Path) -> type[BaseHTTPRequestHandler]:
                 return
             if "CloseDeskLedgers" in body:
                 self._reply(200, (folder / "ledgers.xml").read_text())
-            elif re.search(r"<ID>\s*DayBook\s*</ID>", body):
+            elif "CloseDeskCompanies" in body or re.search(r"<ID>\s*List of Companies\s*</ID>", body):
+                xml = (folder / "daybook.xml").read_text()
+                dates = sorted(re.findall(r"<DATE>(\d{8})</DATE>", xml))
+                start_d = dates[0] if dates else ""
+                end_d = dates[-1] if dates else ""
+                comp = (
+                    "<COLLECTION><COMPANY NAME=\"Demo Company\">"
+                    "<NAME>Demo Company</NAME>"
+                    + (_el("STARTINGFROM", start_d) + _el("BOOKSFROM", start_d) if start_d else "")
+                    + (_el("LASTVOUCHERDATE", end_d) if end_d else "")
+                    + "</COMPANY></COLLECTION>"
+                )
+                self._reply(200, envelope(comp))
+            elif re.search(r"<ID>\s*(?:DayBook|CloseDeskVouchers)\s*</ID>", body):
                 start = re.search(r"<SVFROMDATE[^>]*>(\d{8})<", body)
                 end = re.search(r"<SVTODATE[^>]*>(\d{8})<", body)
                 xml = (folder / "daybook.xml").read_text()

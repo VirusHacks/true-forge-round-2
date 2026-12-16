@@ -8,7 +8,8 @@
   POST  /api/clients/{cid}/ingests/{iid}/accept   take in an email that was held for its sender
   POST  /api/clients/{cid}/check              run the daily check now
   POST  /api/clients/{cid}/notify             {"kind": "alerts" | "weekly"}: send now
-  POST  /api/clients/{cid}/tally/sync         read the client's Tally now (read-only)
+  POST  /api/clients/{cid}/tally/probe        test Tally connection & preview companies/counts (strictly read-only)
+  POST  /api/clients/{cid}/tally/sync         read the client's Tally now (read-only; optional url/company/dates)
   POST  /api/clients/{cid}/suppliers/{vid}    {"msme_flag": "N"|"Y"|"", "why"}: a decision kept across syncs
   GET   /api/clients/{cid}/doc?path=...       a document or email of the client's living case
   POST  /api/intake/email/{token}             an inbound-email service posts one raw email (secret link)
@@ -210,21 +211,85 @@ def register(server, run, cases_root: Path) -> None:  # noqa: ANN001 - MCPServer
             return notify.run_notifications(ws, status, force=kind)
         return JSONResponse({"sent": await asyncio.to_thread(send)})
 
+    def _parse_iso_opt(val: object, label: str) -> date | None:
+        raw = str(val or "").strip()
+        if not raw:
+            return None
+        try:
+            return date.fromisoformat(raw)
+        except ValueError as e:
+            raise ValueError(f"{label} must be YYYY-MM-DD") from e
+
+    @server.custom_route("/api/clients/{cid}/tally/probe", methods=["POST"])
+    async def tally_probe(request: Request):
+        try:
+            ws = _client(request.path_params["cid"])
+        except KeyError as e:
+            return _error(e, 404)
+        raw_body = await request.body()
+        try:
+            body = await request.json() if raw_body.strip() else {}
+        except ValueError:
+            return _error(ValueError("invalid JSON body"))
+        if not isinstance(body, dict):
+            return _error(ValueError("JSON body must be an object"))
+        try:
+            url = body.get("url")
+            company = body.get("company")
+            start = _parse_iso_opt(body.get("start"), "start")
+            end = _parse_iso_opt(body.get("end"), "end")
+            res = await asyncio.to_thread(
+                connectors.tally_probe,
+                ws,
+                url=str(url) if url is not None else None,
+                company=str(company) if company is not None else None,
+                start=start,
+                end=end,
+            )
+            return JSONResponse(res)
+        except Exception as e:
+            return _error(e)
+
     @server.custom_route("/api/clients/{cid}/tally/sync", methods=["POST"])
     async def tally_sync(request: Request):
         try:
             ws = _client(request.path_params["cid"])
         except KeyError as e:
             return _error(e, 404)
-        if not ws.settings["tally"].get("enabled"):
-            return _error(ValueError("turn on the Tally connection in this client's settings first"))
+        raw_body = await request.body()
+        try:
+            body = await request.json() if raw_body.strip() else {}
+        except ValueError:
+            return _error(ValueError("invalid JSON body"))
+        if not isinstance(body, dict):
+            return _error(ValueError("JSON body must be an object"))
+        url = str(body.get("url") or "").strip() or None
+        company = str(body.get("company")).strip() if body.get("company") is not None else None
+        save_conn = bool(body.get("save_connection"))
+        if not url and not ws.settings["tally"].get("enabled"):
+            return _error(ValueError("turn on the Tally connection in this client's settings or provide a Tally URL"))
+        try:
+            start = _parse_iso_opt(body.get("start"), "start")
+            end = _parse_iso_opt(body.get("end"), "end")
+        except ValueError as e:
+            return _error(e)
 
         def sync() -> dict:
-            rec = connectors.tally_sync(ws)
+            rec = connectors.tally_sync(
+                ws,
+                url=url,
+                company=company,
+                start=start,
+                end=end,
+                save_connection=save_conn,
+            )
             if rec["status"] != "failed":
                 check.run_check(ws)
             return rec
-        return JSONResponse(await asyncio.to_thread(sync))
+        try:
+            return JSONResponse(await asyncio.to_thread(sync))
+        except ValueError as e:
+            return _error(e)
 
     @server.custom_route("/api/clients/{cid}/suppliers/{vid}", methods=["POST"])
     async def supplier(request: Request):
