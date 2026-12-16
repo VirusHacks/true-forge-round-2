@@ -65,17 +65,31 @@ All figures are re-scored from committed `runs/*.jsonl` logs against an independ
 
 ### Four-rung harness ablation
 
-![Value of the Harness — Four-Rung Ablation](web/public/diagrams/table-harness-value.svg)
+The model is held constant (DeepSeek V4.1 Flash), so the table isolates what the harness adds.
 
-The model is held constant (DeepSeek V4.1 Flash). On `hard`, one prompt collapses to **0/600** in 75 s. Bare TrueForge errors out at **0/600** after 993 s and $0.86. With the harness, the same model reaches **600/600** in 63 s for $0.077.
+| Case | No AI (rules only) | One prompt | Bare TrueForge | TrueForge + harness | Cost |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `samples/G2` (4 inv) | 3 / 4 (1 unsafe) | 4 / 4 (0% cited) | 4 / 4 (0% cited) | **4 / 4** (3/3 runs, 100% cited) | $0.007 |
+| `hard-2` (12 inv, unseen) | 7 / 12 (3 unsafe) | 10 / 12 (**2 silent errors**) | 12 / 12 (0% cited) | **12 / 12** (3/3 runs, 100% cited) | $0.021 |
+| **`hard` (600 inv, 30 vendors)** | 100 / 600 (2 unsafe, 498 held) | **0 / 600** (collapsed, 75 s) | **0 / 600** (error after 993 s, $0.86) | **600 / 600** (3/3 runs, 100% cited, 0 unsafe, 63 s) | **$0.077** |
+
+**Takeaway:** on 600 real invoices, one prompt and bare TrueForge both score 0 / 600. The harness turns the same model into 600 / 600 in 63 s for about 8 cents, 11× cheaper than bare TrueForge's failed run.
 
 Evidence: [`runs/ladder.jsonl`](runs/ladder.jsonl) · [docs/ENGINEERING_STORY.md](docs/ENGINEERING_STORY.md)
 
 ### Routing evolution
 
-![Routing Evolution — From $11.52 & 24/24 Sonnet to $0.026 per 1,000 Invoices](web/public/diagrams/table-routing-evolution.svg)
+Every stage was measured live through TrueForge and the TrueFoundry Gateway.
 
-On `base`, the final router is **34% faster and 21% cheaper than fixed DeepSeek**. Across `base` and `hard`, it balanced all four tiers (63 GLM · 66 DeepSeek · 78 Haiku · 5 Sonnet calls). TrueForge's native auto-routing returned `not_supported` on standalone `0.189.0`, which is why we built our own router.
+| Stage | What we tried | Measured result | Cost / speed |
+| :--- | :--- | :--- | ---: |
+| 1. No routing | Fixed Claude Opus 5.5 / Sonnet 5.5 | 17 / 17 exact, frontier price on every turn | $11.52 / $6.60 |
+| 2. Generic gateway router | TrueFoundry wording router | **24 / 24 calls sent to Sonnet** (18–50× cost) | $0.82 (3 small cases) |
+| 3. v1 calibrated router | 3-tier calibration (`make calibrate`) | 18 / 18 exact (15× cheaper), all on DeepSeek | $0.193 (18 cases) |
+| 4. v2 finance router | 4 tiers + gross billing size | 100% exact, over-escalated already-paid large vendors | 398 s · $0.48 (`hard`) |
+| **5. Final Finance Router** (production) | Unpaid tax at risk + ±3-day cliff + vision lock + MCP refusal retry, 3 providers | **8 / 8 live exact** (2,131 inv, 0 unsafe); `hard`: −47% time (212 s), −50% tokens, −37.5% cost ($0.30) | **$0.026 / 1K inv**<br>`base`: 116 s · $0.039 |
+
+**Takeaway:** on the 1,495-invoice `base` case, the final router is **34% faster and 21% cheaper than fixed DeepSeek**. Across `base` and `hard`, it balanced all four tiers (63 GLM · 66 DeepSeek · 78 Haiku · 5 Sonnet calls). TrueForge's native auto-routing returned `not_supported` on standalone `0.189.0`, which is why we built our own router.
 
 Evidence: [`models-v6.jsonl`](runs/models-v6.jsonl) · [`routing-gateway.jsonl`](runs/final-20261214/routing-gateway.jsonl) · [`graph-router-v2.jsonl`](runs/graph-router-v2.jsonl) · [`finance-router-scale.jsonl`](runs/finance-router-scale.jsonl) · [`finance-router-v2.jsonl`](runs/finance-router-v2.jsonl) · [`decisions.jsonl`](runs/router/decisions.jsonl)
 
